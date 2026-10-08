@@ -1,0 +1,144 @@
+// E-Mail-Versand. Mit SMTP-Daten in der Umgebung wird echt versendet; sonst landet jede Mail als .eml
+// im Ordner "postausgang/" (lokal zum Ansehen in Outlook/Thunderbird).
+import { mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
+import nodemailer from "nodemailer";
+import { getProdukt } from "@/data/produkte";
+import type { Aktion, Bestellung } from "@/data/types";
+import { BRAND } from "@/lib/brand";
+import { SITE_URL } from "@/lib/seo";
+
+const html = (s: string) => s.replace(/[&<>"']/g, (z) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[z]!);
+const euro = (n: number) => new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" }).format(n);
+const zeitpunkt = (iso: string) => new Date(iso).toLocaleString("de-DE", { timeZone: "Europe/Berlin" });
+const datum = (iso: string) => new Date(iso).toLocaleDateString("de-DE", { timeZone: "Europe/Berlin" });
+
+type Mail = { an: string; betreff: string; text: string; html: string; antwortAn?: string };
+
+export async function sendeMail(m: Mail): Promise<"versendet" | "postausgang"> {
+  const nachricht = {
+    from: process.env.MAIL_ABSENDER || `${BRAND} <noreply@localhost>`,
+    to: m.an,
+    subject: m.betreff,
+    text: m.text,
+    html: m.html,
+    replyTo: m.antwortAn || undefined,
+  };
+  if (process.env.SMTP_HOST) {
+    const port = Number(process.env.SMTP_PORT || 587);
+    const transport = nodemailer.createTransport({
+      host: process.env.SMTP_HOST,
+      port,
+      secure: port === 465,
+      auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined,
+    });
+    await transport.sendMail(nachricht);
+    return "versendet";
+  }
+  const transport = nodemailer.createTransport({ streamTransport: true, buffer: true, newline: "windows" });
+  const info = await transport.sendMail(nachricht);
+  const ordner = path.join(process.cwd(), "postausgang");
+  await mkdir(ordner, { recursive: true });
+  const datei = `${new Date().toISOString().replace(/[:.]/g, "-")}_${m.betreff.replace(/[^\wäöüÄÖÜß-]+/g, "_").slice(0, 60)}.eml`;
+  await writeFile(path.join(ordner, datei), info.message as Buffer);
+  console.info(`[mail] Kein SMTP konfiguriert – gespeichert unter postausgang/${datei}`);
+  return "postausgang";
+}
+
+// Fehler beim Mailversand sollen nie eine Bestellung oder Aktion verhindern.
+export async function sendeMailSicher(m: Mail) {
+  try {
+    return await sendeMail(m);
+  } catch (e) {
+    console.error("[mail] Versand fehlgeschlagen:", e);
+    return "fehler" as const;
+  }
+}
+
+const teamAdresse = () => process.env.BESTELL_MAIL_AN || "bestellungen@localhost";
+
+export function bestellMail(aktion: Aktion, b: Bestellung): Mail {
+  const zeilen = b.positionen.map((p) => {
+    const pr = getProdukt(p.produktId)!;
+    return { name: pr.name, menge: p.menge, summe: pr.vk * p.menge, anteil: pr.gruppenanteil * p.menge };
+  });
+  const summe = zeilen.reduce((s, z) => s + z.summe, 0);
+  const anteil = zeilen.reduce((s, z) => s + z.anteil, 0);
+  const quelle = b.quelle === "haustuer" ? "Haustür (eingetragen)" : "Sammel-Link";
+  const verkauftVon = b.teilnehmerId ? (aktion.teilnehmer.find((t) => t.id === b.teilnehmerId)?.name ?? "?") : "direkt über den Sammel-Link";
+  const besteller = `${b.besteller.name}${b.besteller.email ? ` <${b.besteller.email}>` : ""}`;
+  return {
+    an: teamAdresse(),
+    antwortAn: b.besteller.email,
+    betreff: `Neue Bestellung ${euro(summe)} – ${aktion.gruppenname} (${aktion.code})`,
+    text: [
+      `Neue Bestellung – ${quelle}`,
+      ``,
+      `Aktion:       ${aktion.gruppenname} (${aktion.code})`,
+      `Projekt:      ${aktion.projekt}`,
+      `Zeitpunkt:    ${zeitpunkt(b.datum)}`,
+      `Besteller:    ${besteller}`,
+      `Verkauft von: ${verkauftVon}`,
+      ``,
+      ...zeilen.map((z) => `  ${z.menge}× ${z.name}  ${euro(z.summe)}`),
+      ``,
+      `Summe (bar bei Übergabe): ${euro(summe)}`,
+      `Anteil Gruppe:            ${euro(anteil)}`,
+      ``,
+      `Bestell-ID: ${b.id}`,
+    ].join("\n"),
+    html: `<h2 style="font-family:Arial,sans-serif">Neue Bestellung – ${html(quelle)}</h2>
+      <p style="font-family:Arial,sans-serif"><strong>${html(aktion.gruppenname)}</strong> (${html(aktion.code)}) – ${html(aktion.projekt)}<br>
+      ${html(zeitpunkt(b.datum))} · ${html(besteller)}<br>Verkauft von: ${html(verkauftVon)}</p>
+      <table style="font-family:Arial,sans-serif;border-collapse:collapse" cellpadding="6">
+        ${zeilen.map((z) => `<tr><td>${z.menge}×</td><td>${html(z.name)}</td><td align="right">${euro(z.summe)}</td></tr>`).join("")}
+        <tr style="border-top:1px solid #ccc"><td></td><td><strong>Summe (bar bei Übergabe)</strong></td><td align="right"><strong>${euro(summe)}</strong></td></tr>
+        <tr><td></td><td>Anteil Gruppe</td><td align="right">${euro(anteil)}</td></tr>
+      </table>
+      <p style="font-family:Arial,sans-serif;color:#777;font-size:12px">Bestell-ID ${html(b.id)}</p>`,
+  };
+}
+
+// An die Kontaktperson: Verwaltungslink + Mitmachen-Link. Der Verwaltungslink ist der einzige Zugang zum Dashboard.
+export function aktionAngelegtMail(aktion: Aktion, token: string): Mail {
+  const verwaltung = `${SITE_URL}/aktion/${aktion.code}?k=${token}`;
+  const mitmachen = `${SITE_URL}/mitmachen/${aktion.code}`;
+  return {
+    an: aktion.kontakt.email,
+    antwortAn: teamAdresse(),
+    betreff: `Eure Aktion „${aktion.projekt}“ ist angelegt (${aktion.code})`,
+    text: [
+      `Hallo ${aktion.kontakt.name},`,
+      ``,
+      `eure Aktion für ${aktion.gruppenname} ist angelegt. Aktionscode: ${aktion.code}`,
+      ``,
+      `1) Euer Dashboard (nur für euch – nicht weiterleiten):`,
+      verwaltung,
+      ``,
+      `2) Link für alle Teilnehmenden – jede:r trägt sich mit Namen ein und bekommt den persönlichen Bestell-Link:`,
+      mitmachen,
+      ``,
+      `Bestellschluss: ${datum(aktion.endDatum)}. Danach liefern wir alle Bestellungen in einer Lieferung an dich, pro Person vorsortiert.`,
+      `Bezahlt wird bar bei der Übergabe. Den Versand übernehmen wir.`,
+      ``,
+      `Viel Erfolg!`,
+      `${BRAND}`,
+    ].join("\n"),
+    html: `<p style="font-family:Arial,sans-serif">Hallo ${html(aktion.kontakt.name)},</p>
+      <p style="font-family:Arial,sans-serif">eure Aktion für <strong>${html(aktion.gruppenname)}</strong> ist angelegt. Aktionscode: <strong>${html(aktion.code)}</strong></p>
+      <p style="font-family:Arial,sans-serif"><strong>1) Euer Dashboard</strong> (nur für euch – nicht weiterleiten):<br><a href="${html(verwaltung)}">${html(verwaltung)}</a></p>
+      <p style="font-family:Arial,sans-serif"><strong>2) Link für alle Teilnehmenden</strong> – jede:r trägt sich mit Namen ein und bekommt den persönlichen Bestell-Link:<br><a href="${html(mitmachen)}">${html(mitmachen)}</a></p>
+      <p style="font-family:Arial,sans-serif">Bestellschluss: ${html(datum(aktion.endDatum))}. Danach liefern wir alle Bestellungen in einer Lieferung an dich, pro Person vorsortiert. Bezahlt wird bar bei der Übergabe. Den Versand übernehmen wir.</p>
+      <p style="font-family:Arial,sans-serif">Viel Erfolg!<br>${html(BRAND)}</p>`,
+  };
+}
+
+export function neueAktionTeamMail(aktion: Aktion): Mail {
+  const text = `Neue Aktion: ${aktion.gruppenname} (${aktion.code}) – ${aktion.projekt}, Ziel ${euro(aktion.zielbetrag)}, ca. ${aktion.teilnehmerGeplant ?? 0} Teilnehmende, PLZ ${aktion.plz}.\nKontakt: ${aktion.kontakt.name}, ${aktion.kontakt.email}, ${aktion.kontakt.telefon}\nBestellschluss: ${datum(aktion.endDatum)}`;
+  return { an: teamAdresse(), antwortAn: aktion.kontakt.email, betreff: `Neue Aktion: ${aktion.gruppenname} (${aktion.code})`, text, html: `<pre style="font-family:Arial,sans-serif">${html(text)}</pre>` };
+}
+
+export function kontaktMail(k: { name: string; email: string; gruppe: string; nachricht: string }): Mail {
+  const text = `Kontaktanfrage von ${k.name} <${k.email}>${k.gruppe ? ` (${k.gruppe})` : ""}:\n\n${k.nachricht}`;
+  return { an: teamAdresse(), antwortAn: k.email, betreff: `Kontaktanfrage: ${k.name}`, text, html: `<pre style="font-family:Arial,sans-serif;white-space:pre-wrap">${html(text)}</pre>` };
+}

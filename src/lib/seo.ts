@@ -1,0 +1,27 @@
+import type { Metadata } from "next";
+import { BRAND, CLAIM } from "./brand";
+
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
+
+// Solange die Firma nicht existiert, bleibt die Seite für Suchmaschinen gesperrt.
+// Zum Livegang NEXT_PUBLIC_INDEXIERUNG=true setzen – alles andere (Sitemap, Metadaten, strukturierte Daten) ist vorbereitet.
+export const INDEXIERUNG = process.env.NEXT_PUBLIC_INDEXIERUNG === "true";
+
+export const STANDARD_BESCHREIBUNG =
+  "Spendenaktion ohne Risiko für Vereine, Schulklassen und Abijahrgänge: Bestellungen sammeln, 5 € pro Artikel behalten, wir liefern genau das Bestellte – keine Restware. Mit Sammel-Link für Verwandte per WhatsApp.";
+
+// Einheitliche Seiten-Metadaten: Titel, Beschreibung, Canonical-URL und Social-Vorschau.
+export function seite(titel: string, beschreibung: string, pfad: string, extra: Metadata = {}): Metadata {
+  return {
+    title: titel,
+    description: beschreibung,
+    alternates: { canonical: pfad },
+    openGraph: { title: `${titel} · ${BRAND}`, description: beschreibung, url: pfad, siteName: BRAND, locale: "de_DE", type: "website" },
+    twitter: { card: "summary_large_image", title: `${titel} · ${BRAND}`, description: beschreibung },
+    ...extra,
+  };
+}
+
+export const NICHT_INDEXIEREN: Metadata["robots"] = { index: false, follow: false };
+
+export const STARTSEITE_TITEL = `${BRAND} – ${CLAIM}`;

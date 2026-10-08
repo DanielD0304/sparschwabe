@@ -1,0 +1,352 @@
+"use client";
+
+import { ArrowLeft, ArrowRight, Check, Heart, Loader2, Minus, Plus, ShoppingBag } from "lucide-react";
+import Link from "next/link";
+import { useParams, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Betrag } from "@/components/Betrag";
+import { KampagnenHinweis } from "@/components/Kampagnenweg";
+import { Fortschritt } from "@/components/Fortschritt";
+import { ProduktBild } from "@/components/ProduktBild";
+import { SammelLinkBox } from "@/components/SammelLinkBox";
+import { Button } from "@/components/ui/button";
+import { Feld, Input, Select } from "@/components/ui/form";
+import { Fehlerzustand, Ladezustand } from "@/components/ui/zustaende";
+import { getProdukt, PRODUKTE } from "@/data/produkte";
+import type { OeffentlicheAktion } from "@/data/api";
+import type { Bestellung } from "@/data/types";
+import { bestellWerte, lieferDatum, restzeit } from "@/lib/berechnungen";
+import { PROTOTYP } from "@/lib/brand";
+import { apiSenden, useApi } from "@/lib/useApi";
+import { useSeitentitel } from "@/lib/useSeitentitel";
+import { cn, datum, euro, euroGanz } from "@/lib/utils";
+
+const MAX_MENGE = 20;
+
+export default function SammelLinkPage() {
+  return (
+    <Suspense fallback={<div className="mx-auto max-w-2xl px-4 py-8"><Ladezustand zeilen={4} /></div>}>
+      <SammelLink />
+    </Suspense>
+  );
+}
+
+function SammelLink() {
+  const { code } = useParams<{ code: string }>();
+  const params = useSearchParams();
+  // Regelmäßig nachladen, damit Fortschritt und Kampagnen-Hinweis aktuell bleiben
+  const { daten, fehler: ladeFehler, laedt, neuLaden } = useApi<OeffentlicheAktion>(`/api/s/${code}`, { intervall: 20_000 });
+  const aktion = daten?.aktion;
+  const [sendeFehler, setSendeFehler] = useState<string | null>(null);
+
+  const [phase, setPhase] = useState<"auswahl" | "formular" | "sendet" | "fertig" | "fehler">("auswahl");
+  const [korb, setKorb] = useState<Record<string, number>>({});
+  const [teilnehmerId, setTeilnehmerId] = useState<string>("");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [fehler, setFehler] = useState<{ name?: string; email?: string }>({});
+  const [bestaetigt, setBestaetigt] = useState<Bestellung | null>(null);
+  const kopfRef = useRef<HTMLHeadingElement>(null);
+  useSeitentitel(aktion ? `${aktion.gruppenname} sammelt für ${aktion.projekt}` : ladeFehler ? "Sammel-Link nicht gefunden" : undefined);
+
+  // Persönlicher Link: /s/CODE?t=<teilnehmerId> wählt die Person vor.
+  useEffect(() => {
+    const t = params.get("t");
+    if (t && aktion?.teilnehmer.some((x) => x.id === t)) setTeilnehmerId(t);
+  }, [params, aktion]);
+
+  useEffect(() => {
+    if (phase !== "auswahl") {
+      window.scrollTo({ top: 0 });
+      kopfRef.current?.focus();
+    }
+  }, [phase]);
+
+  const positionen = useMemo(
+    () => Object.entries(korb).filter(([, m]) => m > 0).map(([produktId, menge]) => ({ produktId, menge })),
+    [korb],
+  );
+  const werte = bestellWerte({ positionen });
+
+  if (laedt && !daten) return <div className="mx-auto max-w-2xl px-4 py-8"><Ladezustand zeilen={4} /></div>;
+  if (!daten || !aktion) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-12">
+        {ladeFehler?.status === 404 ? (
+          <Fehlerzustand
+            titel="Diesen Sammel-Link gibt es nicht"
+            text={`Unter „${code}“ läuft keine Aktion. Bitte frag bei der Person nach, die dir den Link geschickt hat.`}
+          />
+        ) : (
+          <Fehlerzustand
+            titel="Die Seite konnte nicht geladen werden"
+            text={ladeFehler?.text ?? "Bitte später noch einmal versuchen."}
+            aktion={<Button variant="secondary" onClick={() => neuLaden()}>Erneut versuchen</Button>}
+          />
+        )}
+      </div>
+    );
+  }
+
+  const k = daten.kennzahlen;
+  const produkte = PRODUKTE; // alle Produkte sind immer bestellbar
+  const tName = aktion.teilnehmer.find((t) => t.id === teilnehmerId)?.name;
+  const r = restzeit(aktion.endDatum);
+  const geschlossen = aktion.status === "abgeschlossen" || r.abgelaufen;
+
+  const aendern = (id: string, delta: number) =>
+    setKorb((k) => ({ ...k, [id]: Math.max(0, Math.min(MAX_MENGE, (k[id] ?? 0) + delta)) }));
+
+  const absenden = async () => {
+    const f: typeof fehler = {};
+    if (name.trim().length < 2) f.name = "Bitte gib deinen Namen an.";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) f.email = "Bitte gib eine gültige E-Mail-Adresse an.";
+    setFehler(f);
+    if (Object.keys(f).length) return;
+    setPhase("sendet");
+    setSendeFehler(null);
+    try {
+      // Der Server prüft alles, speichert, rechnet die Preise selbst und schickt die Mail an das Team.
+      const { bestellung } = await apiSenden<{ bestellung: Bestellung }>(`/api/s/${aktion.code}/bestellungen`, "POST", {
+        teilnehmerId: teilnehmerId || null,
+        name: name.trim(),
+        email: email.trim(),
+        positionen,
+      });
+      setBestaetigt(bestellung);
+      setKorb({});
+      setPhase("fertig");
+      neuLaden();
+    } catch (e) {
+      setSendeFehler(e instanceof Error ? e.message : "Bestellung nicht gespeichert.");
+      setPhase("fehler");
+    }
+  };
+
+  // ---------- Bestätigung ----------
+  if (phase === "fertig" && bestaetigt) {
+    const w = bestellWerte(bestaetigt);
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-8">
+        <div className="rounded-[var(--radius-card)] bg-money p-6 text-center text-white sm:p-10">
+          <div className="mx-auto grid size-14 place-items-center rounded-full bg-white/20"><Check className="size-8" strokeWidth={3} aria-hidden /></div>
+          <h1 ref={kopfRef} tabIndex={-1} className="mt-4 text-3xl font-bold outline-none">Danke, {bestaetigt.besteller.name.split(" ")[0]}!</h1>
+          <p className="mt-2 text-white/85">Deine Bestellung bringt {aktion.gruppenname}</p>
+          <p className="tabular mt-1 font-display text-6xl font-extrabold">{euro(w.gruppenanteil)}</p>
+          <p className="mt-2 text-white/85">für „{aktion.projekt}“.</p>
+        </div>
+
+        <div className="mt-6 rounded-[var(--radius-card)] border border-line bg-surface p-5">
+          <h2 className="text-lg font-bold">Deine Bestellung</h2>
+          <ul className="mt-3 space-y-1.5 text-[15px]">
+            {bestaetigt.positionen.map((p) => {
+              const pr = getProdukt(p.produktId)!;
+              return (
+                <li key={p.produktId} className="flex justify-between gap-3">
+                  <span>{p.menge}× {pr.name}</span>
+                  <span className="tabular">{euro(pr.vk * p.menge)}</span>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="mt-3 flex justify-between border-t border-line pt-3 font-bold">
+            <span>Summe</span><span className="tabular">{euro(w.umsatz)}</span>
+          </div>
+          <p className="mt-3 text-sm text-ink-muted">
+            Bestellschluss ist am {datum(aktion.endDatum)}. Danach liefern wir alle Bestellungen gesammelt an die Gruppe –{" "}
+            {bestaetigt.teilnehmerId
+              ? `${aktion.teilnehmer.find((t) => t.id === bestaetigt.teilnehmerId)?.name} bringt dir deine Ware vorbei (voraussichtlich ab ${datum(lieferDatum(aktion))}).`
+              : `die Gruppe meldet sich zur Übergabe (voraussichtlich ab ${datum(lieferDatum(aktion))}).`}{" "}
+            Bezahlt wird bar bei der Übergabe.{PROTOTYP && " Prototyp: Es wurde nichts bestellt."}
+          </p>
+        </div>
+
+        <div className="mt-6">
+          <p className="mb-3 font-semibold">Kennst du noch jemanden, der mitmachen würde?</p>
+          <SammelLinkBox aktion={aktion} />
+        </div>
+
+        <Button variant="secondary" className="mt-6 w-full" onClick={() => { setBestaetigt(null); setPhase("auswahl"); }}>
+          Noch etwas bestellen
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className={cn("mx-auto max-w-2xl px-4 pt-6", positionen.length > 0 && phase === "auswahl" ? "pb-32" : "pb-10")}>
+      {/* Kopf: Wer sammelt wofür */}
+      <section aria-labelledby="sammel-titel" className="rounded-[var(--radius-card)] bg-ink p-5 text-white sm:p-7">
+        <p className="text-sm font-semibold text-[#f7a58c]">
+          <Heart className="mr-1 inline size-4 fill-current align-[-2px]" aria-hidden />
+          {geschlossen ? "Bestellschluss ist vorbei" : `Bestellschluss in ${r.tage} ${r.tage === 1 ? "Tag" : "Tagen"} (${datum(aktion.endDatum)})`}
+        </p>
+        <h1 id="sammel-titel" className="mt-2 text-[1.75rem] font-bold leading-tight sm:text-4xl">
+          {aktion.gruppenname} sammelt für {aktion.projekt}
+        </h1>
+        <div className="mt-5 flex items-end justify-between gap-3">
+          <Betrag wert={k.gruppenanteil} className="font-display text-3xl font-extrabold text-[#8fe3b5]" />
+          <span className="tabular pb-1 text-sm text-white/70">von {euroGanz(aktion.zielbetrag)}</span>
+        </div>
+        <Fortschritt anteil={k.fortschritt} label="Fortschritt zum Ziel" className="mt-2 bg-white/15" />
+        <p className="mt-2 text-sm text-white/70">{k.bestellungen} Bestellungen bisher · {Math.round(k.fortschritt * 100)} % geschafft</p>
+      </section>
+
+      {!geschlossen && <KampagnenHinweis hinweis={daten.kampagne} />}
+
+      {geschlossen ? (
+        <div className="mt-6 rounded-[var(--radius-card)] border border-line bg-surface p-6 text-center">
+          <p className="text-lg font-semibold">Bestellschluss war am {datum(aktion.endDatum)} – danke an alle, die mitgemacht haben!</p>
+          <p className="mt-2 text-ink-muted">
+            {aktion.status === "abgeschlossen"
+              ? "Die Ware ist geliefert und verteilt. Neue Bestellungen sind nicht mehr möglich."
+              : `Die Ware wird jetzt gepackt und gesammelt an die Gruppe geliefert (voraussichtlich bis ${datum(lieferDatum(aktion))}). Neue Bestellungen sind nicht mehr möglich.`}
+          </p>
+          <Button asChild variant="secondary" className="mt-4"><Link href="/">Zur Startseite</Link></Button>
+        </div>
+      ) : phase === "auswahl" ? (
+        <>
+          <p className="mt-6 text-[15px] leading-relaxed">
+            Such dir etwas aus – von jedem Artikel gehen <strong className="text-money">bis zu {euro(Math.max(...produkte.map((p) => p.gruppenanteil)))}</strong> direkt an die Gruppe.
+            Nach Bestellschluss liefern wir alles gesammelt an die Gruppe, und dein Kontakt bringt dir die Ware vorbei. Bezahlt wird bar bei der Übergabe – Versand kostet dich nichts.
+          </p>
+
+          <div className="mt-5">
+            <label htmlFor="bei" className="text-[15px] font-semibold">Ich bestelle bei …</label>
+            <Select id="bei" className="mt-1.5" value={teilnehmerId} onChange={(e) => setTeilnehmerId(e.target.value)}>
+              <option value="">Niemand Bestimmtes – für die ganze Gruppe</option>
+              {[...aktion.teilnehmer].sort((a, b) => a.name.localeCompare(b.name, "de", { numeric: true })).map((t) => (
+                <option key={t.id} value={t.id}>{t.name}</option>
+              ))}
+            </Select>
+          </div>
+
+          <h2 className="sr-only">Produkte</h2>
+          <ul className="mt-5 space-y-3">
+            {produkte.map((p) => {
+              const menge = korb[p.id] ?? 0;
+              return (
+                <li key={p.id} className={cn("flex gap-3 rounded-2xl border bg-surface p-3 transition-colors", menge > 0 ? "border-primary" : "border-line")}>
+                  <ProduktBild produkt={p} className="w-20 shrink-0 self-start rounded-xl min-[360px]:w-24 sm:w-32" />
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <p className="font-semibold leading-snug">{p.name}</p>
+                    <p className="mt-0.5 line-clamp-2 text-sm text-ink-muted">{p.kurzbeschreibung}</p>
+                    <div className="mt-auto flex items-end justify-between gap-2 pt-2">
+                      <div>
+                        <p className="tabular font-bold">{euro(p.vk)}</p>
+                        <p className="tabular text-xs font-semibold text-money">+{euro(p.gruppenanteil)} für die Gruppe</p>
+                      </div>
+                      <div className="flex items-center gap-1" role="group" aria-label={`Menge ${p.name}`}>
+                        <button
+                          type="button"
+                          onClick={() => aendern(p.id, -1)}
+                          disabled={menge === 0}
+                          aria-label={`${p.name}: eins weniger`}
+                          className="grid size-10 place-items-center rounded-full border border-line bg-surface disabled:opacity-30"
+                        >
+                          <Minus className="size-4" />
+                        </button>
+                        <span className="tabular w-7 text-center text-lg font-bold" aria-live="polite">{menge}</span>
+                        <button
+                          type="button"
+                          onClick={() => aendern(p.id, 1)}
+                          disabled={menge >= MAX_MENGE}
+                          aria-label={`${p.name}: eins mehr`}
+                          className="grid size-10 place-items-center rounded-full bg-primary text-white disabled:opacity-30"
+                        >
+                          <Plus className="size-4" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+
+          <p className="mt-5 text-center text-sm text-ink-muted">
+            Du gehörst selbst zur Gruppe?{" "}
+            <Link href={`/mitmachen/${aktion.code}`} className="font-semibold text-primary hover:underline">Hol dir deinen persönlichen Link</Link>
+          </p>
+
+          {positionen.length === 0 && (
+            <p className="mt-5 rounded-xl bg-sand/70 p-4 text-center text-sm text-ink-muted">
+              Dein Warenkorb ist noch leer. Tippe auf <strong>+</strong>, um etwas auszuwählen.
+            </p>
+          )}
+
+          {/* Warenkorb, unten angeheftet */}
+          {positionen.length > 0 && (
+            <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_24px_rgba(0,0,0,0.08)] backdrop-blur">
+              <div className="mx-auto flex max-w-2xl items-center gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="flex items-center gap-1.5 text-sm text-ink-muted">
+                    <ShoppingBag className="size-4" aria-hidden /> {werte.artikel} Artikel · <span className="tabular">{euro(werte.umsatz)}</span>
+                  </p>
+                  <p className="tabular font-bold text-money">{euro(werte.gruppenanteil)} für die Gruppe</p>
+                </div>
+                <Button size="lg" onClick={() => setPhase("formular")}>
+                  Weiter <ArrowRight />
+                </Button>
+              </div>
+            </div>
+          )}
+        </>
+      ) : (
+        // ---------- Formular ----------
+        <form
+          noValidate
+          className="mt-6"
+          onSubmit={(e) => { e.preventDefault(); absenden(); }}
+        >
+          <button type="button" onClick={() => setPhase("auswahl")} className="inline-flex items-center gap-1 text-[15px] font-semibold text-primary hover:underline">
+            <ArrowLeft className="size-4" aria-hidden /> Auswahl ändern
+          </button>
+          <h2 ref={kopfRef} tabIndex={-1} className="mt-3 text-2xl font-bold outline-none">Fast geschafft</h2>
+
+          <div className="mt-4 rounded-2xl border border-line bg-surface p-4">
+            <ul className="space-y-1.5 text-[15px]">
+              {positionen.map((p) => {
+                const pr = getProdukt(p.produktId)!;
+                return (
+                  <li key={p.produktId} className="flex justify-between gap-3">
+                    <span>{p.menge}× {pr.name}</span><span className="tabular">{euro(pr.vk * p.menge)}</span>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="mt-3 flex justify-between border-t border-line pt-3 font-bold">
+              <span>Summe</span><span className="tabular">{euro(werte.umsatz)}</span>
+            </div>
+            <p className="mt-1 flex justify-between text-[15px] font-semibold text-money">
+              <span>Davon für die Gruppe</span><span className="tabular">{euro(werte.gruppenanteil)}</span>
+            </p>
+            <p className="mt-3 text-sm text-ink-muted">{tName ? `${tName} bringt dir die Ware nach Bestellschluss vorbei.` : "Die Gruppe meldet sich nach Bestellschluss zur Übergabe."}</p>
+          </div>
+
+          <div className="mt-6 space-y-4">
+            <Feld id="b-name" label="Dein Name" fehler={fehler.name}>
+              <Input value={name} onChange={(e) => { setName(e.target.value); setFehler((f) => ({ ...f, name: undefined })); }} autoComplete="name" />
+            </Feld>
+            <Feld id="b-mail" label="Deine E-Mail" hinweis="Nur für die Bestellbestätigung." fehler={fehler.email}>
+              <Input type="email" inputMode="email" value={email} onChange={(e) => { setEmail(e.target.value); setFehler((f) => ({ ...f, email: undefined })); }} autoComplete="email" />
+            </Feld>
+          </div>
+
+          {phase === "fehler" && (
+            <Fehlerzustand className="mt-5" titel="Bestellung nicht gespeichert" text={`${sendeFehler ?? ""} Deine Auswahl ist noch da.`} />
+          )}
+
+          <p className="mt-6 rounded-xl bg-sand/70 p-3 text-sm">
+            <strong>Bezahlung:</strong> bar bei der Übergabe der Ware. Online wird nichts abgebucht.
+            {PROTOTYP && <> <strong>Prototyp:</strong> Das ist keine echte Bestellung.</>}
+          </p>
+
+          <Button type="submit" size="lg" className="mt-4 w-full" disabled={phase === "sendet"}>
+            {phase === "sendet" ? <><Loader2 className="animate-spin" /> Wird gespeichert …</> : <>{PROTOTYP ? "Demo-Bestellung abschicken" : "Verbindlich bestellen"} · {euro(werte.umsatz)}</>}
+          </Button>
+        </form>
+      )}
+    </div>
+  );
+}

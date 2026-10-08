@@ -1,0 +1,104 @@
+export type AktionTyp = "verein" | "schulklasse" | "abschlussjahrgang";
+export type AktionStatus = "vorbereitung" | "laufend" | "abgeschlossen";
+
+export type Teilnehmer = { id: string; name: string };
+
+export type Aktion = {
+  code: string; // 6-stellig, URL-tauglich, z. B. "TSV7K2"
+  gruppenname: string;
+  typ: AktionTyp;
+  plz: string;
+  projekt: string;
+  zielbetrag: number;
+  teilnehmerGeplant?: number; // Schätzung beim Anlegen (für die Hochrechnung)
+  teilnehmer: Teilnehmer[]; // tragen sich selbst über den Mitmachen-Link ein (alle Produkte sind immer bestellbar)
+  wegWahl?: Record<string, Spur>; // Kampagnenweg: gewählte Spur je Stufe (Schlüssel = abArtikeln)
+  status: AktionStatus;
+  startDatum: string; // ISO
+  endDatum: string; // ISO
+  kontakt: { name: string; email: string; telefon: string };
+};
+
+export type Bestellposition = { produktId: string; menge: number };
+
+export type Bestellung = {
+  id: string;
+  aktionCode: string;
+  teilnehmerId: string | null; // null = direkt über den Sammel-Link
+  besteller: { name: string; email: string };
+  positionen: Bestellposition[];
+  quelle: "haustuer" | "sammellink";
+  datum: string; // ISO
+};
+
+export type Kategorie = "Textil" | "Küche" | "Zuhause" | "Bad" | "Unterwegs" | "Papeterie";
+
+export type ProduktIcon =
+  | "socken"
+  | "gewuerz"
+  | "kerze"
+  | "tuch"
+  | "seife"
+  | "honig"
+  | "schokolade"
+  | "flasche"
+  | "karten";
+
+export type Produkt = {
+  id: string;
+  name: string;
+  kurzbeschreibung: string;
+  beschreibung: string;
+  vk: number;
+  gruppenanteil: number;
+  kategorie: Kategorie;
+  farbe: string; // Hex, für den SVG-Platzhalter
+  icon: ProduktIcon;
+  vereinsedition: boolean;
+  herkunft: string;
+};
+
+// ---------- Kampagnenweg (siehe Finanzplan, Tabs „Kampagnenweg“ und „Stufen“) ----------
+// Drei Spuren, Stufen nach bestellten Artikeln („Boxen“). Pro Stufe wählt die Gruppe genau EINE Belohnung:
+// geradeaus in derselben Spur oder eine Spur schräg weiter. Oben wartet das Ziel.
+export type Spur = "kasse" | "service" | "erlebnis";
+export const SPUREN: Spur[] = ["kasse", "service", "erlebnis"];
+export const SPUR_LABEL: Record<Spur, string> = { kasse: "Kassen-Weg", service: "Service-Weg", erlebnis: "Erlebnis-Weg" };
+
+export type Belohnung = {
+  titel: string;
+  kosten: number; // was uns die Belohnung kostet (0 = Partnerleistung oder kostenlos)
+  bonusKasse: number; // davon € direkt in die Kasse der Gruppe
+};
+
+export type WegStufe = { abArtikeln: number; optionen: Record<Spur, Belohnung> };
+
+export type Kampagne = {
+  id: string;
+  name: string;
+  beschreibung: string;
+  start: string; // ISO – gilt für Aktionen, die in diesem Zeitraum starten
+  ende: string; // ISO
+  aktiv: boolean;
+  stufen: WegStufe[];
+  ziel: { abArtikeln: number } & Belohnung; // alle Wege enden hier
+  margeProArtikel: number; // für die Budgetprüfung (Finanzplan: Fazit)
+  budgetAnteil: number; // max. Anteil der Marge für Belohnungen, z. B. 0.25
+  topVerkaeufer: { betrag: number; beschreibung: string } | null; // optional: Extra für Platz 1 jeder Aktion
+};
+
+export type Kontaktanfrage = {
+  id: string;
+  name: string;
+  email: string;
+  gruppe: string;
+  nachricht: string;
+  datum: string;
+};
+
+export const AKTION_TYP_LABEL: Record<AktionTyp, string> = {
+  verein: "Verein",
+  schulklasse: "Schulklasse",
+  abschlussjahrgang: "Abschlussjahrgang",
+};
+

@@ -1,0 +1,426 @@
+{
+  "id": "6bace0f6-d71d-416e-ab75-80de73715556",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.aktionen": {
+      "name": "aktionen",
+      "schema": "",
+      "columns": {
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "verwaltungs_token": {
+          "name": "verwaltungs_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "gruppenname": {
+          "name": "gruppenname",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "typ": {
+          "name": "typ",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "plz": {
+          "name": "plz",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "projekt": {
+          "name": "projekt",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "zielbetrag": {
+          "name": "zielbetrag",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "teilnehmer_geplant": {
+          "name": "teilnehmer_geplant",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "start_datum": {
+          "name": "start_datum",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "end_datum": {
+          "name": "end_datum",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kontakt": {
+          "name": "kontakt",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "weg_wahl": {
+          "name": "weg_wahl",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "erstellt": {
+          "name": "erstellt",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "aktionen_verwaltungs_token_unique": {
+          "name": "aktionen_verwaltungs_token_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "verwaltungs_token"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.bestellungen": {
+      "name": "bestellungen",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "aktion_code": {
+          "name": "aktion_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "teilnehmer_id": {
+          "name": "teilnehmer_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "besteller": {
+          "name": "besteller",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "positionen": {
+          "name": "positionen",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "quelle": {
+          "name": "quelle",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "datum": {
+          "name": "datum",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "bestellungen_aktion_idx": {
+          "name": "bestellungen_aktion_idx",
+          "columns": [
+            {
+              "expression": "aktion_code",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "bestellungen_aktion_code_aktionen_code_fk": {
+          "name": "bestellungen_aktion_code_aktionen_code_fk",
+          "tableFrom": "bestellungen",
+          "tableTo": "aktionen",
+          "columnsFrom": [
+            "aktion_code"
+          ],
+          "columnsTo": [
+            "code"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "bestellungen_teilnehmer_id_teilnehmer_id_fk": {
+          "name": "bestellungen_teilnehmer_id_teilnehmer_id_fk",
+          "tableFrom": "bestellungen",
+          "tableTo": "teilnehmer",
+          "columnsFrom": [
+            "teilnehmer_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.kampagnen": {
+      "name": "kampagnen",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "beschreibung": {
+          "name": "beschreibung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "start": {
+          "name": "start",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ende": {
+          "name": "ende",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "aktiv": {
+          "name": "aktiv",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "stufen": {
+          "name": "stufen",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ziel": {
+          "name": "ziel",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "marge_pro_artikel": {
+          "name": "marge_pro_artikel",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "budget_anteil": {
+          "name": "budget_anteil",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "top_verkaeufer": {
+          "name": "top_verkaeufer",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.kontaktanfragen": {
+      "name": "kontaktanfragen",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "gruppe": {
+          "name": "gruppe",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "nachricht": {
+          "name": "nachricht",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "datum": {
+          "name": "datum",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.teilnehmer": {
+      "name": "teilnehmer",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "aktion_code": {
+          "name": "aktion_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "erstellt": {
+          "name": "erstellt",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "teilnehmer_aktion_idx": {
+          "name": "teilnehmer_aktion_idx",
+          "columns": [
+            {
+              "expression": "aktion_code",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "teilnehmer_aktion_code_aktionen_code_fk": {
+          "name": "teilnehmer_aktion_code_aktionen_code_fk",
+          "tableFrom": "teilnehmer",
+          "tableTo": "aktionen",
+          "columnsFrom": [
+            "aktion_code"
+          ],
+          "columnsTo": [
+            "code"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

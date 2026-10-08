@@ -1,0 +1,98 @@
+# Sparschwabe – Fundraising-Plattform
+
+Next.js-App mit PostgreSQL-Datenbank. Läuft lokal ohne Installation einer Datenbank und gehostet mit einer echten
+Postgres-Datenbank. Solange `NEXT_PUBLIC_PROTOTYP=true` ist, zeigt die Seite Prototyp-Hinweise.
+
+```bash
+npm install
+cp .env.example .env.local   # nur beim ersten Mal; Werte eintragen (lokal: DEMO_DATEN=true)
+npm run dev
+```
+
+Dann http://localhost:3000 öffnen. Ohne `DATABASE_URL` speichert die App in einer eingebetteten Datenbank im Ordner
+`.daten/` (PGlite). Mails landen ohne SMTP-Daten als `.eml`-Datei in `postausgang/`.
+
+## Ablauf
+
+1. **Aktion anlegen** (`/aktion-starten`) – Gruppe, Ziel, Kontaktperson. Die Kontaktperson bekommt per Mail:
+   - den **Verwaltungslink** `/aktion/CODE?k=…` (Dashboard, nur für sie – wer ihn hat, sieht alle Bestellungen),
+   - den **Mitmachen-Link** `/mitmachen/CODE` für alle Teilnehmenden.
+2. **Teilnehmende tragen sich selbst ein** – Name eingeben, persönlichen Bestell-Link `/s/CODE?t=…` bekommen.
+3. **3 Wochen Bestellungen sammeln** – Verwandte bestellen über die persönlichen Links oder den allgemeinen
+   Sammel-Link `/s/CODE`; Haustür-Bestellungen trägt die Kontaktperson im Dashboard ein. Jede Bestellung → Mail ans Team.
+4. **Bestellschluss → wir liefern** genau das Bestellte in einer Lieferung an die Kontaktperson, pro Person vorsortiert
+   (Packliste im Dashboard). **Versand übernehmen wir.**
+5. **Verteilen, bar kassieren, abrechnen** – 5 € pro Artikel behält die Gruppe, den Rest überweist sie uns.
+6. **Admin „Abschließen“** (`/admin`), sobald geliefert und abgerechnet ist – danach keine Bestellungen/Wahlen mehr.
+
+Kampagnenweg (wie im Finanzplan): drei Spuren, Stufen 10–130 Artikel, Ziel 140 (50 € in die Abikasse); Wahl im
+Dashboard, Bearbeitung und Budgetprüfung unter `/admin/kampagnen`.
+
+## Hosting (Empfehlung)
+
+**Für den Start: Vercel Pro + Neon (beide in Frankfurt).** Kein Server zu pflegen, Deploy per Git-Push.
+
+1. Neon-Projekt anlegen, Region **Frankfurt (aws-eu-central-1)**, Verbindungs-URL kopieren (`…?sslmode=require`).
+2. Repository bei Vercel importieren; Funktions-Region **Frankfurt (fra1)** einstellen.
+3. Umgebungsvariablen aus `.env.example` bei Vercel eintragen – mindestens `DATABASE_URL`, `ADMIN_PASSWORT`,
+   `ADMIN_SECRET`, `NEXT_PUBLIC_SITE_URL`, SMTP-Daten, `BESTELL_MAIL_AN`; `DEMO_DATEN=false`.
+4. Deploy. `npm run build` spielt vorher automatisch die Datenbank-Migrationen ein (`scripts/migrate.mjs`).
+5. Eigene Domain verbinden, dann `NEXT_PUBLIC_SITE_URL` anpassen und neu deployen.
+
+Wichtig bei Vercel (Serverless): **Ohne `DATABASE_URL` und ohne SMTP funktioniert es dort nicht** – die lokale
+Datenbank und der Ordner `postausgang/` brauchen ein beschreibbares Dateisystem.
+
+**Günstige Alternative: Hetzner Cloud (CX23) + Coolify** – ein Server in Deutschland für App und Postgres. Deutlich
+billiger, aber jemand im Team muss Updates und Backups betreuen. Build-Befehl `npm run build`, Start `npm start`.
+
+`NEXT_PUBLIC_*`-Variablen werden beim Build eingebaut – nach Änderung neu deployen.
+
+## Datenbank
+
+| Befehl | Zweck |
+|---|---|
+| `npm run db:generate` | Nach Änderungen an `src/server/schema.ts` eine neue Migration in `drizzle/` erzeugen |
+| `npm run db:migrate` | Migrationen auf `DATABASE_URL` anwenden (läuft auch automatisch vor `next build`) |
+
+Lokal (PGlite) werden Migrationen beim Start automatisch angewendet. `.daten/` löschen = lokale Datenbank zurücksetzen.
+
+## Konfiguration
+
+| Variable | Zweck |
+|---|---|
+| `DATABASE_URL` | Postgres-Verbindung. Leer = lokale Datenbank in `.daten/` |
+| `ADMIN_PASSWORT`, `ADMIN_SECRET` | Interner Bereich `/admin` |
+| `BESTELL_MAIL_AN`, `SMTP_*`, `MAIL_ABSENDER` | E-Mails (Team, Kontaktpersonen). Ohne SMTP → `postausgang/` |
+| `NEXT_PUBLIC_SITE_URL` | Öffentliche Adresse (Links in Mails, Sitemap) |
+| `NEXT_PUBLIC_PROTOTYP` | `true` = Prototyp-Hinweise; `false` = echter Betrieb |
+| `NEXT_PUBLIC_INDEXIERUNG` | `true` = Google darf indexieren |
+| `DEMO_DATEN` | `true` = Demo-Aktionen anlegen und „Demo zurücksetzen“ im Admin erlauben – im Betrieb `false` |
+| `DB_POOL_MAX` | Max. gleichzeitige DB-Verbindungen pro Server-Instanz (Standard 5) |
+
+`.env.local`, `.daten/` und `postausgang/` sind in `.gitignore` – nicht einchecken, nicht weitergeben.
+
+## Wo was liegt
+
+| Was | Datei |
+|---|---|
+| Datenbankschema, Verbindung, Startdaten | `src/server/schema.ts`, `src/server/db.ts`, `src/server/seed.ts` |
+| Datenzugriff (Lesen/Schreiben, Regeln) | `src/server/repo.ts` |
+| API-Routen | `src/app/api/` (öffentlich: `s/`, `oeffentlich`, `kontakt`; Gruppe: `aktionen/`; intern: `admin/`) |
+| E-Mails | `src/server/mail.ts` |
+| Alle abgeleiteten Zahlen (Erlös, Provision, Kampagnenweg, Rechner) | `src/lib/berechnungen.ts` |
+| Markenname, Geschäftsannahmen, Prototyp-Schalter | `src/lib/brand.ts` |
+| Produkte, Demo-Daten, Kampagnenweg-Vorlage | `src/data/` |
+| Admin-Schutz | `src/middleware.ts`, `src/lib/adminAuth.ts` |
+
+## Sicherheit und Datenschutz (Stand Prototyp)
+
+- Öffentliche Seiten (Sammel-Link, Mitmachen) zeigen nur Summen und Namen der Teilnehmenden – nie Bestellerdaten.
+- Dashboard nur mit Verwaltungslink (zufälliger Schlüssel) oder Admin-Sitzung; Admin-APIs prüfen die Sitzung.
+- Rate-Limits für Bestellungen, Anmeldungen, Kontakt und Login (pro Server-Instanz im Arbeitsspeicher).
+- Vor dem echten Start: Datenschutzerklärung, Impressum, AVV mit Hoster und Mail-Anbieter, Hinweise zu Minderjährigen.
+
+## Offene Fragen fürs Team
+
+1. **Trägt die Kalkulation?** Siehe `Kalkulation-Produkte.xlsx` – Kampagnenkosten kommen obendrauf.
+2. **Wer macht den Vertrieb?** Das Geschäft entscheidet sich an mehreren hundert Telefonaten pro Jahr.
+3. **Woher kommt das Kapital** für den ersten Wareneinkauf?

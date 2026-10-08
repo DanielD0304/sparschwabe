@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+/* Warme, konkrete Palette: Ziegelrot als Primärfarbe, Tannengrün nur für Geldbeträge. */
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-background: #fffcf8;
+  --color-surface: #ffffff;
+  --color-sand: #f6efe6;
+  --color-sand-dark: #ebe0d2;
+  --color-ink: #1f1a17;
+  --color-ink-muted: #5c524b; /* 7.4:1 auf background */
+  --color-line: #e4d9cc;
+
+  --color-primary: #b53f1f; /* 5.4:1 mit Weiß */
+  --color-primary-hover: #97341a;
+  --color-primary-soft: #fbe9e2;
+  --color-primary-foreground: #ffffff;
+
+  --color-money: #16613f; /* 6.9:1 auf background */
+  --color-money-soft: #e3f1e8;
+
+  --color-danger: #b42318;
+  --color-danger-soft: #fdecea;
+  --color-warning-soft: #fdf3dc;
+
+  --radius-card: 1.25rem;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--color-background);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+    hyphens: auto; /* lange deutsche Komposita auf 375 px */
+    overflow-wrap: break-word;
+  }
+  /* Grid-Spalten dürfen nicht durch lange, abgeschnittene Inhalte breiter werden (375-px-Layouts). */
+  .grid > * {
+    min-width: 0;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

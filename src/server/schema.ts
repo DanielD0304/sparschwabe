@@ -1,0 +1,70 @@
+// Datenbankschema (PostgreSQL). Lokal läuft dasselbe Schema in PGlite (eingebettetes Postgres).
+// Änderungen: Schema anpassen → `npm run db:generate` → Migration wird beim nächsten Start angewendet.
+import { boolean, index, integer, jsonb, pgTable, real, text, timestamp } from "drizzle-orm/pg-core";
+import type { AktionStatus, AktionTyp, Belohnung, Bestellposition, Spur, WegStufe } from "@/data/types";
+
+export const aktionen = pgTable("aktionen", {
+  code: text("code").primaryKey(),
+  // Geheimer Schlüssel für das Dashboard der Gruppe (steht im Verwaltungslink, nie öffentlich)
+  verwaltungsToken: text("verwaltungs_token").notNull().unique(),
+  gruppenname: text("gruppenname").notNull(),
+  typ: text("typ").$type<AktionTyp>().notNull(),
+  plz: text("plz").notNull(),
+  projekt: text("projekt").notNull(),
+  zielbetrag: integer("zielbetrag").notNull(),
+  teilnehmerGeplant: integer("teilnehmer_geplant").notNull().default(0),
+  status: text("status").$type<AktionStatus>().notNull(),
+  startDatum: timestamp("start_datum", { withTimezone: true }).notNull(),
+  endDatum: timestamp("end_datum", { withTimezone: true }).notNull(),
+  kontakt: jsonb("kontakt").$type<{ name: string; email: string; telefon: string }>().notNull(),
+  wegWahl: jsonb("weg_wahl").$type<Record<string, Spur>>().notNull().default({}),
+  erstellt: timestamp("erstellt", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const teilnehmer = pgTable(
+  "teilnehmer",
+  {
+    id: text("id").primaryKey(),
+    aktionCode: text("aktion_code").notNull().references(() => aktionen.code, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    erstellt: timestamp("erstellt", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("teilnehmer_aktion_idx").on(t.aktionCode)],
+);
+
+export const bestellungen = pgTable(
+  "bestellungen",
+  {
+    id: text("id").primaryKey(),
+    aktionCode: text("aktion_code").notNull().references(() => aktionen.code, { onDelete: "cascade" }),
+    teilnehmerId: text("teilnehmer_id").references(() => teilnehmer.id, { onDelete: "set null" }),
+    besteller: jsonb("besteller").$type<{ name: string; email: string }>().notNull(),
+    positionen: jsonb("positionen").$type<Bestellposition[]>().notNull(),
+    quelle: text("quelle").$type<"haustuer" | "sammellink">().notNull(),
+    datum: timestamp("datum", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("bestellungen_aktion_idx").on(t.aktionCode)],
+);
+
+export const kampagnen = pgTable("kampagnen", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  beschreibung: text("beschreibung").notNull().default(""),
+  start: timestamp("start", { withTimezone: true }).notNull(),
+  ende: timestamp("ende", { withTimezone: true }).notNull(),
+  aktiv: boolean("aktiv").notNull().default(true),
+  stufen: jsonb("stufen").$type<WegStufe[]>().notNull(),
+  ziel: jsonb("ziel").$type<{ abArtikeln: number } & Belohnung>().notNull(),
+  margeProArtikel: real("marge_pro_artikel").notNull(),
+  budgetAnteil: real("budget_anteil").notNull(),
+  topVerkaeufer: jsonb("top_verkaeufer").$type<{ betrag: number; beschreibung: string } | null>(),
+});
+
+export const kontaktanfragen = pgTable("kontaktanfragen", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email").notNull(),
+  gruppe: text("gruppe").notNull().default(""),
+  nachricht: text("nachricht").notNull(),
+  datum: timestamp("datum", { withTimezone: true }).notNull().defaultNow(),
+});

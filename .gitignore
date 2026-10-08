@@ -1,0 +1,19 @@
+node_modules
+.next
+out
+next-env.d.ts
+*.tsbuildinfo
+.DS_Store
+
+# Umgebungsvariablen mit Geheimnissen
+.env*.local
+.env
+
+# Lokal gespeicherte Bestell-E-Mails (enthalten Kundendaten)
+postausgang/
+
+# Lokale Datenbank (PGlite)
+.daten/
+
+# Lokale Werkzeug-Einstellungen
+.claude/

@@ -1,0 +1,58 @@
+"use client";
+
+// Client-Inseln für Seiten, die sonst serverseitig gerendert werden (gut für Suchmaschinen).
+import { Crown, Gift } from "lucide-react";
+import type { StartseitenDaten } from "@/data/api";
+import { useApi } from "@/lib/useApi";
+import { datum } from "@/lib/utils";
+import { AktionKarte } from "./AktionKarte";
+import { KampagnenwegBrett } from "./Kampagnenweg";
+import { Ladezustand } from "./ui/zustaende";
+
+function useStartseite() {
+  return useApi<StartseitenDaten>("/api/oeffentlich");
+}
+
+export function BeispielAktionen() {
+  const { daten, laedt, fehler } = useStartseite();
+  if (laedt) return <div className="grid gap-5 md:grid-cols-2"><Ladezustand /><Ladezustand /></div>;
+  if (fehler || !daten?.beispiele.length) {
+    return <p className="text-ink-muted">Beispielaktionen gibt es nur im Demo-Modus. Legt einfach selbst eine Aktion an – das dauert fünf Minuten.</p>;
+  }
+  return (
+    <div className="grid gap-5 md:grid-cols-2">
+      {daten.beispiele.map((b) => <AktionKarte key={b.aktion.code} {...b} />)}
+    </div>
+  );
+}
+
+// Zeigt den aktuell laufenden Kampagnenweg – oder nichts, wenn keine aktiv ist.
+export function KampagnenTeaser() {
+  const { daten } = useStartseite();
+  const k = daten?.kampagne;
+  if (!k) return null;
+
+  return (
+    <section aria-labelledby="kampagne-titel" className="py-14 sm:py-20">
+      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+        <div className="grid items-center gap-8 rounded-[var(--radius-card)] border-2 border-[#f5c542] bg-[#fffaf0] p-6 sm:p-10 lg:grid-cols-[1fr_1.3fr]">
+          <div>
+            <p className="flex items-center gap-2 text-sm font-bold uppercase tracking-[0.12em] text-primary">
+              <Gift className="size-4" aria-hidden /> Aktuelle Kampagne · bis {datum(k.ende)}
+            </p>
+            <h2 id="kampagne-titel" className="mt-2 text-3xl font-bold sm:text-4xl">Euer Kampagnenweg: Belohnungen auf jeder Stufe</h2>
+            <p className="mt-3 text-lg text-ink-muted">{k.beschreibung}</p>
+            {k.topVerkaeufer && (
+              <p className="mt-4 flex items-start gap-2 text-[15px]">
+                <Crown className="mt-0.5 size-5 shrink-0 text-[#b7791f]" aria-hidden />
+                <span><strong>Für Platz 1 jeder Aktion:</strong> {k.topVerkaeufer.beschreibung}.</span>
+              </p>
+            )}
+            <p className="mt-3 text-sm text-ink-muted">Drei Spuren: mehr Geld in die Kasse, Service rund um eure Aktion oder Erlebnisse fürs Komitee. Gilt für alle Aktionen, die im Kampagnenzeitraum starten – zusätzlich zu euren 5 € pro Artikel.</p>
+          </div>
+          <KampagnenwegBrett kampagne={k} kompakt />
+        </div>
+      </div>
+    </section>
+  );
+}
