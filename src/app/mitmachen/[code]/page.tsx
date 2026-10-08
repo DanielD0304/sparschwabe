@@ -5,6 +5,7 @@
 import { Check, Copy, Loader2, MessageCircle, UserPlus } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useBotSchutz } from "@/components/BotSchutz";
 import { absolut, useKopieren, whatsappText } from "@/components/SammelLinkBox";
 import { Button } from "@/components/ui/button";
 import { Feld, Input } from "@/components/ui/form";
@@ -26,6 +27,7 @@ export default function MitmachenPage() {
   const [name, setName] = useState("");
   const [eingabeFehler, setEingabeFehler] = useState<string | undefined>();
   const [sendet, setSendet] = useState(false);
+  const bot = useBotSchutz();
   const aktion = daten?.aktion;
   useSeitentitel(aktion ? `Mitmachen: ${aktion.gruppenname}` : fehler ? "Aktion nicht gefunden" : undefined);
 
@@ -61,7 +63,7 @@ export default function MitmachenPage() {
     setSendet(true);
     setEingabeFehler(undefined);
     try {
-      const { teilnehmer } = await apiSenden<{ teilnehmer: Teilnehmer }>(`/api/s/${aktion.code}/teilnehmer`, "POST", { name: n });
+      const { teilnehmer } = await apiSenden<{ teilnehmer: Teilnehmer }>(`/api/s/${aktion.code}/teilnehmer`, "POST", { name: n, ...bot.felder() });
       ablage.schreiben(merkSchluessel(aktion.code), teilnehmer);
       setIch(teilnehmer);
       neuLaden();
@@ -95,6 +97,7 @@ export default function MitmachenPage() {
             wird, zählt für dich und landet nach Bestellschluss in deiner Tüte.
           </p>
           <form onSubmit={eintragen} noValidate className="mt-5 space-y-4">
+            {bot.feld}
             <Feld id="m-name" label="Dein Name" hinweis="Vorname und erster Buchstabe des Nachnamens reichen, z. B. „Lena H.“" fehler={eingabeFehler}>
               <Input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={60} />
             </Feld>

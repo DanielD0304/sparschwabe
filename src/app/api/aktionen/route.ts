@@ -1,8 +1,10 @@
 // Neue Aktion anlegen. Antwort enthält den Verwaltungslink (Token) – den bekommt nur, wer die Aktion anlegt.
+import { randomBytes } from "node:crypto";
 import type { AktionTyp } from "@/data/types";
+import { neuerCode } from "@/lib/utils";
 import { aktionAngelegtMail, neueAktionTeamMail, sendeMailSicher } from "@/server/mail";
 import { Ablehnung, aktionAnlegen } from "@/server/repo";
-import { begrenzt, EMAIL, fehler, jsonBody, ok, sicher, text } from "@/server/http";
+import { begrenzt, botPruefung, EMAIL, fehler, jsonBody, ok, sicher, text } from "@/server/http";
 
 export const runtime = "nodejs";
 
@@ -10,7 +12,7 @@ const TYPEN: AktionTyp[] = ["verein", "schulklasse", "abschlussjahrgang"];
 
 export async function POST(req: Request) {
   return sicher(async () => {
-    if (begrenzt(req, "aktion", 10, 60 * 60_000)) return fehler(429, "Zu viele neue Aktionen. Bitte später noch einmal versuchen.");
+    if (await begrenzt(req, "aktion", 10, 60 * 60_000)) return fehler(429, "Zu viele neue Aktionen. Bitte später noch einmal versuchen.");
     const b = await jsonBody(req);
     const kontakt = (b.kontakt ?? {}) as Record<string, unknown>;
     const daten = {
@@ -37,6 +39,8 @@ export async function POST(req: Request) {
     // Startet heute → ab sofort laufend
     if (daten.startDatum.toDateString() === new Date().toDateString()) daten.startDatum = new Date();
 
+    // still ablehnen: Antwort sieht aus wie eine neue Aktion, angelegt und gemailt wird nichts
+    if (botPruefung(b, "aktion")) return ok({ code: neuerCode(new Set(), daten.gruppenname), token: randomBytes(18).toString("base64url") }, 201);
     const { aktion, token } = await aktionAnlegen(daten);
     await Promise.all([sendeMailSicher(aktionAngelegtMail(aktion, token)), sendeMailSicher(neueAktionTeamMail(aktion))]);
     return ok({ code: aktion.code, token }, 201);

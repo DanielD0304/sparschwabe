@@ -6,7 +6,7 @@ export async function POST(req: Request) {
   if (!adminKonfiguriert()) {
     return NextResponse.json({ fehler: "Kein Admin-Passwort konfiguriert (ADMIN_PASSWORT in .env.local, mind. 8 Zeichen)." }, { status: 503 });
   }
-  if (!erlaubt(`login:${clientIp(req)}`, 10, 15 * 60_000)) {
+  if (!(await erlaubt(`login:${clientIp(req)}`, 10, 15 * 60_000))) {
     return NextResponse.json({ fehler: "Zu viele Versuche. Bitte in 15 Minuten erneut probieren." }, { status: 429 });
   }
 

@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Check, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Betrag } from "@/components/Betrag";
+import { useBotSchutz } from "@/components/BotSchutz";
 import { Button } from "@/components/ui/button";
 import { Feld, Input } from "@/components/ui/form";
 import { Card, Container, Eyebrow } from "@/components/ui/misc";
@@ -85,6 +86,7 @@ export function AktionStartenFlow() {
     kontaktTelefon: "",
   });
   const kopfRef = useRef<HTMLHeadingElement>(null);
+  const bot = useBotSchutz();
 
   useEffect(() => {
     if (!e.startDatum) setE((x) => ({ ...x, startDatum: heuteIso() }));
@@ -134,6 +136,7 @@ export function AktionStartenFlow() {
         zielbetrag: Number(e.zielbetrag),
         startDatum: start.toISOString(),
         kontakt: { name: e.kontaktName.trim(), email: e.kontaktEmail.trim(), telefon: e.kontaktTelefon.trim() },
+        ...bot.felder(),
       });
       // Verwaltungslink auf diesem Gerät merken – zusätzlich kommt er per E-Mail
       ablage.schreiben(`sparschwabe:verwaltung:${code}`, token);
@@ -183,6 +186,7 @@ export function AktionStartenFlow() {
             else absenden();
           }}
         >
+          {bot.feld}
           {schritt === 0 && (
             <fieldset className="space-y-5">
               <legend>

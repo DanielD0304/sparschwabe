@@ -2,6 +2,7 @@
 
 import { Check, Loader2 } from "lucide-react";
 import { useState } from "react";
+import { useBotSchutz } from "@/components/BotSchutz";
 import { Button } from "@/components/ui/button";
 import { Feld, Input, Textarea } from "@/components/ui/form";
 import { Card, Container, Seitenkopf } from "@/components/ui/misc";
@@ -14,6 +15,7 @@ export function KontaktFormular() {
   const [f, setF] = useState<Felder>({ name: "", email: "", gruppe: "", nachricht: "" });
   const [fehler, setFehler] = useState<Partial<Felder>>({});
   const [status, setStatus] = useState<"offen" | "sendet" | "fertig" | "fehler">("offen");
+  const bot = useBotSchutz();
 
   const set = (k: keyof Felder, v: string) => {
     setF((x) => ({ ...x, [k]: v }));
@@ -30,7 +32,7 @@ export function KontaktFormular() {
     if (Object.keys(neu).length) return;
     setStatus("sendet");
     try {
-      await apiSenden("/api/kontakt", "POST", { name: f.name.trim(), email: f.email.trim(), gruppe: f.gruppe.trim(), nachricht: f.nachricht.trim() });
+      await apiSenden("/api/kontakt", "POST", { name: f.name.trim(), email: f.email.trim(), gruppe: f.gruppe.trim(), nachricht: f.nachricht.trim(), ...bot.felder() });
       setStatus("fertig");
     } catch {
       setStatus("fehler");
@@ -55,6 +57,7 @@ export function KontaktFormular() {
         ) : (
           <Card>
             <form noValidate onSubmit={senden} className="space-y-5">
+              {bot.feld}
               <div className="grid gap-5 sm:grid-cols-2">
                 <Feld id="k-name" label="Name" fehler={fehler.name}>
                   <Input value={f.name} onChange={(e) => set("name", e.target.value)} autoComplete="name" />

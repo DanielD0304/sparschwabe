@@ -7,6 +7,9 @@ import * as schema from "./schema";
 import { seedFallsLeer } from "./seed";
 
 export type DB = NodePgDatabase<typeof schema>;
+// Datenbank oder laufende Transaktion – für Funktionen, die in beidem arbeiten können.
+export type Tx = Parameters<Parameters<DB["transaction"]>[0]>[0];
+export type DbOderTx = DB | Tx;
 
 const MIGRATIONEN = path.join(process.cwd(), "drizzle");
 

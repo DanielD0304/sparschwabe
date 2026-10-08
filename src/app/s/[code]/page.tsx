@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Betrag } from "@/components/Betrag";
+import { useBotSchutz } from "@/components/BotSchutz";
 import { KampagnenHinweis } from "@/components/Kampagnenweg";
 import { Fortschritt } from "@/components/Fortschritt";
 import { ProduktBild } from "@/components/ProduktBild";
@@ -46,6 +47,7 @@ function SammelLink() {
   const [email, setEmail] = useState("");
   const [fehler, setFehler] = useState<{ name?: string; email?: string }>({});
   const [bestaetigt, setBestaetigt] = useState<Bestellung | null>(null);
+  const bot = useBotSchutz();
   const kopfRef = useRef<HTMLHeadingElement>(null);
   useSeitentitel(aktion ? `${aktion.gruppenname} sammelt für ${aktion.projekt}` : ladeFehler ? "Sammel-Link nicht gefunden" : undefined);
 
@@ -112,6 +114,7 @@ function SammelLink() {
         name: name.trim(),
         email: email.trim(),
         positionen,
+        ...bot.felder(),
       });
       setBestaetigt(bestellung);
       setKorb({});
@@ -299,6 +302,7 @@ function SammelLink() {
           className="mt-6"
           onSubmit={(e) => { e.preventDefault(); absenden(); }}
         >
+          {bot.feld}
           <button type="button" onClick={() => setPhase("auswahl")} className="inline-flex items-center gap-1 text-[15px] font-semibold text-primary hover:underline">
             <ArrowLeft className="size-4" aria-hidden /> Auswahl ändern
           </button>

@@ -1,12 +1,12 @@
 // Datenzugriff: übersetzt zwischen Datenbankzeilen und den Domänentypen aus src/data/types.ts.
 import { randomBytes } from "node:crypto";
-import { asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, sql } from "drizzle-orm";
 import { getProdukt } from "@/data/produkte";
 import type { Aktion, AktionStatus, AktionTyp, Bestellposition, Bestellung, Kampagne, Kontaktanfrage, Spur, Teilnehmer } from "@/data/types";
 import { aktionKennzahlen, aktionPhase, wegStand } from "@/lib/berechnungen";
 import { AKTION_DAUER_TAGE } from "@/lib/brand";
 import { neueId, neuerCode } from "@/lib/utils";
-import { db } from "./db";
+import { db, type DbOderTx, type Tx } from "./db";
 import { aktionen, bestellungen, kampagnen, kontaktanfragen, teilnehmer } from "./schema";
 
 const MAX_TEILNEHMER = 300;
@@ -39,21 +39,27 @@ const zuBestellung = (r: BestellungRow): Bestellung => ({ ...r, datum: r.datum.t
 // ---------- Lesen ----------
 
 export async function ladeAktion(code: string): Promise<{ aktion: Aktion; token: string } | null> {
-  const d = await db();
-  const [row] = await d.select().from(aktionen).where(eq(aktionen.code, code.toUpperCase()));
+  return aktionLesen(await db(), code);
+}
+
+// Innerhalb einer Transaktion mit Zeilensperre auf der Aktion: „update“ lässt gleichzeitige Schreiber derselben Aktion
+// nacheinander laufen, „share“ verhindert nur, dass die Aktion währenddessen geändert wird (z. B. Status).
+async function aktionLesen(d: DbOderTx, code: string, sperre?: "update" | "share"): Promise<{ aktion: Aktion; token: string } | null> {
+  const abfrage = d.select().from(aktionen).where(eq(aktionen.code, code.toUpperCase()));
+  const [row] = sperre ? await abfrage.for(sperre) : await abfrage;
   if (!row) return null;
   const tn = await d.select({ id: teilnehmer.id, name: teilnehmer.name }).from(teilnehmer).where(eq(teilnehmer.aktionCode, row.code)).orderBy(asc(teilnehmer.erstellt), asc(teilnehmer.id));
   return { aktion: zuAktion(row, tn), token: row.verwaltungsToken };
 }
 
-export async function ladeBestellungen(code: string): Promise<Bestellung[]> {
-  const d = await db();
+export async function ladeBestellungen(code: string, tx?: Tx): Promise<Bestellung[]> {
+  const d = tx ?? (await db());
   const rows = await d.select().from(bestellungen).where(eq(bestellungen.aktionCode, code.toUpperCase())).orderBy(asc(bestellungen.datum));
   return rows.map(zuBestellung);
 }
 
-export async function ladeKampagnen(): Promise<Kampagne[]> {
-  const d = await db();
+export async function ladeKampagnen(tx?: Tx): Promise<Kampagne[]> {
+  const d = tx ?? (await db());
   return (await d.select().from(kampagnen).orderBy(desc(kampagnen.start))).map(zuKampagne);
 }
 
@@ -120,19 +126,32 @@ export class Ablehnung extends Error {
 }
 
 // Mitmachen-Link: Teilnehmende tragen sich selbst mit Namen ein und bekommen ihren persönlichen Link.
+// Gleichzeitige Anmeldungen derselben Aktion laufen nacheinander (Sperre auf der Aktion), damit Höchstzahl und
+// Namensprüfung stimmen. Der eindeutige Index (aktion_code, lower(name)) sichert zusätzlich gegen Dubletten ab.
 export async function teilnehmerEintragen(code: string, name: string): Promise<Teilnehmer> {
-  const geladen = await ladeAktion(code);
-  if (!geladen) throw new Ablehnung(404, "Diese Aktion gibt es nicht.");
-  const phase = aktionPhase(geladen.aktion);
-  if (phase !== "sammeln" && phase !== "vorbereitung") throw new Ablehnung(409, "Der Bestellschluss ist vorbei – neue Teilnehmende sind nicht mehr möglich.");
-  // Gleicher Name (z. B. Doppelklick, zweites Gerät) → derselbe Eintrag statt einer Dublette
-  const vorhanden = geladen.aktion.teilnehmer.find((t) => t.name.toLocaleLowerCase("de") === name.toLocaleLowerCase("de"));
-  if (vorhanden) return vorhanden;
-  if (geladen.aktion.teilnehmer.length >= MAX_TEILNEHMER) throw new Ablehnung(409, "Diese Aktion hat bereits die maximale Zahl an Teilnehmenden.");
   const d = await db();
-  const neu = { id: neueId("t"), aktionCode: geladen.aktion.code, name };
-  await d.insert(teilnehmer).values(neu);
-  return { id: neu.id, name };
+  return d.transaction(async (tx) => {
+    const [row] = await tx.select().from(aktionen).where(eq(aktionen.code, code.toUpperCase())).for("update");
+    if (!row) throw new Ablehnung(404, "Diese Aktion gibt es nicht.");
+    const phase = aktionPhase(zuAktion(row, []));
+    if (phase !== "sammeln" && phase !== "vorbereitung") throw new Ablehnung(409, "Der Bestellschluss ist vorbei – neue Teilnehmende sind nicht mehr möglich.");
+    // Gleicher Name (z. B. Doppelklick, zweites Gerät) → derselbe Eintrag statt einer Dublette
+    const gleicherName = and(eq(teilnehmer.aktionCode, row.code), sql`lower(${teilnehmer.name}) = lower(${name})`);
+    const [vorhanden] = await tx.select({ id: teilnehmer.id, name: teilnehmer.name }).from(teilnehmer).where(gleicherName);
+    if (vorhanden) return vorhanden;
+    const [{ n }] = await tx.select({ n: count() }).from(teilnehmer).where(eq(teilnehmer.aktionCode, row.code));
+    if (n >= MAX_TEILNEHMER) throw new Ablehnung(409, "Diese Aktion hat bereits die maximale Zahl an Teilnehmenden.");
+    const [neu] = await tx
+      .insert(teilnehmer)
+      .values({ id: neueId("t"), aktionCode: row.code, name })
+      .onConflictDoNothing()
+      .returning({ id: teilnehmer.id, name: teilnehmer.name });
+    if (neu) return neu;
+    // Nur als Rückfall, falls doch jemand ohne Sperre dazwischenkam: bestehenden Eintrag liefern
+    const [doch] = await tx.select({ id: teilnehmer.id, name: teilnehmer.name }).from(teilnehmer).where(gleicherName);
+    if (!doch) throw new Error("Teilnehmer konnte nicht eingetragen werden.");
+    return doch;
+  });
 }
 
 export async function bestellungSpeichern(daten: {
@@ -142,36 +161,43 @@ export async function bestellungSpeichern(daten: {
   positionen: Bestellposition[];
   quelle: "haustuer" | "sammellink";
 }): Promise<{ bestellung: Bestellung; aktion: Aktion }> {
-  const geladen = await ladeAktion(daten.code);
-  if (!geladen) throw new Ablehnung(404, "Diese Aktion gibt es nicht.");
-  if (aktionPhase(geladen.aktion) !== "sammeln") throw new Ablehnung(409, "Für diese Aktion werden keine Bestellungen mehr angenommen.");
-  if (daten.teilnehmerId && !geladen.aktion.teilnehmer.some((t) => t.id === daten.teilnehmerId)) {
-    throw new Ablehnung(400, "Diese Person gehört nicht zur Aktion.");
-  }
-  if (daten.positionen.some((p) => !getProdukt(p.produktId))) throw new Ablehnung(400, "Unbekanntes Produkt.");
   const d = await db();
-  const [row] = await d
-    .insert(bestellungen)
-    .values({ id: neueId("b"), aktionCode: geladen.aktion.code, teilnehmerId: daten.teilnehmerId, besteller: daten.besteller, positionen: daten.positionen, quelle: daten.quelle })
-    .returning();
-  return { bestellung: zuBestellung(row), aktion: geladen.aktion };
+  // Prüfen und Speichern in einer Transaktion: Status der Aktion kann sich dazwischen nicht ändern.
+  return d.transaction(async (tx) => {
+    const geladen = await aktionLesen(tx, daten.code, "share");
+    if (!geladen) throw new Ablehnung(404, "Diese Aktion gibt es nicht.");
+    if (aktionPhase(geladen.aktion) !== "sammeln") throw new Ablehnung(409, "Für diese Aktion werden keine Bestellungen mehr angenommen.");
+    if (daten.teilnehmerId && !geladen.aktion.teilnehmer.some((t) => t.id === daten.teilnehmerId)) {
+      throw new Ablehnung(400, "Diese Person gehört nicht zur Aktion.");
+    }
+    if (daten.positionen.some((p) => !getProdukt(p.produktId))) throw new Ablehnung(400, "Unbekanntes Produkt.");
+    const [row] = await tx
+      .insert(bestellungen)
+      .values({ id: neueId("b"), aktionCode: geladen.aktion.code, teilnehmerId: daten.teilnehmerId, besteller: daten.besteller, positionen: daten.positionen, quelle: daten.quelle })
+      .returning();
+    return { bestellung: zuBestellung(row), aktion: geladen.aktion };
+  });
 }
 
 // Kampagnenweg: Wahl nur, wenn die Stufe erreicht und die Spur von der vorherigen Wahl aus erlaubt ist.
+// Prüfen und Speichern in einer Transaktion mit Sperre, damit gleichzeitige Wahlen jeweils den aktuellen Stand sehen.
 export async function wegWaehlen(code: string, abArtikeln: number, spur: Spur) {
-  const geladen = await ladeAktion(code);
-  if (!geladen) throw new Ablehnung(404, "Diese Aktion gibt es nicht.");
-  if (geladen.aktion.status === "abgeschlossen") throw new Ablehnung(409, "Die Aktion ist abgeschlossen.");
-  const [best, kamp] = await Promise.all([ladeBestellungen(code), ladeKampagnen()]);
-  const stand = wegStand(geladen.aktion, aktionKennzahlen(geladen.aktion, best), kamp);
-  const stufe = stand?.stufen.find((s) => s.stufe.abArtikeln === abArtikeln);
-  if (!stufe || !stufe.jetztWaehlbar || !stufe.erlaubt.includes(spur)) throw new Ablehnung(409, "Diese Belohnung ist gerade nicht wählbar.");
   const d = await db();
-  // jsonb-Merge, damit parallele Wahlen auf verschiedenen Stufen sich nicht überschreiben
-  await d
-    .update(aktionen)
-    .set({ wegWahl: sql`${aktionen.wegWahl} || ${JSON.stringify({ [String(abArtikeln)]: spur })}::jsonb` })
-    .where(eq(aktionen.code, geladen.aktion.code));
+  await d.transaction(async (tx) => {
+    const geladen = await aktionLesen(tx, code, "update");
+    if (!geladen) throw new Ablehnung(404, "Diese Aktion gibt es nicht.");
+    if (geladen.aktion.status === "abgeschlossen") throw new Ablehnung(409, "Die Aktion ist abgeschlossen.");
+    const best = await ladeBestellungen(code, tx);
+    const kamp = await ladeKampagnen(tx);
+    const stand = wegStand(geladen.aktion, aktionKennzahlen(geladen.aktion, best), kamp);
+    const stufe = stand?.stufen.find((s) => s.stufe.abArtikeln === abArtikeln);
+    if (!stufe || !stufe.jetztWaehlbar || !stufe.erlaubt.includes(spur)) throw new Ablehnung(409, "Diese Belohnung ist gerade nicht wählbar.");
+    // jsonb-Merge, damit Wahlen auf verschiedenen Stufen sich nicht überschreiben
+    await tx
+      .update(aktionen)
+      .set({ wegWahl: sql`${aktionen.wegWahl} || ${JSON.stringify({ [String(abArtikeln)]: spur })}::jsonb` })
+      .where(eq(aktionen.code, geladen.aktion.code));
+  });
 }
 
 export async function statusSetzen(code: string, status: AktionStatus) {

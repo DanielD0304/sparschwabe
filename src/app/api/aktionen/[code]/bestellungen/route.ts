@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 
 export async function POST(req: Request, { params }: { params: Promise<{ code: string }> }) {
   return sicher(async () => {
-    if (begrenzt(req, "haustuer", 120, 10 * 60_000)) return fehler(429, "Zu viele Anfragen.");
+    if (await begrenzt(req, "haustuer", 120, 10 * 60_000)) return fehler(429, "Zu viele Anfragen.");
     const { code } = await params;
     const b = await jsonBody(req);
     const geladen = await ladeAktion(code);

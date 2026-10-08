@@ -8,6 +8,13 @@
       "when": 1791235241629,
       "tag": "0000_start",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1791495634219,
+      "tag": "0001_regeln_und_rate_limits",
+      "breakpoints": true
     }
   ]
 }
