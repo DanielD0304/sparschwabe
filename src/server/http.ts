@@ -3,6 +3,7 @@ import { timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { ADMIN_COOKIE, sitzungGueltig } from "@/lib/adminAuth";
+import { type BotFormular, DAUER, HONIGTOPF, MINDEST_DAUER } from "@/lib/botSchutz";
 import { clientIp, erlaubt } from "@/lib/rateLimit";
 import { Ablehnung } from "./repo";
 
@@ -33,8 +34,19 @@ export async function darfVerwalten(token: string | null | undefined, sollToken:
   return istAdmin();
 }
 
-export function begrenzt(req: Request, name: string, max: number, fensterMs: number) {
-  return !erlaubt(`${name}:${clientIp(req)}`, max, fensterMs);
+export async function begrenzt(req: Request, name: string, max: number, fensterMs: number) {
+  return !(await erlaubt(`${name}:${clientIp(req)}`, max, fensterMs));
+}
+
+// Bot-Schutz (siehe src/lib/botSchutz.ts). „honigtopf“ → still ablehnen (Antwort wirkt erfolgreich, nichts speichern).
+// Zu schnell oder ohne Zeitangabe → sichtbare Ablehnung, die ein Mensch durch erneutes Senden löst.
+export function botPruefung(b: Record<string, unknown>, formular: BotFormular): "honigtopf" | null {
+  if (typeof b[HONIGTOPF] === "string" && b[HONIGTOPF].trim() !== "") return "honigtopf";
+  const dauer = Number(b[DAUER]);
+  if (!Number.isFinite(dauer) || dauer < MINDEST_DAUER[formular]) {
+    throw new Ablehnung(400, "Das ging gerade sehr schnell. Bitte prüfe deine Angaben und sende noch einmal (falls es wieder nicht klappt: Seite neu laden).");
+  }
+  return null;
 }
 
 export async function jsonBody(req: Request): Promise<Record<string, unknown>> {

@@ -63,10 +63,12 @@ Lokal (PGlite) werden Migrationen beim Start automatisch angewendet. `.daten/` l
 | `npm test` | Alle Tests einmal ausführen (Vitest) |
 | `npm run test:watch` | Tests bei jeder Änderung neu ausführen |
 
-Die Tests liegen in `tests/`: Berechnungen (`src/lib/berechnungen.ts`), Prüfung der Bestellpositionen und
-Integrationstests für `src/server/repo.ts`. Letztere laufen gegen eine frische PGlite-Datenbank im Arbeitsspeicher
+Die Tests liegen in `tests/`: Berechnungen (`src/lib/berechnungen.ts`), Prüfung der Bestellpositionen,
+Integrationstests für `src/server/repo.ts`, Datenbankregeln (Teilnehmende, Migrationen), Rate-Limits und Bot-Schutz.
+Die Datenbank-Tests laufen gegen eine frische PGlite-Datenbank im Arbeitsspeicher
 (`tests/hilfen/testDb.ts`) – `.daten/` und eine echte Datenbank werden nicht angefasst. Testdaten-Bausteine stehen in
-`tests/hilfen/daten.ts`.
+`tests/hilfen/daten.ts`. Der Rate-Limit-Test startet zwei getrennte Node-Prozesse, die über
+`@electric-sql/pglite-socket` dieselbe Test-Datenbank nutzen (braucht Node ≥ 22.18, lädt `src/server/zaehler.ts` direkt).
 
 Bei jedem Push und Pull Request prüft GitHub Actions (`.github/workflows/ci.yml`) `npm run typecheck`, `npm test` und
 `npm run build` – ohne `DATABASE_URL`, also ohne Zugriff auf eine externe Datenbank.
@@ -83,6 +85,7 @@ Bei jedem Push und Pull Request prüft GitHub Actions (`.github/workflows/ci.yml
 | `NEXT_PUBLIC_INDEXIERUNG` | `true` = Google darf indexieren |
 | `DEMO_DATEN` | `true` = Demo-Aktionen anlegen und „Demo zurücksetzen“ im Admin erlauben – im Betrieb `false` |
 | `DB_POOL_MAX` | Max. gleichzeitige DB-Verbindungen pro Server-Instanz (Standard 5) |
+| `IP_KOPFZEILE` | Optional: Kopfzeile mit der Client-IP, wenn der Hoster eine eigene setzt (z. B. `cf-connecting-ip`). Siehe unten |
 
 `.env.local`, `.daten/` und `postausgang/` sind in `.gitignore` – nicht einchecken, nicht weitergeben.
 
@@ -103,7 +106,21 @@ Bei jedem Push und Pull Request prüft GitHub Actions (`.github/workflows/ci.yml
 
 - Öffentliche Seiten (Sammel-Link, Mitmachen) zeigen nur Summen und Namen der Teilnehmenden – nie Bestellerdaten.
 - Dashboard nur mit Verwaltungslink (zufälliger Schlüssel) oder Admin-Sitzung; Admin-APIs prüfen die Sitzung.
-- Rate-Limits für Bestellungen, Anmeldungen, Kontakt und Login (pro Server-Instanz im Arbeitsspeicher).
+- Rate-Limits für Bestellungen, Anmeldungen, Aktion anlegen, Kontakt und Login. Die Zähler liegen in der Datenbank
+  (Tabelle `rate_limits`), gelten also auch bei mehreren Server-Instanzen; lokal genauso in PGlite.
+- Client-IP für die Rate-Limits (`clientIp` in `src/lib/rateLimit.ts`):
+  1. Ist `IP_KOPFZEILE` gesetzt, zählt nur diese Kopfzeile.
+  2. Auf Vercel (`VERCEL` ist dort automatisch gesetzt): `x-vercel-forwarded-for`, sonst der erste Eintrag von
+     `x-forwarded-for` – Vercel überschreibt diese Kopfzeilen, Browser können sie nicht fälschen.
+  3. Sonst (z. B. Coolify/eigener Proxy): der **letzte** Eintrag von `x-forwarded-for` (vom eigenen Proxy angehängt),
+     danach `x-real-ip`. Vorne stehende Einträge kann der Browser frei setzen und werden deshalb ignoriert.
+  4. Ohne Proxy (lokal): alle Anfragen zählen als „lokal“.
+- Bot-Schutz ohne Dienste Dritter auf Sammel-Link-Bestellung, Mitmachen, Kontakt und Aktion anlegen
+  (`src/lib/botSchutz.ts`): unsichtbares Honigtopf-Feld – ist es ausgefüllt, antwortet der Server wie bei Erfolg,
+  speichert und mailt aber nichts – plus Mindest-Ausfüllzeit (im Browser gemessen); zu schnelles Absenden wird mit einer
+  Meldung abgelehnt und klappt beim zweiten Versuch.
+- Datenbankregeln: Teilnehmername eindeutig je Aktion (ohne Groß-/Kleinschreibung), Höchstzahl und zusammenhängende
+  Schreibvorgänge in Transaktionen mit Sperre auf der Aktion.
 - Vor dem echten Start: Datenschutzerklärung, Impressum, AVV mit Hoster und Mail-Anbieter, Hinweise zu Minderjährigen.
 
 ## Offene Fragen fürs Team

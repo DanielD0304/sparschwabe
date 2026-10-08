@@ -2,7 +2,7 @@
 // Demo-Aktionen und -Bestellungen nur mit DEMO_DATEN=true (lokal/Präsentation – im echten Betrieb aus lassen).
 import { count } from "drizzle-orm";
 import { erzeugeDemoDaten, erzeugeDemoKampagnen } from "@/data/demo";
-import type { DB } from "./db";
+import type { DB, DbOderTx } from "./db";
 import { aktionen, bestellungen, kampagnen, kontaktanfragen, teilnehmer } from "./schema";
 
 export const demoAktiv = () => process.env.DEMO_DATEN === "true";
@@ -16,15 +16,15 @@ export async function seedFallsLeer(d: DB) {
 
   if (!demoAktiv()) return;
   const [{ n: anzahlAktionen }] = await d.select({ n: count() }).from(aktionen);
-  if (anzahlAktionen === 0) await demoAnlegen(d);
+  if (anzahlAktionen === 0) await d.transaction((tx) => demoAnlegen(tx));
 }
 
-async function kampagnenAnlegen(d: DB) {
+async function kampagnenAnlegen(d: DbOderTx) {
   const rows = erzeugeDemoKampagnen().map((k) => ({ ...k, start: new Date(k.start), ende: new Date(k.ende) }));
   await d.insert(kampagnen).values(rows).onConflictDoNothing();
 }
 
-async function demoAnlegen(d: DB) {
+async function demoAnlegen(d: DbOderTx) {
   const demo = erzeugeDemoDaten();
   // Mehrere Server-Instanzen könnten gleichzeitig seeden – onConflictDoNothing macht das unschädlich.
   await d
@@ -57,14 +57,16 @@ async function demoAnlegen(d: DB) {
     .onConflictDoNothing();
 }
 
-// Nur im Demo-Modus: alles löschen und neu anlegen.
+// Nur im Demo-Modus: alles löschen und neu anlegen – in einer Transaktion, damit nie ein halber Zustand sichtbar ist.
 export async function demoZuruecksetzen(d: DB) {
   if (!demoAktiv()) throw new Error("Zurücksetzen ist nur im Demo-Modus erlaubt.");
-  await d.delete(bestellungen);
-  await d.delete(teilnehmer);
-  await d.delete(aktionen);
-  await d.delete(kontaktanfragen);
-  await d.delete(kampagnen);
-  await kampagnenAnlegen(d);
-  await demoAnlegen(d);
+  await d.transaction(async (tx) => {
+    await tx.delete(bestellungen);
+    await tx.delete(teilnehmer);
+    await tx.delete(aktionen);
+    await tx.delete(kontaktanfragen);
+    await tx.delete(kampagnen);
+    await kampagnenAnlegen(tx);
+    await demoAnlegen(tx);
+  });
 }

@@ -1,6 +1,7 @@
 // Datenbankschema (PostgreSQL). Lokal läuft dasselbe Schema in PGlite (eingebettetes Postgres).
 // Änderungen: Schema anpassen → `npm run db:generate` → Migration wird beim nächsten Start angewendet.
-import { boolean, index, integer, jsonb, pgTable, real, text, timestamp } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { boolean, index, integer, jsonb, pgTable, real, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 import type { AktionStatus, AktionTyp, Belohnung, Bestellposition, Spur, WegStufe } from "@/data/types";
 
 export const aktionen = pgTable("aktionen", {
@@ -29,7 +30,11 @@ export const teilnehmer = pgTable(
     name: text("name").notNull(),
     erstellt: timestamp("erstellt", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("teilnehmer_aktion_idx").on(t.aktionCode)],
+  (t) => [
+    index("teilnehmer_aktion_idx").on(t.aktionCode),
+    // Ein Name je Aktion, ohne Groß-/Kleinschreibung („Ben M.“ = „ben m.“) – hält auch bei gleichzeitigen Anmeldungen
+    uniqueIndex("teilnehmer_aktion_name_uidx").on(t.aktionCode, sql`lower(${t.name})`),
+  ],
 );
 
 export const bestellungen = pgTable(
@@ -68,3 +73,15 @@ export const kontaktanfragen = pgTable("kontaktanfragen", {
   nachricht: text("nachricht").notNull(),
   datum: timestamp("datum", { withTimezone: true }).notNull().defaultNow(),
 });
+
+// Zähler für Rate-Limits (src/lib/rateLimit.ts). In der Datenbank statt im Arbeitsspeicher, damit die Grenzen
+// auch bei mehreren Server-Instanzen gelten. Abgelaufene Zeilen räumt src/server/zaehler.ts gelegentlich weg.
+export const rateLimits = pgTable(
+  "rate_limits",
+  {
+    schluessel: text("schluessel").primaryKey(),
+    anzahl: integer("anzahl").notNull(),
+    bis: timestamp("bis", { withTimezone: true }).notNull(),
+  },
+  (t) => [index("rate_limits_bis_idx").on(t.bis)],
+);
