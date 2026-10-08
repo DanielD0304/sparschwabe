@@ -56,6 +56,21 @@ billiger, aber jemand im Team muss Updates und Backups betreuen. Build-Befehl `n
 
 Lokal (PGlite) werden Migrationen beim Start automatisch angewendet. `.daten/` löschen = lokale Datenbank zurücksetzen.
 
+## Tests
+
+| Befehl | Zweck |
+|---|---|
+| `npm test` | Alle Tests einmal ausführen (Vitest) |
+| `npm run test:watch` | Tests bei jeder Änderung neu ausführen |
+
+Die Tests liegen in `tests/`: Berechnungen (`src/lib/berechnungen.ts`), Prüfung der Bestellpositionen und
+Integrationstests für `src/server/repo.ts`. Letztere laufen gegen eine frische PGlite-Datenbank im Arbeitsspeicher
+(`tests/hilfen/testDb.ts`) – `.daten/` und eine echte Datenbank werden nicht angefasst. Testdaten-Bausteine stehen in
+`tests/hilfen/daten.ts`.
+
+Bei jedem Push und Pull Request prüft GitHub Actions (`.github/workflows/ci.yml`) `npm run typecheck`, `npm test` und
+`npm run build` – ohne `DATABASE_URL`, also ohne Zugriff auf eine externe Datenbank.
+
 ## Konfiguration
 
 | Variable | Zweck |
