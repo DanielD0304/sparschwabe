@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Check, Heart, Loader2, Minus, Plus, ShoppingBag } from "lucide-react";
+import { ArrowLeft, ArrowRight, Heart, Loader2, MailCheck, Minus, Plus, ShoppingBag } from "lucide-react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
@@ -17,7 +17,7 @@ import { getProdukt, PRODUKTE } from "@/data/produkte";
 import type { OeffentlicheAktion } from "@/data/api";
 import type { Bestellung } from "@/data/types";
 import { bestellWerte, lieferDatum, restzeit } from "@/lib/berechnungen";
-import { PROTOTYP } from "@/lib/brand";
+import { BESTAETIGUNG_STUNDEN, PROTOTYP } from "@/lib/brand";
 import { apiSenden, useApi } from "@/lib/useApi";
 import { useSeitentitel } from "@/lib/useSeitentitel";
 import { cn, datum, euro, euroGanz } from "@/lib/utils";
@@ -108,7 +108,7 @@ function SammelLink() {
     setPhase("sendet");
     setSendeFehler(null);
     try {
-      // Der Server prüft alles, speichert, rechnet die Preise selbst und schickt die Mail an das Team.
+      // Der Server prüft alles, speichert (unbestätigt), rechnet die Preise selbst und schickt die Bestätigungsmail.
       const { bestellung } = await apiSenden<{ bestellung: Bestellung }>(`/api/s/${aktion.code}/bestellungen`, "POST", {
         teilnehmerId: teilnehmerId || null,
         name: name.trim(),
@@ -132,11 +132,14 @@ function SammelLink() {
     return (
       <div className="mx-auto max-w-2xl px-4 py-8">
         <div className="rounded-[var(--radius-card)] bg-money p-6 text-center text-white sm:p-10">
-          <div className="mx-auto grid size-14 place-items-center rounded-full bg-white/20"><Check className="size-8" strokeWidth={3} aria-hidden /></div>
-          <h1 ref={kopfRef} tabIndex={-1} className="mt-4 text-3xl font-bold outline-none">Danke, {bestaetigt.besteller.name.split(" ")[0]}!</h1>
-          <p className="mt-2 text-white/85">Deine Bestellung bringt {aktion.gruppenname}</p>
-          <p className="tabular mt-1 font-display text-6xl font-extrabold">{euro(w.gruppenanteil)}</p>
-          <p className="mt-2 text-white/85">für „{aktion.projekt}“.</p>
+          <div className="mx-auto grid size-14 place-items-center rounded-full bg-white/20"><MailCheck className="size-8" aria-hidden /></div>
+          <h1 ref={kopfRef} tabIndex={-1} className="mt-4 text-3xl font-bold outline-none">Danke, {bestaetigt.besteller.name.split(" ")[0]} – noch ein Klick!</h1>
+          <p className="mt-2 text-lg font-semibold">Bitte bestätige deine Bestellung über den Link in deiner E-Mail.</p>
+          <p className="mt-2 text-white/85">
+            Wir haben dir eine Mail an <strong className="break-all">{bestaetigt.besteller.email}</strong> geschickt. Erst nach dem Klick zählt deine Bestellung –
+            dann bringt sie {aktion.gruppenname} <strong className="tabular">{euro(w.gruppenanteil)}</strong> für „{aktion.projekt}“.
+          </p>
+          <p className="mt-2 text-sm text-white/75">Keine Mail da? Schau im Spam-Ordner nach. Der Link gilt {BESTAETIGUNG_STUNDEN} Stunden, höchstens bis Bestellschluss.</p>
         </div>
 
         <div className="mt-6 rounded-[var(--radius-card)] border border-line bg-surface p-5">

@@ -2,7 +2,7 @@
 // Änderungen: Schema anpassen → `npm run db:generate` → Migration wird beim nächsten Start angewendet.
 import { sql } from "drizzle-orm";
 import { boolean, index, integer, jsonb, pgTable, real, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
-import type { AktionStatus, AktionTyp, Belohnung, Bestellposition, Spur, WegStufe } from "@/data/types";
+import type { AktionStatus, AktionTyp, Belohnung, BestellStatus, Bestellposition, Spur, WegStufe } from "@/data/types";
 
 export const aktionen = pgTable("aktionen", {
   code: text("code").primaryKey(),
@@ -47,6 +47,11 @@ export const bestellungen = pgTable(
     positionen: jsonb("positionen").$type<Bestellposition[]>().notNull(),
     quelle: text("quelle").$type<"haustuer" | "sammellink">().notNull(),
     datum: timestamp("datum", { withTimezone: true }).notNull().defaultNow(),
+    // Sammel-Link-Bestellungen starten „unbestaetigt“ und zählen erst nach Klick auf den Link in der Bestätigungsmail.
+    status: text("status").$type<BestellStatus>().notNull(),
+    bestaetigtAm: timestamp("bestaetigt_am", { withTimezone: true }),
+    // Geheimer Schlüssel der bestellenden Person (Bestätigungs-/Bestelllink), nie an Dashboard oder Admin ausgeben
+    zugriffsToken: text("zugriffs_token").notNull().unique(),
   },
   (t) => [index("bestellungen_aktion_idx").on(t.aktionCode)],
 );

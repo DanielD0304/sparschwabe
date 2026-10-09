@@ -1,9 +1,10 @@
-// Bestellung über den Sammel-Link (öffentlich). Preise rechnet der Server, Mail geht ans Team.
+// Bestellung über den Sammel-Link (öffentlich). Preise rechnet der Server. Gespeichert wird „unbestaetigt“;
+// die bestellende Person bekommt eine Mail mit Bestätigungslink (/bestellung/[token]), erst danach geht die Mail ans Team.
 import type { Bestellung } from "@/data/types";
 import { bestellWerte } from "@/lib/berechnungen";
 import { neueId } from "@/lib/utils";
 import { begrenzt, botPruefung, EMAIL, fehler, jsonBody, ok, sicher, text } from "@/server/http";
-import { bestellMail, sendeMailSicher } from "@/server/mail";
+import { bestaetigungsMail, sendeMailSicher } from "@/server/mail";
 import { positionenPruefen } from "@/server/oeffentlich";
 import { Ablehnung, bestellungSpeichern } from "@/server/repo";
 
@@ -29,11 +30,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ code: s
     if (botPruefung(b, "sammellink")) {
       // still ablehnen: Antwort sieht aus wie eine echte Bestellung, gespeichert und gemailt wird nichts
       const { code: _, ...rest } = daten;
-      const schein: Bestellung = { ...rest, id: neueId("b"), aktionCode: code.toUpperCase(), datum: new Date().toISOString() };
+      const schein: Bestellung = { ...rest, id: neueId("b"), aktionCode: code.toUpperCase(), datum: new Date().toISOString(), status: "unbestaetigt", bestaetigtAm: null };
       return ok({ bestellung: schein, werte: bestellWerte(schein) }, 201);
     }
-    const { bestellung, aktion } = await bestellungSpeichern(daten);
-    await sendeMailSicher(bestellMail(aktion, bestellung));
+    const { bestellung, aktion, zugriffsToken } = await bestellungSpeichern(daten);
+    await sendeMailSicher(bestaetigungsMail(aktion, bestellung, zugriffsToken));
     // Antwort ohne Bestellerdaten anderer – nur die eigene Bestellung und ihr Wert
     return ok({ bestellung, werte: bestellWerte(bestellung) }, 201);
   });

@@ -124,6 +124,8 @@ function erzeugeBestellungen({ aktion, rng, von, bis, anteilSammellink, stopp }:
       positionen: produkte.map((produktId) => ({ produktId, menge: pick(rng, [1, 1, 2, 2, 3, 4]) })),
       quelle,
       datum: new Date(t).toISOString(),
+      status: "bestaetigt",
+      bestaetigtAm: new Date(t).toISOString(),
     });
   }
   return bestellungen.sort((a, b) => a.datum.localeCompare(b.datum));

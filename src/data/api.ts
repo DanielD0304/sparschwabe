@@ -1,4 +1,5 @@
 // Antwortformate der API-Routen – geteilt zwischen Server und Client.
+import type { BestellWerte } from "@/lib/berechnungen";
 import type { Aktion, Bestellung, Kampagne, Kontaktanfrage } from "./types";
 
 // Öffentlich (Sammel-Link, Mitmachen-Seite): keine Bestellerdaten, nur Summen.
@@ -6,6 +7,14 @@ export type OeffentlicheAktion = {
   aktion: Pick<Aktion, "code" | "gruppenname" | "typ" | "projekt" | "zielbetrag" | "startDatum" | "endDatum" | "status" | "teilnehmer">;
   kennzahlen: { gruppenanteil: number; artikel: number; bestellungen: number; fortschritt: number };
   kampagne: { fehlen: number; istZiel: boolean; zielTitel: string } | null;
+};
+
+// Bestellende Person über ihren Link aus der Mail (/bestellung/[token]): nur die eigene Bestellung, ohne E-Mail-Adresse.
+export type EigeneBestellung = {
+  aktion: Pick<Aktion, "code" | "gruppenname" | "projekt" | "endDatum">;
+  bestellung: Pick<Bestellung, "positionen" | "datum" | "bestaetigtAm"> & { besteller: { name: string }; verkauftVon: string | null };
+  werte: BestellWerte;
+  zustand: "unbestaetigt" | "bestaetigt" | "storniert" | "verfallen";
 };
 
 // Dashboard der Gruppe (mit Verwaltungslink) – alle Daten der eigenen Aktion.

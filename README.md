@@ -19,7 +19,13 @@ Dann http://localhost:3000 öffnen. Ohne `DATABASE_URL` speichert die App in ein
    - den **Mitmachen-Link** `/mitmachen/CODE` für alle Teilnehmenden.
 2. **Teilnehmende tragen sich selbst ein** – Name eingeben, persönlichen Bestell-Link `/s/CODE?t=…` bekommen.
 3. **3 Wochen Bestellungen sammeln** – Verwandte bestellen über die persönlichen Links oder den allgemeinen
-   Sammel-Link `/s/CODE`; Haustür-Bestellungen trägt die Kontaktperson im Dashboard ein. Jede Bestellung → Mail ans Team.
+   Sammel-Link `/s/CODE`; Haustür-Bestellungen trägt die Kontaktperson im Dashboard ein.
+   - **Sammel-Link-Bestellungen** werden zunächst „unbestätigt“ gespeichert. Die bestellende Person bekommt eine Mail mit
+     Aufstellung, Summe und Bestätigungslink `/bestellung/…`; erst nach dem Klick auf „Bestellung bestätigen“ zählt die
+     Bestellung (Zielbalken, Rangliste, Packliste, CSV, öffentliche Zahlen) und die Mail geht ans Team.
+   - Unbestätigte Bestellungen verfallen nach 48 Stunden (`BESTAETIGUNG_STUNDEN` in `src/lib/brand.ts`), spätestens mit
+     Bestellschluss. Endgültig löschen: Button „Verfallene löschen“ unter `/admin`.
+   - **Haustür-Bestellungen** sind sofort bestätigt → Mail ans Team.
 4. **Bestellschluss → wir liefern** genau das Bestellte in einer Lieferung an die Kontaktperson, pro Person vorsortiert
    (Packliste im Dashboard). **Versand übernehmen wir.**
 5. **Verteilen, bar kassieren, abrechnen** – 5 € pro Artikel behält die Gruppe, den Rest überweist sie uns.
@@ -95,7 +101,7 @@ Bei jedem Push und Pull Request prüft GitHub Actions (`.github/workflows/ci.yml
 |---|---|
 | Datenbankschema, Verbindung, Startdaten | `src/server/schema.ts`, `src/server/db.ts`, `src/server/seed.ts` |
 | Datenzugriff (Lesen/Schreiben, Regeln) | `src/server/repo.ts` |
-| API-Routen | `src/app/api/` (öffentlich: `s/`, `oeffentlich`, `kontakt`; Gruppe: `aktionen/`; intern: `admin/`) |
+| API-Routen | `src/app/api/` (öffentlich: `s/`, `bestellung/`, `oeffentlich`, `kontakt`; Gruppe: `aktionen/`; intern: `admin/`) |
 | E-Mails | `src/server/mail.ts` |
 | Alle abgeleiteten Zahlen (Erlös, Provision, Kampagnenweg, Rechner) | `src/lib/berechnungen.ts` |
 | Markenname, Geschäftsannahmen, Prototyp-Schalter | `src/lib/brand.ts` |
@@ -105,6 +111,9 @@ Bei jedem Push und Pull Request prüft GitHub Actions (`.github/workflows/ci.yml
 ## Sicherheit und Datenschutz (Stand Prototyp)
 
 - Öffentliche Seiten (Sammel-Link, Mitmachen) zeigen nur Summen und Namen der Teilnehmenden – nie Bestellerdaten.
+- Jede Bestellung hat einen eigenen zufälligen Zugriffsschlüssel (18 Byte); er steht nur in der Mail an die bestellende
+  Person und wird nie an Dashboard oder Admin ausgegeben. Die Seite `/bestellung/…` zeigt nur diese eine Bestellung
+  (ohne E-Mail-Adresse); bestätigt wird per Knopf, damit Link-Vorschauen von Mailprogrammen nichts auslösen.
 - Dashboard nur mit Verwaltungslink (zufälliger Schlüssel) oder Admin-Sitzung; Admin-APIs prüfen die Sitzung.
 - Rate-Limits für Bestellungen, Anmeldungen, Aktion anlegen, Kontakt und Login. Die Zähler liegen in der Datenbank
   (Tabelle `rate_limits`), gelten also auch bei mehreren Server-Instanzen; lokal genauso in PGlite.

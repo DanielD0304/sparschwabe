@@ -1,6 +1,6 @@
 "use client";
 
-import { RotateCcw } from "lucide-react";
+import { RotateCcw, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Betrag } from "@/components/Betrag";
@@ -13,6 +13,7 @@ import type { AktionStatus } from "@/data/types";
 import { PRODUKTE } from "@/data/produkte";
 import { AKTION_TYP_LABEL } from "@/data/types";
 import { aktionKennzahlen, aktionPhase, bestellWerte, lieferDatum, wegStand, PHASE_LABEL, PHASE_TON } from "@/lib/berechnungen";
+import { BESTAETIGUNG_STUNDEN } from "@/lib/brand";
 import { datum, datumZeit, euro, zahl } from "@/lib/utils";
 import { apiSenden, useApi } from "@/lib/useApi";
 
@@ -215,7 +216,28 @@ export default function AdminPage() {
         </Card>
       </div>
 
+      <VerfalleneAufraeumen />
       {daten.demo && <DemoZuruecksetzen onFertig={neuLaden} />}
+    </div>
+  );
+}
+
+// Unbestätigte Sammel-Link-Bestellungen zählen nie; verfallene (48 h bzw. Bestellschluss) hier endgültig löschen.
+function VerfalleneAufraeumen() {
+  const [meldung, setMeldung] = useState<string | null>(null);
+  const aufraeumen = async () => {
+    try {
+      const { geloescht } = await apiSenden<{ geloescht: number }>("/api/admin/aufraeumen", "POST");
+      setMeldung(geloescht === 1 ? "1 verfallene Bestellung gelöscht." : `${geloescht} verfallene Bestellungen gelöscht.`);
+    } catch (e) {
+      setMeldung(e instanceof Error ? e.message : "Das hat nicht geklappt.");
+    }
+  };
+  return (
+    <div className="mt-10 flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-line p-4" aria-live="polite">
+      <span className="text-sm text-ink-muted">Unbestätigte Sammel-Link-Bestellungen verfallen nach {BESTAETIGUNG_STUNDEN} Stunden bzw. mit Bestellschluss.</span>
+      <Button size="sm" variant="secondary" onClick={aufraeumen}><Trash2 /> Verfallene löschen</Button>
+      {meldung && <span className="text-sm font-semibold text-money">{meldung}</span>}
     </div>
   );
 }

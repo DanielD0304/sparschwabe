@@ -1,10 +1,10 @@
 // Datenzugriff: übersetzt zwischen Datenbankzeilen und den Domänentypen aus src/data/types.ts.
 import { randomBytes } from "node:crypto";
-import { and, asc, count, desc, eq, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, lt, lte, ne, or, sql } from "drizzle-orm";
 import { getProdukt } from "@/data/produkte";
 import type { Aktion, AktionStatus, AktionTyp, Bestellposition, Bestellung, Kampagne, Kontaktanfrage, Spur, Teilnehmer } from "@/data/types";
-import { aktionKennzahlen, aktionPhase, wegStand } from "@/lib/berechnungen";
-import { AKTION_DAUER_TAGE } from "@/lib/brand";
+import { aktionKennzahlen, aktionPhase, bestellungVerfallen, wegStand } from "@/lib/berechnungen";
+import { AKTION_DAUER_TAGE, BESTAETIGUNG_STUNDEN } from "@/lib/brand";
 import { neueId, neuerCode } from "@/lib/utils";
 import { db, type DbOderTx, type Tx } from "./db";
 import { aktionen, bestellungen, kampagnen, kontaktanfragen, teilnehmer } from "./schema";
@@ -34,7 +34,15 @@ function zuAktion(r: AktionRow, tn: Teilnehmer[]): Aktion {
 }
 
 const zuKampagne = (r: KampagneRow): Kampagne => ({ ...r, start: r.start.toISOString(), ende: r.ende.toISOString(), topVerkaeufer: r.topVerkaeufer ?? null });
-const zuBestellung = (r: BestellungRow): Bestellung => ({ ...r, datum: r.datum.toISOString() });
+// Ohne Zugriffsschlüssel: der gehört nur der bestellenden Person und steht nur in ihrer Mail.
+const zuBestellung = ({ zugriffsToken: _, ...r }: BestellungRow): Bestellung => ({
+  ...r,
+  datum: r.datum.toISOString(),
+  bestaetigtAm: r.bestaetigtAm?.toISOString() ?? null,
+});
+
+// Zentrale Regel: Gruppe, Admin und öffentliche Seiten bekommen nur bestätigte Bestellungen (siehe bestellungZaehlt).
+const nurBestaetigt = eq(bestellungen.status, "bestaetigt");
 
 // ---------- Lesen ----------
 
@@ -54,7 +62,11 @@ async function aktionLesen(d: DbOderTx, code: string, sperre?: "update" | "share
 
 export async function ladeBestellungen(code: string, tx?: Tx): Promise<Bestellung[]> {
   const d = tx ?? (await db());
-  const rows = await d.select().from(bestellungen).where(eq(bestellungen.aktionCode, code.toUpperCase())).orderBy(asc(bestellungen.datum));
+  const rows = await d
+    .select()
+    .from(bestellungen)
+    .where(and(eq(bestellungen.aktionCode, code.toUpperCase()), nurBestaetigt))
+    .orderBy(asc(bestellungen.datum));
   return rows.map(zuBestellung);
 }
 
@@ -69,7 +81,7 @@ export async function ladeAlles() {
   const [a, t, b, k, kontakt] = await Promise.all([
     d.select().from(aktionen).orderBy(desc(aktionen.erstellt)),
     d.select().from(teilnehmer).orderBy(asc(teilnehmer.erstellt), asc(teilnehmer.id)),
-    d.select().from(bestellungen).orderBy(asc(bestellungen.datum)),
+    d.select().from(bestellungen).where(nurBestaetigt).orderBy(asc(bestellungen.datum)),
     d.select().from(kampagnen).orderBy(desc(kampagnen.start)),
     d.select().from(kontaktanfragen).orderBy(desc(kontaktanfragen.datum)),
   ]);
@@ -160,7 +172,7 @@ export async function bestellungSpeichern(daten: {
   besteller: { name: string; email: string };
   positionen: Bestellposition[];
   quelle: "haustuer" | "sammellink";
-}): Promise<{ bestellung: Bestellung; aktion: Aktion }> {
+}): Promise<{ bestellung: Bestellung; aktion: Aktion; zugriffsToken: string }> {
   const d = await db();
   // Prüfen und Speichern in einer Transaktion: Status der Aktion kann sich dazwischen nicht ändern.
   return d.transaction(async (tx) => {
@@ -171,12 +183,89 @@ export async function bestellungSpeichern(daten: {
       throw new Ablehnung(400, "Diese Person gehört nicht zur Aktion.");
     }
     if (daten.positionen.some((p) => !getProdukt(p.produktId))) throw new Ablehnung(400, "Unbekanntes Produkt.");
+    // Haustür: die Kontaktperson hat die Bestellung selbst erfasst → sofort bestätigt. Sammel-Link: erst nach Mail-Bestätigung.
+    const sofort = daten.quelle === "haustuer";
     const [row] = await tx
       .insert(bestellungen)
-      .values({ id: neueId("b"), aktionCode: geladen.aktion.code, teilnehmerId: daten.teilnehmerId, besteller: daten.besteller, positionen: daten.positionen, quelle: daten.quelle })
+      .values({
+        id: neueId("b"),
+        aktionCode: geladen.aktion.code,
+        teilnehmerId: daten.teilnehmerId,
+        besteller: daten.besteller,
+        positionen: daten.positionen,
+        quelle: daten.quelle,
+        status: sofort ? "bestaetigt" : "unbestaetigt",
+        bestaetigtAm: sofort ? new Date() : null,
+        zugriffsToken: randomBytes(18).toString("base64url"),
+      })
       .returning();
-    return { bestellung: zuBestellung(row), aktion: geladen.aktion };
+    return { bestellung: zuBestellung(row), aktion: geladen.aktion, zugriffsToken: row.zugriffsToken };
   });
+}
+
+// ---------- Bestellung über den Zugriffsschlüssel (Link in der Mail an die bestellende Person) ----------
+
+export type BestellZustand = "unbestaetigt" | "bestaetigt" | "storniert" | "verfallen";
+
+async function bestellungPerToken(d: DbOderTx, token: string, sperre?: "update") {
+  // Schlüssel sind base64url mit 24 Zeichen (Bestand aus der Migration: 64 Hex-Zeichen) – alles andere gar nicht erst suchen
+  if (!/^[\w-]{20,100}$/.test(token)) return null;
+  const abfrage = d.select().from(bestellungen).where(eq(bestellungen.zugriffsToken, token));
+  const [row] = sperre ? await abfrage.for(sperre) : await abfrage;
+  if (!row) return null;
+  const geladen = await aktionLesen(d, row.aktionCode, sperre ? "share" : undefined);
+  if (!geladen) return null;
+  const bestellung = zuBestellung(row);
+  const zustand: BestellZustand = bestellungVerfallen(bestellung, geladen.aktion) ? "verfallen" : bestellung.status;
+  return { bestellung, aktion: geladen.aktion, zustand };
+}
+
+export async function ladeBestellungPerToken(token: string) {
+  return bestellungPerToken(await db(), token);
+}
+
+// Bestätigung per Klick. „neu“ ist nur beim ersten Mal wahr – nur dann geht die Bestellmail ans Team.
+export async function bestellungBestaetigen(token: string): Promise<{ bestellung: Bestellung; aktion: Aktion; neu: boolean }> {
+  const d = await db();
+  return d.transaction(async (tx) => {
+    const gefunden = await bestellungPerToken(tx, token, "update");
+    if (!gefunden) throw new Ablehnung(404, "Diese Bestellung haben wir nicht gefunden.");
+    const { bestellung, aktion, zustand } = gefunden;
+    if (zustand === "bestaetigt") return { bestellung, aktion, neu: false };
+    if (zustand === "storniert") throw new Ablehnung(409, "Diese Bestellung wurde storniert.");
+    if (zustand === "verfallen") {
+      throw new Ablehnung(410, `Der Bestätigungslink ist abgelaufen. Bitte bestell noch einmal über den Sammel-Link von ${aktion.gruppenname}.`);
+    }
+    const [row] = await tx
+      .update(bestellungen)
+      .set({ status: "bestaetigt", bestaetigtAm: new Date() })
+      .where(and(eq(bestellungen.id, bestellung.id), eq(bestellungen.status, "unbestaetigt")))
+      .returning();
+    return { bestellung: zuBestellung(row), aktion, neu: true };
+  });
+}
+
+// Verfallene unbestätigte Bestellungen löschen (Datensparsamkeit). Gezählt werden sie ohnehin nie.
+// Gleiche Regel wie bestellungVerfallen: älter als BESTAETIGUNG_STUNDEN, Bestellschluss vorbei oder Aktion abgeschlossen.
+export async function verfalleneBestellungenLoeschen(): Promise<number> {
+  const d = await db();
+  const grenze = new Date(Date.now() - BESTAETIGUNG_STUNDEN * 3_600_000);
+  const geloescht = await d
+    .delete(bestellungen)
+    .where(
+      and(
+        eq(bestellungen.status, "unbestaetigt"),
+        or(
+          lt(bestellungen.datum, grenze),
+          sql`${bestellungen.aktionCode} in (${d
+            .select({ code: aktionen.code })
+            .from(aktionen)
+            .where(or(lte(aktionen.endDatum, sql`now()`), ne(aktionen.status, "laufend")))})`,
+        ),
+      ),
+    )
+    .returning({ id: bestellungen.id });
+  return geloescht.length;
 }
 
 // Kampagnenweg: Wahl nur, wenn die Stufe erreicht und die Spur von der vorherigen Wahl aus erlaubt ist.

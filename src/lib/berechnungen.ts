@@ -1,7 +1,7 @@
 // Alle abgeleiteten Werte (Erlös, Provision, Stückzahlen) werden hier berechnet – nie gespeichert.
 import { getProdukt, PRODUKTE } from "@/data/produkte";
 import { SPUREN, type Aktion, type Bestellung, type Kampagne, type Produkt, type Spur, type WegStufe } from "@/data/types";
-import { KUCHENBASAR_ERLOES, LIEFERZEIT_TAGE, MARKT_ANTEIL } from "./brand";
+import { BESTAETIGUNG_STUNDEN, KUCHENBASAR_ERLOES, LIEFERZEIT_TAGE, MARKT_ANTEIL } from "./brand";
 
 const cent = (n: number) => Math.round(n * 100) / 100;
 
@@ -40,8 +40,25 @@ export type AktionKennzahlen = BestellWerte & {
   ueberSammellink: { bestellungen: number; gruppenanteil: number };
 };
 
+// Nur bestätigte Bestellungen zählen – für Zielbalken, Rangliste, Packliste, Rechnung und öffentliche Zahlen.
+// repo.ts lädt ohnehin nur bestätigte; der Filter hier sichert alle Rechnungen zusätzlich ab.
+export const bestellungZaehlt = (b: Pick<Bestellung, "status">) => b.status === "bestaetigt";
+
+// Unbestätigte Bestellungen verfallen nach BESTAETIGUNG_STUNDEN, spätestens mit Bestellschluss (bzw. sobald nicht mehr gesammelt wird).
+export function bestaetigungFrist(b: Pick<Bestellung, "datum">, aktion: Pick<Aktion, "endDatum">): Date {
+  return new Date(Math.min(new Date(b.datum).getTime() + BESTAETIGUNG_STUNDEN * 3_600_000, new Date(aktion.endDatum).getTime()));
+}
+
+export function bestellungVerfallen(
+  b: Pick<Bestellung, "status" | "datum">,
+  aktion: Pick<Aktion, "status" | "startDatum" | "endDatum">,
+  jetzt = Date.now(),
+): boolean {
+  return b.status === "unbestaetigt" && (jetzt >= bestaetigungFrist(b, aktion).getTime() || aktionPhase(aktion, jetzt) !== "sammeln");
+}
+
 export function aktionKennzahlen(aktion: Aktion, alleBestellungen: Bestellung[]): AktionKennzahlen {
-  const bestellungen = alleBestellungen.filter((b) => b.aktionCode === aktion.code);
+  const bestellungen = alleBestellungen.filter((b) => b.aktionCode === aktion.code && bestellungZaehlt(b));
   const summe: BestellWerte = { artikel: 0, umsatz: 0, gruppenanteil: 0, plattform: 0 };
   const produktMengen = new Map<string, number>();
   const teilnehmerWerte = new Map<string | null, { artikel: number; gruppenanteil: number }>();

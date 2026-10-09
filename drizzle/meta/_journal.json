@@ -15,6 +15,13 @@
       "when": 1791495634219,
       "tag": "0001_regeln_und_rate_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1791540950164,
+      "tag": "0002_bestellbestaetigung",
+      "breakpoints": true
     }
   ]
 }
