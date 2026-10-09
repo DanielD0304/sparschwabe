@@ -150,7 +150,7 @@ function FooterSpalte({ titel, links }: { titel: string; links: [string, string]
 // Steht auf jeder Seite ganz unten (Root-Layout).
 export function PrototypHinweis() {
   return (
-    <div role="note" className="bg-ink px-4 py-3 text-center text-sm font-semibold text-white">
+    <div role="note" className="bg-ink px-4 py-3 text-center text-sm font-semibold text-white print:hidden">
       ⚠ {PROTOTYP_HINWEIS}
     </div>
   );

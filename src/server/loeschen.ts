@@ -2,6 +2,7 @@
 // Mengen und Beträge bleiben immer erhalten (Statistik, Rechnung) – gelöscht werden nur Namen, E-Mail-Adressen und Telefonnummern.
 import { randomBytes } from "node:crypto";
 import { and, asc, eq, inArray, isNotNull, isNull, lte, sql } from "drizzle-orm";
+import type { Lieferadresse } from "@/data/types";
 import { db, type Tx } from "./db";
 import { aktionen, aktionNotizen, bestellungen, kontaktanfragen, teilnehmer } from "./schema";
 import { verfalleneBestellungenLoeschen } from "./repo";
@@ -37,7 +38,7 @@ export async function loeschfristAnwenden(jetzt = new Date()): Promise<LoeschErg
   return { aktionen: faellig.length, kontaktanfragen: anfragen.length, verfalleneBestellungen: verfallen };
 }
 
-// Kontaktdaten leeren, Bestellende anonymisieren, Teilnehmende in „Teilnehmer 1…n“ umbenennen (Reihenfolge der Anmeldung).
+// Kontaktdaten und Lieferadresse leeren, Bestellende anonymisieren, Teilnehmende in „Teilnehmer 1…n“ umbenennen (Reihenfolge der Anmeldung).
 // Unbestätigte Bestellungen zählen nie und werden gelöscht. Alle Links (Verwaltung, Bestellung) werden ungültig.
 async function aktionAnonymisieren(tx: Tx, code: string, jetzt: Date) {
   const [row] = await tx.select({ anonymisiertAm: aktionen.anonymisiertAm }).from(aktionen).where(eq(aktionen.code, code)).for("update");
@@ -56,7 +57,7 @@ async function aktionAnonymisieren(tx: Tx, code: string, jetzt: Date) {
 
   // Notizen des Teams (Paket 10) enthalten Absprachen mit der Kontaktperson – mit der Aktion löschen
   await tx.delete(aktionNotizen).where(eq(aktionNotizen.aktionCode, code));
-  await tx.update(aktionen).set({ kontakt: ANONYM_KONTAKT, verwaltungsToken: neuerToken(), anonymisiertAm: jetzt }).where(eq(aktionen.code, code));
+  await tx.update(aktionen).set({ kontakt: ANONYM_KONTAKT, lieferadresse: null, verwaltungsToken: neuerToken(), anonymisiertAm: jetzt }).where(eq(aktionen.code, code));
 }
 
 // ---------- Auskunft und Löschung auf Anfrage (Admin) ----------
@@ -64,7 +65,15 @@ async function aktionAnonymisieren(tx: Tx, code: string, jetzt: Date) {
 export type Auskunft = {
   email: string;
   erstellt: string;
-  aktionenAlsKontaktperson: { code: string; gruppenname: string; projekt: string; status: string; erstellt: string; kontakt: { name: string; email: string; telefon: string } }[];
+  aktionenAlsKontaktperson: {
+    code: string;
+    gruppenname: string;
+    projekt: string;
+    status: string;
+    erstellt: string;
+    kontakt: { name: string; email: string; telefon: string };
+    lieferadresse: Lieferadresse | null; // Paket 11
+  }[];
   bestellungen: {
     id: string;
     aktionCode: string;
@@ -103,7 +112,7 @@ export async function auskunft(email: string): Promise<Auskunft> {
   return {
     email: e,
     erstellt: new Date().toISOString(),
-    aktionenAlsKontaktperson: akt.map((a) => ({ code: a.code, gruppenname: a.gruppenname, projekt: a.projekt, status: a.status, erstellt: a.erstellt.toISOString(), kontakt: a.kontakt })),
+    aktionenAlsKontaktperson: akt.map((a) => ({ code: a.code, gruppenname: a.gruppenname, projekt: a.projekt, status: a.status, erstellt: a.erstellt.toISOString(), kontakt: a.kontakt, lieferadresse: a.lieferadresse ?? null })),
     bestellungen: best.map(({ b, gruppenname }) => ({
       id: b.id,
       aktionCode: b.aktionCode,
@@ -129,7 +138,7 @@ export async function auskunftLoeschen(email: string): Promise<AuskunftLoeschErg
   const d = await db();
   return d.transaction(async (tx) => {
     const kontaktTreffer = sql`lower(${aktionen.kontakt}->>'email') = ${e}`;
-    const akt = await tx.update(aktionen).set({ kontakt: ANONYM_KONTAKT }).where(kontaktTreffer).returning({ code: aktionen.code });
+    const akt = await tx.update(aktionen).set({ kontakt: ANONYM_KONTAKT, lieferadresse: null }).where(kontaktTreffer).returning({ code: aktionen.code });
     if (akt.length) await tx.delete(aktionNotizen).where(inArray(aktionNotizen.aktionCode, akt.map((a) => a.code)));
     const bestellerTreffer = sql`lower(${bestellungen.besteller}->>'email') = ${e}`;
     const unbestaetigt = await tx.delete(bestellungen).where(and(bestellerTreffer, eq(bestellungen.status, "unbestaetigt"))).returning({ id: bestellungen.id });

@@ -20,6 +20,8 @@ export function detailText(e: ProtokollEintrag): string {
       return wechsel(d, (x) => (x ? datum(`${x}T12:00:00Z`) : "offen"));
     case "ansprechpartner_gesetzt":
       return d.name ? String(d.name) : "niemand";
+    case "lieferadresse_gesetzt":
+      return d.vorher ? "geändert" : "eingetragen"; // die Adresse selbst steht nicht im Protokoll (Löschkonzept)
     case "notiz_angelegt":
       return NOTIZ_TYP_LABEL[d.typ as NotizTyp] ?? String(d.typ ?? "");
     case "nutzer_angelegt":

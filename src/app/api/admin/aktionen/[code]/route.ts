@@ -1,5 +1,6 @@
 // Eine Aktion im internen Bereich (Paket 10). GET: Detailseite (alle Rollen). PATCH: genau eine Änderung je Aufruf (Rolle team):
-// { status } · { verlaengernTage } · { liefertermin: "YYYY-MM-DD" | null } · { ansprechpartnerId: string | null }.
+// { status } · { verlaengernTage } · { liefertermin: "YYYY-MM-DD" | null } · { ansprechpartnerId: string | null }
+// · { lieferadresse: { strasse, zusatz, plz, ort } } (Paket 11).
 // Statuswechsel, Verlängerung und Liefertermin gehen per Mail an die Kontaktperson; alles landet im Protokoll.
 import { darf } from "@/data/admin";
 import type { AdminAktionDaten } from "@/data/api";
@@ -16,6 +17,7 @@ import {
   ladeBestellungen,
   ladeKampagnen,
   ladeNotizen,
+  lieferadresseSetzen,
   lieferterminSetzen,
   statusSetzen,
 } from "@/server/repo";
@@ -93,6 +95,14 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ code: 
       const id = typeof b.ansprechpartnerId === "string" && b.ansprechpartnerId ? b.ansprechpartnerId : null;
       const { aktion, vorher, name } = await ansprechpartnerSetzen(code, id);
       if (vorher !== id) await protokollieren(nutzer, "ansprechpartner_gesetzt", { aktionCode: aktion.code, datensatz: id ?? undefined, details: { name } });
+      return ok({ ok: true });
+    }
+
+    if ("lieferadresse" in b) {
+      const { aktion, vorher } = await lieferadresseSetzen(code, b.lieferadresse, "team");
+      if (JSON.stringify(vorher) !== JSON.stringify(aktion.lieferadresse ?? null)) {
+        await protokollieren(nutzer, "lieferadresse_gesetzt", { aktionCode: aktion.code, details: { vorher: !!vorher } });
+      }
       return ok({ ok: true });
     }
 

@@ -14,7 +14,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (!nutzer) redirect("/admin/login");
   return (
     <AdminNutzerProvider nutzer={nutzer}>
-      <header className="border-b border-line bg-ink text-white">
+      <header className="border-b border-line bg-ink text-white print:hidden">
         <div className="mx-auto flex min-h-14 max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2 sm:px-6">
           <div className="flex min-w-0 items-center gap-3 [&_a]:text-white">
             <Logo className="text-lg" hell />

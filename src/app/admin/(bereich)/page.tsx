@@ -166,6 +166,9 @@ export default function AdminPage() {
                     <br />
                     Lieferung {a.liefertermin ? "" : "~"}
                     {datum(lieferDatum(a))}
+                    {!a.lieferadresse && ["laufend", "pausiert", "bestellschluss", "eingekauft"].includes(status) && (
+                      <div className="mt-1"><Badge ton="danger">Lieferadresse fehlt</Badge></div>
+                    )}
                   </td>
                   <td className="tabular p-3 text-right">{zahl(k.artikel)}</td>
                   <td className="tabular p-3 text-right">{euro(k.umsatz)}</td>
@@ -196,7 +199,7 @@ export default function AdminPage() {
       )}
       <p className="mt-3 text-sm text-ink-muted">
         „Provision uns“ = Verkaufspreis minus Anteil der Gruppe minus Kosten der gewählten Belohnungen auf dem Kampagnenweg (während der Sammelphase: Stand heute). Davon gehen noch Wareneinsatz, Verpackung und Versand der Sammellieferung ab – das ist ausdrücklich kein Gewinn.
-        „Offen“ = Umsatz minus Anteil der Gruppe minus Geld-Boni, bis die Aktion bezahlt ist. Status, Liefertermin, Ansprechpartner und Notizen pflegst du auf der Seite der Aktion (Klick auf den Namen).
+        „Offen“ = Umsatz minus Anteil der Gruppe minus Geld-Boni, bis die Aktion bezahlt ist. Status, Liefertermin, Lieferadresse, Ansprechpartner und Notizen pflegst du auf der Seite der Aktion (Klick auf den Namen); dort auch Packliste und Etiketten. Die Sammel-Einkaufsliste steht unter „Einkauf“.
         Nach „Abgeschlossen“ oder „Storniert“ beginnt die Löschfrist von {daten.loeschfristTage} Tagen.
       </p>
 

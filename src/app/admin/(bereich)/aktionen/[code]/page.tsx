@@ -1,9 +1,10 @@
 "use client";
 
-import { ArrowLeft, CalendarPlus, ExternalLink, Mail, Phone, Truck, UserRound } from "lucide-react";
+import { ArrowLeft, CalendarPlus, ClipboardList, ExternalLink, Mail, Phone, Truck, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { LieferadresseFormular } from "@/components/LieferadresseFormular";
 import { Button } from "@/components/ui/button";
 import { Feld, Input, Select, Textarea } from "@/components/ui/form";
 import { Badge, Card } from "@/components/ui/misc";
@@ -23,6 +24,7 @@ import {
   VERLAENGERUNG_MAX_TAGE,
   wegStand,
 } from "@/lib/berechnungen";
+import { adresseZeilen } from "@/lib/lieferadresse";
 import { apiSenden, useApi } from "@/lib/useApi";
 import { useSeitentitel } from "@/lib/useSeitentitel";
 import { datum, datumZeit, euro, zahl } from "@/lib/utils";
@@ -96,11 +98,16 @@ export default function AdminAktionPage() {
           <h1 className="text-3xl font-bold sm:text-4xl">{aktion.gruppenname}</h1>
           <p className="text-ink-muted">sammelt für: {aktion.projekt}</p>
         </div>
-        {aktion.verwaltungsToken && (
+        <div className="flex flex-wrap gap-2">
           <Button asChild variant="secondary">
-            <Link href={`/aktion/${aktion.code}?k=${encodeURIComponent(aktion.verwaltungsToken)}`}><ExternalLink /> Dashboard der Gruppe</Link>
+            <Link href={`/admin/aktionen/${aktion.code}/packliste`}><ClipboardList /> Packliste & Etiketten</Link>
           </Button>
-        )}
+          {aktion.verwaltungsToken && (
+            <Button asChild variant="secondary">
+              <Link href={`/aktion/${aktion.code}?k=${encodeURIComponent(aktion.verwaltungsToken)}`}><ExternalLink /> Dashboard der Gruppe</Link>
+            </Button>
+          )}
+        </div>
       </div>
 
       {meldung && (
@@ -157,6 +164,24 @@ export default function AdminAktionPage() {
             {aktion.liefertermin ? <>Liefertermin: <strong>{datum(lieferDatum(aktion))}</strong></> : <>Noch kein Liefertermin – geschätzt ~{datum(lieferDatum(aktion))}.</>}
           </p>
           <p className="text-sm text-ink-muted">Lieferung an {aktion.kontakt.name || "die Kontaktperson"}, eine Lieferung, pro Person vorsortiert.</p>
+          <div className="mt-3 rounded-xl bg-sand/50 p-3 text-[15px]">
+            <p className="text-sm font-semibold text-ink-muted">Lieferadresse</p>
+            {aktion.lieferadresse ? (
+              adresseZeilen(aktion.lieferadresse).map((z) => <p key={z}>{z}</p>)
+            ) : (
+              <p className="font-semibold text-danger">Fehlt noch – ohne Adresse lässt sich die Aktion nicht als eingekauft markieren.</p>
+            )}
+          </div>
+          {!gesperrt && status !== "abgeschlossen" && status !== "storniert" && (
+            <details className="mt-2">
+              <summary className="cursor-pointer text-sm font-semibold text-primary">{aktion.lieferadresse ? "Lieferadresse ändern" : "Lieferadresse eintragen"}</summary>
+              <LieferadresseFormular
+                wert={aktion.lieferadresse}
+                idPrefix="admin-lieferadresse"
+                onSpeichern={async (lieferadresse) => ((await aendern({ lieferadresse }, "Lieferadresse gespeichert.")) ? null : "Das hat nicht geklappt – siehe Meldung oben.")}
+              />
+            </details>
+          )}
           {!gesperrt && status !== "abgeschlossen" && status !== "storniert" && (
             <Liefertermin
               wert={aktion.liefertermin ?? ""}

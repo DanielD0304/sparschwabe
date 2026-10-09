@@ -8,6 +8,7 @@ import type { Aktion, Bestellposition, Bestellung } from "@/data/types";
 import { ANMELDELINK_MINUTEN } from "@/lib/adminAuth";
 import { bestaetigungFrist } from "@/lib/berechnungen";
 import { BRAND } from "@/lib/brand";
+import { adresseZeilen } from "@/lib/lieferadresse";
 import { SITE_URL } from "@/lib/seo";
 
 const html = (s: string) => s.replace(/[&<>"']/g, (z) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[z]!);
@@ -247,6 +248,7 @@ export function aktionAngelegtMail(aktion: Aktion, token: string): Mail {
       mitmachen,
       ``,
       `Bestellschluss: ${datum(aktion.endDatum)}. Danach liefern wir alle Bestellungen in einer Lieferung an dich, pro Person vorsortiert. Den Versand übernehmen wir.`,
+      lieferHinweis(aktion),
       `Eure Bestellenden zahlen bar bei der Übergabe. Nach der Lieferung bekommst du unsere Rechnung und zahlst sie bar oder per Überweisung – eine Online-Zahlung gibt es nicht.`,
       ``,
       `Es gelten unsere Nutzungsbedingungen für Gruppen: ${SITE_URL}/nutzungsbedingungen`,
@@ -261,6 +263,7 @@ export function aktionAngelegtMail(aktion: Aktion, token: string): Mail {
       <p style="font-family:Arial,sans-serif"><strong>1) Euer Dashboard</strong> (nur für euch – nicht weiterleiten):<br><a href="${html(verwaltung)}">${html(verwaltung)}</a></p>
       <p style="font-family:Arial,sans-serif"><strong>2) Link für alle Teilnehmenden</strong> – jede:r trägt sich mit Namen ein und bekommt den persönlichen Bestell-Link:<br><a href="${html(mitmachen)}">${html(mitmachen)}</a></p>
       <p style="font-family:Arial,sans-serif">Bestellschluss: ${html(datum(aktion.endDatum))}. Danach liefern wir alle Bestellungen in einer Lieferung an dich, pro Person vorsortiert. Den Versand übernehmen wir.</p>
+      <p style="font-family:Arial,sans-serif">${html(lieferHinweis(aktion))}</p>
       <p style="font-family:Arial,sans-serif">Eure Bestellenden zahlen bar bei der Übergabe. Nach der Lieferung bekommst du unsere Rechnung und zahlst sie bar oder per Überweisung – eine Online-Zahlung gibt es nicht.</p>
       <p style="font-family:Arial,sans-serif;color:#777;font-size:12px">Es gelten unsere <a href="${html(`${SITE_URL}/nutzungsbedingungen`)}">Nutzungsbedingungen für Gruppen</a>.</p>
       <p style="font-family:Arial,sans-serif">Link verloren oder versehentlich weitergeleitet? Hier bekommst du einen neuen: <a href="${html(linkAnfordern())}">${html(linkAnfordern())}</a></p>
@@ -269,6 +272,45 @@ export function aktionAngelegtMail(aktion: Aktion, token: string): Mail {
 }
 
 const linkAnfordern = () => `${SITE_URL}/aktion/link-anfordern`;
+
+// Lieferadresse (Paket 11): beim Anlegen optional, bis zum Bestellschluss Pflicht.
+const lieferHinweis = (aktion: Aktion) =>
+  aktion.lieferadresse
+    ? `Lieferadresse: ${adresseZeilen(aktion.lieferadresse).join(", ")}. Ändern kannst du sie im Dashboard.`
+    : `Bitte trag bis zum Bestellschluss im Dashboard ein, wohin wir liefern sollen (Lieferadresse).`;
+
+// Erinnerung an die Kontaktperson, wenn kurz vor dem Bestellschluss noch die Lieferadresse fehlt (Cron, einmal je Aktion).
+export function lieferadresseErinnerungMail(aktion: Aktion, token: string): Mail {
+  const verwaltung = `${SITE_URL}/aktion/${aktion.code}?k=${token}`;
+  const vorbei = new Date(aktion.endDatum).getTime() <= Date.now();
+  const satz = vorbei
+    ? `der Bestellschluss eurer Aktion war am ${datum(aktion.endDatum)}. Damit wir eure Ware einkaufen und liefern können, fehlt uns noch deine Lieferadresse.`
+    : `am ${datum(aktion.endDatum)} ist Bestellschluss für eure Aktion. Damit wir danach gleich liefern können, fehlt uns noch deine Lieferadresse.`;
+  const text = [
+    `Hallo ${aktion.kontakt.name},`,
+    ``,
+    satz,
+    ``,
+    `Bitte trag sie in eurem Dashboard ein (dauert eine Minute, nicht weiterleiten):`,
+    verwaltung,
+    ``,
+    `Wir liefern alles in einer Lieferung an dich, pro Person vorsortiert.`,
+    ``,
+    `${BRAND}`,
+  ].join("\n");
+  return {
+    an: aktion.kontakt.email,
+    antwortAn: teamAdresse(),
+    betreff: `Bitte Lieferadresse eintragen – ${aktion.gruppenname} (${aktion.code})`,
+    text,
+    html: `<p style="font-family:Arial,sans-serif">Hallo ${html(aktion.kontakt.name)},</p>
+      <p style="font-family:Arial,sans-serif">${html(satz)}</p>
+      <p style="font-family:Arial,sans-serif"><a href="${html(verwaltung)}" style="display:inline-block;background:#b53f1f;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold">Lieferadresse eintragen</a></p>
+      <p style="font-family:Arial,sans-serif">Falls der Knopf nicht geht: <a href="${html(verwaltung)}">${html(verwaltung)}</a> (nicht weiterleiten)</p>
+      <p style="font-family:Arial,sans-serif">Wir liefern alles in einer Lieferung an dich, pro Person vorsortiert.</p>
+      <p style="font-family:Arial,sans-serif">${html(BRAND)}</p>`,
+  };
+}
 
 // An die Kontaktperson: neuer Verwaltungslink (angefordert über „Link verloren?“ oder im Dashboard erneuert).
 export function verwaltungslinkMail(aktion: Aktion, token: string): Mail {

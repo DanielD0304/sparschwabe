@@ -57,6 +57,13 @@
       "when": 1791572391804,
       "tag": "0007_aktionsstatus",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1791577199744,
+      "tag": "0008_lieferadresse",
+      "breakpoints": true
     }
   ]
 }

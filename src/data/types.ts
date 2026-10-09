@@ -47,7 +47,12 @@ export type Aktion = {
   ansprechpartnerId?: string | null;
   liefertermin?: string | null;
   verlaengertAm?: string | null;
+  // Paket 11: Lieferadresse der Kontaktperson (beim Anlegen optional, vor Bestellschluss Pflicht). Nie öffentlich.
+  lieferadresse?: Lieferadresse | null;
 };
+
+// Empfänger ist immer die Kontaktperson (kontakt.name); „zusatz“ z. B. „c/o Vereinsheim“ oder „Hinterhaus“ (optional).
+export type Lieferadresse = { strasse: string; zusatz: string; plz: string; ort: string };
 
 export type Bestellposition = { produktId: string; menge: number };
 

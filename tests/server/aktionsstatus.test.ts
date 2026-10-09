@@ -16,7 +16,7 @@ import { aktionAnlegen, bestellungSpeichern, ladeAktion, ladeNotizen, teilnehmer
 import { aktionen } from "@/server/schema";
 import { alsNutzer } from "../hilfen/adminSitzung";
 import { TAG_MS } from "../hilfen/daten";
-import { bestellschlussErreichen, bisStatus } from "../hilfen/status";
+import { bestellschlussErreichen, bisStatus, TEST_ADRESSE } from "../hilfen/status";
 
 vi.mock("@/server/db", () => import("../hilfen/testDb"));
 vi.mock("next/headers", () => import("../hilfen/adminSitzung"));
@@ -79,7 +79,7 @@ describe("Statusübergänge", () => {
   });
 
   it("der reguläre Weg bis „abgeschlossen“ wird protokolliert, Mails nur bei Einkauf und Lieferung", async () => {
-    const { aktion } = await aktionAnlegen(neueAktion());
+    const { aktion } = await aktionAnlegen(neueAktion({ lieferadresse: TEST_ADRESSE }));
     await bestellschlussErreichen(aktion.code);
     for (const s of ["eingekauft", "geliefert", "bezahlt", "abgeschlossen"]) expect((await patch(aktion.code, { status: s })).status, s).toBe(200);
 
