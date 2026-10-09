@@ -49,8 +49,11 @@ Dann http://localhost:3000 öffnen. Ohne `DATABASE_URL` speichert die App in ein
      3 neue Links pro Stunde je Aktion.
 4. **Bestellschluss → wir liefern** genau das Bestellte in einer Lieferung an die Kontaktperson, pro Person vorsortiert
    (Packliste im Dashboard). **Versand übernehmen wir.**
-5. **Verteilen, bar kassieren, abrechnen** – 5 € pro Artikel behält die Gruppe, den Rest überweist sie uns.
+5. **Verteilen, bar kassieren, abrechnen** – 5 € pro Artikel behält die Gruppe. Den Rechnungsbetrag zahlt die
+   Kontaktperson bar oder per Überweisung, außerhalb der Website (keine Online-Zahlung). Geld-Belohnungen vom
+   Kampagnenweg mindern den Rechnungsbetrag.
 6. **Admin „Abschließen“** (`/admin`), sobald geliefert und abgerechnet ist – danach keine Bestellungen/Wahlen mehr.
+   Ab hier läuft die Löschfrist (siehe „Löschkonzept“).
 
 Kampagnenweg (wie im Finanzplan): drei Spuren, Stufen 10–130 Artikel, Ziel 140 (50 € in die Abikasse); Wahl im
 Dashboard, Bearbeitung und Budgetprüfung unter `/admin/kampagnen`.
@@ -62,7 +65,8 @@ Dashboard, Bearbeitung und Budgetprüfung unter `/admin/kampagnen`.
 1. Neon-Projekt anlegen, Region **Frankfurt (aws-eu-central-1)**, Verbindungs-URL kopieren (`…?sslmode=require`).
 2. Repository bei Vercel importieren; Funktions-Region **Frankfurt (fra1)** einstellen.
 3. Umgebungsvariablen aus `.env.example` bei Vercel eintragen – mindestens `DATABASE_URL`, `ADMIN_PASSWORT`,
-   `ADMIN_SECRET`, `NEXT_PUBLIC_SITE_URL`, SMTP-Daten, `BESTELL_MAIL_AN`; `DEMO_DATEN=false`.
+   `ADMIN_SECRET`, `NEXT_PUBLIC_SITE_URL`, SMTP-Daten, `BESTELL_MAIL_AN`, `CRON_SECRET`; `DEMO_DATEN=false`,
+   `NEXT_PUBLIC_PROTOTYP=false`. Den täglichen Lösch-Cron legt `vercel.json` an.
 4. Deploy. `npm run build` spielt vorher automatisch die Datenbank-Migrationen ein (`scripts/migrate.mjs`).
 5. Eigene Domain verbinden, dann `NEXT_PUBLIC_SITE_URL` anpassen und neu deployen.
 
@@ -71,8 +75,60 @@ Datenbank und der Ordner `postausgang/` brauchen ein beschreibbares Dateisystem.
 
 **Günstige Alternative: Hetzner Cloud (CX23) + Coolify** – ein Server in Deutschland für App und Postgres. Deutlich
 billiger, aber jemand im Team muss Updates und Backups betreuen. Build-Befehl `npm run build`, Start `npm start`.
+Den Lösch-Cron dort als „Scheduled Task“ anlegen (siehe „Löschkonzept“).
 
 `NEXT_PUBLIC_*`-Variablen werden beim Build eingebaut – nach Änderung neu deployen.
+
+## Rechtsseiten
+
+Impressum (`/impressum`), Datenschutzerklärung (`/datenschutz`), Nutzungsbedingungen für Gruppen
+(`/nutzungsbedingungen`) und Hinweise für Bestellende (`/hinweise-bestellende`) sind Markdown-Dateien in
+`src/content/recht/`. Juristentexte dort einsetzen – ohne Code-Änderung, danach neu deployen.
+
+- Kopfzeile `titel:` und `stand:` zwischen `---`; Überschriften `##`/`###`, Absätze, Listen (`-`, `1.`), Zitate (`>`),
+  `**fett**`, `*kursiv*`, Links `[Text](/pfad)`, Zeilenumbruch mit zwei Leerzeichen am Zeilenende. HTML wird nicht
+  ausgeführt, sondern als Text angezeigt (Renderer: `src/lib/markdown.tsx`).
+- Werte wie `{{LOESCHFRIST_TAGE}}`, `{{BESTAETIGUNG_STUNDEN}}`, `{{AKTION_DAUER_TAGE}}`, `{{AUSZAHLUNG_TAGE}}`, `{{BRAND}}`
+  werden beim Build eingesetzt (`src/server/rechtstexte.ts`).
+- Offene Stellen als `[Platzhalter: …]` schreiben: Sie werden gelb markiert, und oben steht „Entwurf“, solange noch eine
+  vorkommt.
+- Verlinkt: alle vier im Footer; Sammel-Link, Mitmachen- und Bestellseite haben eine schmale Fußzeile mit Impressum,
+  Datenschutz und Hinweisen für Bestellende; „Aktion starten“ verlinkt Nutzungsbedingungen und Datenschutz, die
+  Bestätigungsmail die Hinweise für Bestellende, die Mail an die Kontaktperson die Nutzungsbedingungen.
+
+## Löschkonzept
+
+- **Frist:** `LOESCHFRIST_TAGE` (Standard 90) nach „Abschließen“ einer Aktion (Zeitpunkt `abgeschlossen_am`; bei Aktionen,
+  die vor dieser Version schon abgeschlossen waren, ab der Migration). Dann werden die Kontaktdaten der Aktion geleert,
+  Name und E-Mail aller Bestellenden durch „Anonymisiert“ ersetzt, Teilnehmende in „Teilnehmer 1…n“ umbenannt
+  (Reihenfolge der Anmeldung), unbestätigte Bestellungen gelöscht und alle Links (Verwaltung, Bestellung, persönliche
+  Links) ungültig. Mengen, Beträge und die Zuordnung zu den (umbenannten) Teilnehmenden bleiben für Statistik und
+  Rechnung. Anonymisierte Aktionen lassen sich nicht wieder öffnen.
+- **Kontaktanfragen** werden nach derselben Frist gelöscht, verfallene unbestätigte Bestellungen im selben Lauf.
+- **Ausführung** (`src/server/loeschen.ts`):
+  - täglich über `GET /api/cron/loeschen` mit Kopfzeile `Authorization: Bearer <CRON_SECRET>` (mind. 16 Zeichen; ohne
+    `CRON_SECRET` lehnt die Route ab). Vercel: `vercel.json` (täglich 03:00 UTC), Vercel sendet das Geheimnis selbst.
+    Coolify: Scheduled Task, z. B. `curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://www.eure-domain.de/api/cron/loeschen`.
+  - sofort per Button „Löschfrist jetzt anwenden“ unter `/admin` (Bereich „Datenschutz“).
+- **Auskunft und Löschung auf Anfrage** (`/admin`, Bereich „Datenschutz“): E-Mail-Adresse eingeben → Treffer als
+  Kontaktperson, Bestellende und Kontaktanfragen (ohne Groß-/Kleinschreibung), Export als JSON (ohne geheime Schlüssel),
+  „Löschen / anonymisieren“: Kontaktanfragen und unbestätigte Bestellungen werden gelöscht, bestätigte Bestellungen und
+  Kontaktdaten anonymisiert. Ist die Person Kontaktperson einer laufenden Aktion, warnt die Seite vorher.
+  Teilnehmende haben keine E-Mail-Adresse und sind darüber nicht auffindbar.
+- Nicht erfasst: Mails im Postfach des Teams und beim Mail-Dienst sowie `postausgang/` – dort gelten eigene Fristen.
+
+## Betriebsmodus
+
+Mit `NEXT_PUBLIC_PROTOTYP=false` und `DEMO_DATEN=false`: kein Prototyp-Band, keine Prototyp-Sätze auf Sammel-Link und
+„Aktion starten“, keine Demo-Aktionen und kein Beispiel-Sammel-Link auf der Startseite, keine erfundenen Zitate auf den
+Zielgruppenseiten, kein Platzhalter-Kasten unter „Über uns“, kein Demo-Reset. Stammen Daten noch aus einem früheren
+Demo-Lauf, bekommen deren vorhersehbare Schlüssel (`demo-…`) beim Start zufällige neue.
+
+`npm run pruefe:betrieb` baut die App im Betriebsmodus (eigener Ordner `.next-betrieb/`, Wegwerf-Datenbank im
+Arbeitsspeicher), legt eine Aktion an und ruft alle öffentlichen Seiten ab. Kommt im HTML „Prototyp“, „Platzhalter“,
+„Demo“, „Arbeitstitel“ oder „fiktiv“ vor, schlägt die Prüfung fehl – außer in den Rechtstexten. Produktseiten melden
+Platzhalter aus `src/data/produkte.ts` nur als Hinweis (die Produktdaten sind laut Paket 07 noch Platzhalter).
+Mit `npm run pruefe:betrieb -- --ohne-build` wird ein vorhandener Build wiederverwendet. Läuft auch in der CI.
 
 ## Datenbank
 
@@ -91,14 +147,16 @@ Lokal (PGlite) werden Migrationen beim Start automatisch angewendet. `.daten/` l
 | `npm run test:watch` | Tests bei jeder Änderung neu ausführen |
 
 Die Tests liegen in `tests/`: Berechnungen (`src/lib/berechnungen.ts`), Prüfung der Bestellpositionen,
-Integrationstests für `src/server/repo.ts`, Datenbankregeln (Teilnehmende, Migrationen), Rate-Limits, Bot-Schutz und Sortiment (Pflichtangaben).
+Integrationstests für `src/server/repo.ts`, Datenbankregeln (Teilnehmende, Migrationen), Rate-Limits, Bot-Schutz, Sortiment (Pflichtangaben),
+Löschkonzept (`tests/server/loeschen.test.ts`), Rechtstexte (`tests/lib/markdown.test.ts`) und Betriebsmodus
+(`tests/server/betriebsmodus.test.ts` rendert die öffentlichen Seiten mit `NEXT_PUBLIC_PROTOTYP=false`).
 Die Datenbank-Tests laufen gegen eine frische PGlite-Datenbank im Arbeitsspeicher
 (`tests/hilfen/testDb.ts`) – `.daten/` und eine echte Datenbank werden nicht angefasst. Testdaten-Bausteine stehen in
 `tests/hilfen/daten.ts`. Der Rate-Limit-Test startet zwei getrennte Node-Prozesse, die über
 `@electric-sql/pglite-socket` dieselbe Test-Datenbank nutzen (braucht Node ≥ 22.18, lädt `src/server/zaehler.ts` direkt).
 
-Bei jedem Push und Pull Request prüft GitHub Actions (`.github/workflows/ci.yml`) `npm run typecheck`, `npm test` und
-`npm run build` – ohne `DATABASE_URL`, also ohne Zugriff auf eine externe Datenbank.
+Bei jedem Push und Pull Request prüft GitHub Actions (`.github/workflows/ci.yml`) `npm run typecheck`, `npm test`,
+`npm run build` und `npm run pruefe:betrieb` – ohne Zugriff auf eine externe Datenbank.
 
 ## Produkt ergänzen, ändern, aus dem Katalog nehmen
 
@@ -169,6 +227,8 @@ Pflichtangaben stoppen zusätzlich `npm run dev` und `npm run build` mit einer L
 | `NEXT_PUBLIC_INDEXIERUNG` | `true` = Google darf indexieren |
 | `DEMO_DATEN` | `true` = Demo-Aktionen anlegen und „Demo zurücksetzen“ im Admin erlauben – im Betrieb `false` |
 | `DB_POOL_MAX` | Max. gleichzeitige DB-Verbindungen pro Server-Instanz (Standard 5) |
+| `LOESCHFRIST_TAGE` | Tage nach „Abschließen“ bis zur Anonymisierung; auch Frist für Kontaktanfragen (Standard 90). Steht in der Datenschutzerklärung – nach Änderung neu deployen |
+| `CRON_SECRET` | Geheimnis für `/api/cron/loeschen` (mind. 16 Zeichen) |
 | `IP_KOPFZEILE` | Optional: Kopfzeile mit der Client-IP, wenn der Hoster eine eigene setzt (z. B. `cf-connecting-ip`). Siehe unten |
 
 `.env.local`, `.daten/` und `postausgang/` sind in `.gitignore` – nicht einchecken, nicht weitergeben.
@@ -185,15 +245,17 @@ Pflichtangaben stoppen zusätzlich `npm run dev` und `npm run build` mit einer L
 | Markenname, Geschäftsannahmen, Prototyp-Schalter, Text des Bestell-Buttons (`BESTELL_BUTTON`) | `src/lib/brand.ts` |
 | Produkte, Demo-Daten, Kampagnenweg-Vorlage | `src/data/` |
 | Admin-Schutz | `src/middleware.ts`, `src/lib/adminAuth.ts` |
+| Rechtstexte (Markdown) | `src/content/recht/` |
+| Löschkonzept, Auskunft | `src/server/loeschen.ts`, `src/app/api/cron/loeschen/`, `src/app/api/admin/loeschen/`, `src/app/api/admin/auskunft/` |
 
-## Sicherheit und Datenschutz (Stand Prototyp)
+## Sicherheit und Datenschutz
 
 - Öffentliche Seiten (Sammel-Link, Mitmachen) zeigen nur Summen und die Zahl der Teilnehmenden – nie Bestellerdaten,
   Teilnehmer-IDs oder -Schlüssel. Nur wer einen persönlichen Link hat, sieht den Namen dieser einen Person, gekürzt auf
   „Vorname N.“ (auch bei älteren Einträgen mit vollem Nachnamen). Keine Teilnehmernamen in Seitentiteln, Vorschaubildern
   oder Sitemap.
 - Der Sammel-Link zeigt vor dem Bestellen: bei wem bestellt wird, Bezahlung bei Übergabe (nicht online), Übergabe durch
-  die Gruppe; am Button Links zu Datenschutz und `/hinweise-bestellende` (Platzhalter bis Paket 08).
+  die Gruppe; am Button Links zu Datenschutz und `/hinweise-bestellende`.
 - Jede Bestellung hat einen eigenen zufälligen Zugriffsschlüssel (18 Byte); er steht nur in der Mail an die bestellende
   Person und wird nie an Dashboard oder Admin ausgegeben. Die Seite `/bestellung/…` zeigt nur diese eine Bestellung
   (ohne E-Mail-Adresse); bestätigt wird per Knopf, damit Link-Vorschauen von Mailprogrammen nichts auslösen.
@@ -215,7 +277,8 @@ Pflichtangaben stoppen zusätzlich `npm run dev` und `npm run build` mit einer L
   Meldung abgelehnt und klappt beim zweiten Versuch.
 - Datenbankregeln: Teilnehmername eindeutig je Aktion (ohne Groß-/Kleinschreibung), Höchstzahl und zusammenhängende
   Schreibvorgänge in Transaktionen mit Sperre auf der Aktion.
-- Vor dem echten Start: Datenschutzerklärung, Impressum, AVV mit Hoster und Mail-Anbieter, Hinweise zu Minderjährigen.
+- Vor dem echten Start: Rechtstexte in `src/content/recht/` von einer fachkundigen Stelle schreiben bzw. prüfen lassen,
+  AVV mit Hoster und Mail-Anbieter abschließen, `CRON_SECRET` setzen.
 
 ## Offene Fragen fürs Team
 

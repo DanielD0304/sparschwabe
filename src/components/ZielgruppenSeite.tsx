@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getProdukt, imKatalog } from "@/data/produkte";
 import type { Produkt } from "@/data/types";
 import { rechne } from "@/lib/berechnungen";
-import { MARKT_ANTEIL } from "@/lib/brand";
+import { MARKT_ANTEIL, PROTOTYP } from "@/lib/brand";
 import { euro, zahl } from "@/lib/utils";
 import { GewinnRechner } from "./GewinnRechner";
 import { ProduktKarte } from "./ProduktKarte";
@@ -57,7 +57,7 @@ export function ZielgruppenSeite({ inhalt }: { inhalt: ZielgruppenInhalt }) {
       </Abschnitt>
 
       <Abschnitt eyebrow="Warum bei uns" titel="Gemacht für Leute mit wenig Zeit" className="bg-surface">
-        <div className="grid gap-8 lg:grid-cols-[1.2fr_1fr]">
+        <div className={PROTOTYP ? "grid gap-8 lg:grid-cols-[1.2fr_1fr]" : undefined}>
           <ul className="space-y-4">
             {inhalt.vorteile.map((v) => (
               <li key={v} className="flex gap-3 text-[17px]">
@@ -66,11 +66,14 @@ export function ZielgruppenSeite({ inhalt }: { inhalt: ZielgruppenInhalt }) {
               </li>
             ))}
           </ul>
-          <figure className="rounded-[var(--radius-card)] bg-primary-soft p-6">
-            <Quote className="size-8 text-primary" aria-hidden />
-            <blockquote className="mt-2 text-lg font-medium">{inhalt.zitat.text}</blockquote>
-            <figcaption className="mt-3 text-sm text-ink-muted">{inhalt.zitat.wer} <span className="italic">(fiktives Beispiel)</span></figcaption>
-          </figure>
+          {/* Erfundene Zitate nur im Prototyp – im Betrieb erst mit echten, freigegebenen Stimmen */}
+          {PROTOTYP && (
+            <figure className="rounded-[var(--radius-card)] bg-primary-soft p-6">
+              <Quote className="size-8 text-primary" aria-hidden />
+              <blockquote className="mt-2 text-lg font-medium">{inhalt.zitat.text}</blockquote>
+              <figcaption className="mt-3 text-sm text-ink-muted">{inhalt.zitat.wer} <span className="italic">(fiktives Beispiel)</span></figcaption>
+            </figure>
+          )}
         </div>
       </Abschnitt>
 

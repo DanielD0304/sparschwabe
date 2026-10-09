@@ -1,4 +1,4 @@
-# Prüft jeden Push und Pull Request: Typen, Tests, Build.
+# Prüft jeden Push und Pull Request: Typen, Tests, Build, Betriebsmodus.
 # Ohne DATABASE_URL: Tests nutzen PGlite im Arbeitsspeicher, der Build die eingebettete PGlite-Datenbank –
 # es wird auf keine externe Datenbank zugegriffen.
 name: CI
@@ -32,3 +32,5 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      # Betriebsmodus (NEXT_PUBLIC_PROTOTYP=false, DEMO_DATEN=false): ausgeliefertes HTML ohne Prototyp-, Platzhalter- und Demo-Hinweise
+      - run: npm run pruefe:betrieb

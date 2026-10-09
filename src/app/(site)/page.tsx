@@ -1,7 +1,7 @@
 import { ArrowRight, Check, HandCoins, Link2, MessageCircle, PackageOpen, Sparkles, Store, X } from "lucide-react";
 import Link from "next/link";
 import { GewinnRechner } from "@/components/GewinnRechner";
-import { BeispielAktionen, KampagnenTeaser } from "@/components/LiveInseln";
+import { BeispielAktionen, BeispielSammelLink, KampagnenTeaser } from "@/components/LiveInseln";
 import { ProduktKarte } from "@/components/ProduktKarte";
 import { Button } from "@/components/ui/button";
 import { Abschnitt, Card, Container, Eyebrow } from "@/components/ui/misc";
@@ -27,7 +27,7 @@ const SCHRITTE = [
   {
     icon: HandCoins,
     titel: "Verteilen, kassieren, behalten",
-    text: "Jede:r bringt die Ware zu den eigenen Kund:innen und kassiert bar. 5 € pro Artikel bleiben bei euch, den Rest überweist ihr uns. Den Versand übernehmen wir.",
+    text: "Wir liefern alles an eure Kontaktperson. Jede:r bringt die Ware zu den eigenen Kund:innen und kassiert bar. 5 € pro Artikel bleiben bei euch, den Rest zahlt ihr uns nach Rechnung – bar oder per Überweisung, nie online.",
   },
 ];
 
@@ -130,9 +130,7 @@ export default function Startseite() {
                 <li key={t} className="flex gap-3"><Check className="mt-0.5 size-5 shrink-0 text-[#8fe3b5]" aria-hidden />{t}</li>
               ))}
             </ul>
-            <Button asChild size="lg" className="mt-8 bg-white text-ink hover:bg-sand">
-              <Link href="/s/TSV7K2">Beispiel-Sammel-Link ansehen <ArrowRight /></Link>
-            </Button>
+            <BeispielSammelLink />
           </div>
           {/* Handy-Mockup einer WhatsApp-Nachricht */}
           <div className="mx-auto w-full max-w-sm rounded-[2rem] border-8 border-white/10 bg-[#efe7dc] p-4 text-ink shadow-2xl">
@@ -202,14 +200,11 @@ export default function Startseite() {
             </tbody>
           </table>
         </div>
-        <p className="mt-3 text-sm text-ink-muted">„Andere Anbieter“: marktüblicher Anteil von {euro(MARKT_ANTEIL)} pro Artikel, Stand der Recherche für diesen Prototyp.</p>
+        <p className="mt-3 text-sm text-ink-muted">„Andere Anbieter“: marktüblicher Anteil von {euro(MARKT_ANTEIL)} pro Artikel, Stand unserer Recherche.</p>
       </Abschnitt>
 
-      {/* Beispielaktionen */}
-      <Abschnitt eyebrow="Live-Beispiele" titel="So sieht eine laufende Aktion aus" className="bg-surface"
-        intro="Zwei Demo-Aktionen – klickt euch durch Dashboard und Sammel-Link.">
-        <BeispielAktionen />
-      </Abschnitt>
+      {/* Beispielaktionen (nur im Demo-Modus) */}
+      <BeispielAktionen />
 
       {/* Vereinsedition */}
       <section className="py-14 sm:py-20">

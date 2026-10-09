@@ -1,6 +1,7 @@
 // Startdaten: Der Kampagnenweg aus dem Finanzplan wird immer angelegt, wenn noch keine Kampagne existiert.
 // Demo-Aktionen und -Bestellungen nur mit DEMO_DATEN=true (lokal/Präsentation – im echten Betrieb aus lassen).
-import { count } from "drizzle-orm";
+import { randomBytes } from "node:crypto";
+import { count, eq, like } from "drizzle-orm";
 import { erzeugeDemoDaten, erzeugeDemoKampagnen } from "@/data/demo";
 import type { DB, DbOderTx } from "./db";
 import { aktionen, bestellungen, kampagnen, kontaktanfragen, teilnehmer } from "./schema";
@@ -14,9 +15,24 @@ export async function seedFallsLeer(d: DB) {
   const [{ n: anzahlKampagnen }] = await d.select({ n: count() }).from(kampagnen);
   if (anzahlKampagnen === 0) await kampagnenAnlegen(d);
 
-  if (!demoAktiv()) return;
+  if (!demoAktiv()) return demoTokensErsetzen(d);
   const [{ n: anzahlAktionen }] = await d.select({ n: count() }).from(aktionen);
   if (anzahlAktionen === 0) await d.transaction((tx) => demoAnlegen(tx));
+}
+
+// Betriebsmodus: Stammen Aktionen oder Bestellungen noch aus einem früheren Demo-Lauf, bekommen sie zufällige Schlüssel –
+// die vorhersehbaren Demo-Links funktionieren dann nicht mehr.
+async function demoTokensErsetzen(d: DbOderTx) {
+  const zufall = () => randomBytes(18).toString("base64url");
+  const alteAktionen = await d.select({ code: aktionen.code }).from(aktionen).where(like(aktionen.verwaltungsToken, "demo-%"));
+  for (const { code } of alteAktionen) {
+    await d.update(aktionen).set({ verwaltungsToken: zufall() }).where(eq(aktionen.code, code));
+    // Schlüssel der persönlichen Links stammen aus einem festen Zufallsstartwert (src/data/demo.ts)
+    const tn = await d.select({ id: teilnehmer.id }).from(teilnehmer).where(eq(teilnehmer.aktionCode, code));
+    for (const { id } of tn) await d.update(teilnehmer).set({ schluessel: zufall() }).where(eq(teilnehmer.id, id));
+  }
+  const alteBestellungen = await d.select({ id: bestellungen.id }).from(bestellungen).where(like(bestellungen.zugriffsToken, "demo-%"));
+  for (const { id } of alteBestellungen) await d.update(bestellungen).set({ zugriffsToken: zufall() }).where(eq(bestellungen.id, id));
 }
 
 async function kampagnenAnlegen(d: DbOderTx) {
@@ -40,6 +56,7 @@ async function demoAnlegen(d: DbOderTx) {
         zielbetrag: a.zielbetrag,
         teilnehmerGeplant: a.teilnehmer.length,
         status: a.status,
+        abgeschlossenAm: a.status === "abgeschlossen" ? new Date(a.endDatum) : null,
         startDatum: new Date(a.startDatum),
         endDatum: new Date(a.endDatum),
         kontakt: a.kontakt,

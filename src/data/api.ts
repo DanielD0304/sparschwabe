@@ -41,6 +41,7 @@ export type AdminDaten = {
   kontaktanfragen: Kontaktanfrage[];
   geaenderteBestellungen: Bestellung[]; // Bestellungen mit Änderungsprotokoll, auch stornierte
   demo: boolean;
+  loeschfristTage: number; // LOESCHFRIST_TAGE (Paket 08)
 };
 
 export type StartseitenDaten = {

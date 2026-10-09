@@ -121,7 +121,7 @@ export function bestaetigungsMail(aktion: Aktion, b: Bestellung, zugriffsToken: 
       ...zeilen.map((z) => `  ${z.menge}× ${z.name}  ${euro(z.summe)}`),
       ``,
       `Summe: ${euro(summe)}`,
-      `Bezahlt wird bei Übergabe an die Gruppe – nicht jetzt und nicht online.`,
+      `Bezahlt wird bei Übergabe an die Gruppe – nicht jetzt und nicht online. Geliefert wird gesammelt an die Gruppe, die dir die Ware vorbeibringt.`,
       ``,
       `Bitte bestätige deine Bestellung bis ${frist} über diesen Link – erst dann zählt sie:`,
       link,
@@ -129,6 +129,8 @@ export function bestaetigungsMail(aktion: Aktion, b: Bestellung, zugriffsToken: 
       `Über denselben Link kannst du deine Bestellung nach der Bestätigung bis zum Bestellschluss ändern oder stornieren.`,
       ``,
       `Du hast nichts bestellt? Dann ignoriere diese Mail einfach, die Bestellung verfällt von selbst.`,
+      ``,
+      `Hinweise für Bestellende: ${SITE_URL}/hinweise-bestellende`,
       ``,
       `${BRAND}`,
     ].join("\n"),
@@ -138,11 +140,11 @@ export function bestaetigungsMail(aktion: Aktion, b: Bestellung, zugriffsToken: 
         ${zeilen.map((z) => `<tr><td>${z.menge}×</td><td>${html(z.name)}</td><td align="right">${euro(z.summe)}</td></tr>`).join("")}
         <tr style="border-top:1px solid #ccc"><td></td><td><strong>Summe</strong></td><td align="right"><strong>${euro(summe)}</strong></td></tr>
       </table>
-      <p style="font-family:Arial,sans-serif">Bezahlt wird bei Übergabe an die Gruppe – nicht jetzt und nicht online.</p>
+      <p style="font-family:Arial,sans-serif">Bezahlt wird bei Übergabe an die Gruppe – nicht jetzt und nicht online. Geliefert wird gesammelt an die Gruppe, die dir die Ware vorbeibringt.</p>
       <p style="font-family:Arial,sans-serif"><a href="${html(link)}" style="display:inline-block;background:#b53f1f;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold">Bestellung bestätigen</a></p>
       <p style="font-family:Arial,sans-serif">Bitte bis ${html(frist)} bestätigen – erst dann zählt deine Bestellung. Falls der Knopf nicht geht: <a href="${html(link)}">${html(link)}</a></p>
       <p style="font-family:Arial,sans-serif">Über denselben Link kannst du deine Bestellung nach der Bestätigung bis zum Bestellschluss ändern oder stornieren.</p>
-      <p style="font-family:Arial,sans-serif;color:#777;font-size:12px">Du hast nichts bestellt? Dann ignoriere diese Mail einfach, die Bestellung verfällt von selbst.</p>`,
+      <p style="font-family:Arial,sans-serif;color:#777;font-size:12px">Du hast nichts bestellt? Dann ignoriere diese Mail einfach, die Bestellung verfällt von selbst. <a href="${html(`${SITE_URL}/hinweise-bestellende`)}">Hinweise für Bestellende</a></p>`,
   };
 }
 
@@ -243,8 +245,10 @@ export function aktionAngelegtMail(aktion: Aktion, token: string): Mail {
       `2) Link für alle Teilnehmenden – jede:r trägt sich mit Namen ein und bekommt den persönlichen Bestell-Link:`,
       mitmachen,
       ``,
-      `Bestellschluss: ${datum(aktion.endDatum)}. Danach liefern wir alle Bestellungen in einer Lieferung an dich, pro Person vorsortiert.`,
-      `Bezahlt wird bar bei der Übergabe. Den Versand übernehmen wir.`,
+      `Bestellschluss: ${datum(aktion.endDatum)}. Danach liefern wir alle Bestellungen in einer Lieferung an dich, pro Person vorsortiert. Den Versand übernehmen wir.`,
+      `Eure Bestellenden zahlen bar bei der Übergabe. Nach der Lieferung bekommst du unsere Rechnung und zahlst sie bar oder per Überweisung – eine Online-Zahlung gibt es nicht.`,
+      ``,
+      `Es gelten unsere Nutzungsbedingungen für Gruppen: ${SITE_URL}/nutzungsbedingungen`,
       ``,
       `Link verloren oder versehentlich weitergeleitet? Hier bekommst du einen neuen: ${linkAnfordern()}`,
       ``,
@@ -255,7 +259,9 @@ export function aktionAngelegtMail(aktion: Aktion, token: string): Mail {
       <p style="font-family:Arial,sans-serif">eure Aktion für <strong>${html(aktion.gruppenname)}</strong> ist angelegt. Aktionscode: <strong>${html(aktion.code)}</strong></p>
       <p style="font-family:Arial,sans-serif"><strong>1) Euer Dashboard</strong> (nur für euch – nicht weiterleiten):<br><a href="${html(verwaltung)}">${html(verwaltung)}</a></p>
       <p style="font-family:Arial,sans-serif"><strong>2) Link für alle Teilnehmenden</strong> – jede:r trägt sich mit Namen ein und bekommt den persönlichen Bestell-Link:<br><a href="${html(mitmachen)}">${html(mitmachen)}</a></p>
-      <p style="font-family:Arial,sans-serif">Bestellschluss: ${html(datum(aktion.endDatum))}. Danach liefern wir alle Bestellungen in einer Lieferung an dich, pro Person vorsortiert. Bezahlt wird bar bei der Übergabe. Den Versand übernehmen wir.</p>
+      <p style="font-family:Arial,sans-serif">Bestellschluss: ${html(datum(aktion.endDatum))}. Danach liefern wir alle Bestellungen in einer Lieferung an dich, pro Person vorsortiert. Den Versand übernehmen wir.</p>
+      <p style="font-family:Arial,sans-serif">Eure Bestellenden zahlen bar bei der Übergabe. Nach der Lieferung bekommst du unsere Rechnung und zahlst sie bar oder per Überweisung – eine Online-Zahlung gibt es nicht.</p>
+      <p style="font-family:Arial,sans-serif;color:#777;font-size:12px">Es gelten unsere <a href="${html(`${SITE_URL}/nutzungsbedingungen`)}">Nutzungsbedingungen für Gruppen</a>.</p>
       <p style="font-family:Arial,sans-serif">Link verloren oder versehentlich weitergeleitet? Hier bekommst du einen neuen: <a href="${html(linkAnfordern())}">${html(linkAnfordern())}</a></p>
       <p style="font-family:Arial,sans-serif">Viel Erfolg!<br>${html(BRAND)}</p>`,
   };

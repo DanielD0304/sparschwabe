@@ -83,3 +83,29 @@ describe("Migration 0003_bestellaenderungen", () => {
     await pg.close();
   });
 });
+
+describe("Migration 0005_loeschkonzept", () => {
+  it("startet die Löschfrist bereits abgeschlossener Aktionen mit der Migration, laufende bleiben ohne", async () => {
+    const pg = new PGlite();
+    for (const datei of ["0000_start.sql", "0001_regeln_und_rate_limits.sql", "0002_bestellbestaetigung.sql", "0003_bestellaenderungen.sql", "0004_datenschutz.sql"]) {
+      for (const s of await anweisungen(datei)) await pg.exec(s);
+    }
+    await pg.exec(`
+      insert into aktionen (code, verwaltungs_token, gruppenname, typ, plz, projekt, zielbetrag, status, start_datum, end_datum, kontakt) values
+        ('FERTIG', 'tok_f', 'Alt', 'verein', '70173', 'P', 500, 'abgeschlossen', now() - interval '200 days', now() - interval '179 days', '{"name":"Kim","email":"kim@example.org","telefon":""}'),
+        ('LAEUFT', 'tok_l', 'Neu', 'verein', '70173', 'P', 500, 'laufend', now(), now() + interval '21 days', '{"name":"Jo","email":"jo@example.org","telefon":""}');
+    `);
+
+    for (const s of await anweisungen("0005_loeschkonzept.sql")) await pg.exec(s);
+
+    const rows = await pg.query<{ code: string; frisch: boolean | null; anonymisiert_am: Date | null; kontakt: { name: string } }>(
+      "select code, abgeschlossen_am > now() - interval '1 minute' as frisch, anonymisiert_am, kontakt from aktionen order by code",
+    );
+    expect(rows.rows.map((r) => [r.code, r.frisch, r.anonymisiert_am])).toEqual([
+      ["FERTIG", true, null],
+      ["LAEUFT", null, null],
+    ]);
+    expect(rows.rows[0].kontakt.name).toBe("Kim"); // Daten bleiben erhalten, gelöscht wird erst nach Ablauf der Frist
+    await pg.close();
+  });
+});

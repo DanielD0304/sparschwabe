@@ -122,6 +122,8 @@ export function SiteFooter() {
           ["/kontakt", "Kontakt"],
           ["/impressum", "Impressum"],
           ["/datenschutz", "Datenschutz"],
+          ["/nutzungsbedingungen", "Nutzungsbedingungen für Gruppen"],
+          ["/hinweise-bestellende", "Hinweise für Bestellende"],
         ]} />
       </Container>
     </footer>

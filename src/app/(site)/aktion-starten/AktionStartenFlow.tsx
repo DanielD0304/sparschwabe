@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowLeft, ArrowRight, Check, Loader2 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Betrag } from "@/components/Betrag";
@@ -357,6 +358,12 @@ export function AktionStartenFlow() {
                 />
               )}
               <p className="mt-5 text-sm text-ink-muted">
+                Für eure Aktion gelten die{" "}
+                <Link href="/nutzungsbedingungen" target="_blank" className="font-semibold text-primary hover:underline">Nutzungsbedingungen für Gruppen</Link>. Wie wir mit
+                euren Daten umgehen, steht in der{" "}
+                <Link href="/datenschutz" target="_blank" className="font-semibold text-primary hover:underline">Datenschutzerklärung</Link>.
+              </p>
+              <p className="mt-3 text-sm text-ink-muted">
                 Nach dem Anlegen bekommt {e.kontaktEmail || "die Kontaktperson"} eine E-Mail mit dem Verwaltungslink (Dashboard) und dem
                 Mitmachen-Link für alle Teilnehmenden.{PROTOTYP && " Prototyp: Es wird nichts bestellt."}
               </p>

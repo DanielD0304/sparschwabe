@@ -1,0 +1,134 @@
+// Löschkonzept (Paket 08): personenbezogene Daten nach Ablauf der Frist anonymisieren, Auskunft und Löschung auf Anfrage.
+// Mengen und Beträge bleiben immer erhalten (Statistik, Rechnung) – gelöscht werden nur Namen, E-Mail-Adressen und Telefonnummern.
+import { randomBytes } from "node:crypto";
+import { and, asc, eq, isNotNull, isNull, lte, sql } from "drizzle-orm";
+import { db, type Tx } from "./db";
+import { aktionen, bestellungen, kontaktanfragen, teilnehmer } from "./schema";
+import { verfalleneBestellungenLoeschen } from "./repo";
+
+export const LOESCHFRIST_STANDARD_TAGE = 90;
+
+// LOESCHFRIST_TAGE aus der Umgebung; ungültige Werte fallen auf den Standard zurück (nie „sofort löschen“ aus Versehen).
+export function loeschfristTage(): number {
+  const n = Number(process.env.LOESCHFRIST_TAGE);
+  return Number.isInteger(n) && n >= 1 ? n : LOESCHFRIST_STANDARD_TAGE;
+}
+
+export const ANONYM_BESTELLER = { name: "Anonymisiert", email: "" };
+export const ANONYM_KONTAKT = { name: "Anonymisiert", email: "", telefon: "" };
+
+const neuerToken = () => randomBytes(18).toString("base64url");
+
+export type LoeschErgebnis = { aktionen: number; kontaktanfragen: number; verfalleneBestellungen: number };
+
+// Ein Lauf: Aktionen, die seit mehr als LOESCHFRIST_TAGE abgeschlossen sind, anonymisieren; Kontaktanfragen nach derselben Frist löschen.
+// Mehrfaches Ausführen ist unschädlich (bereits anonymisierte Aktionen werden übersprungen).
+export async function loeschfristAnwenden(jetzt = new Date()): Promise<LoeschErgebnis> {
+  const d = await db();
+  const grenze = new Date(jetzt.getTime() - loeschfristTage() * 86_400_000);
+  const faellig = await d
+    .select({ code: aktionen.code })
+    .from(aktionen)
+    .where(and(eq(aktionen.status, "abgeschlossen"), isNotNull(aktionen.abgeschlossenAm), lte(aktionen.abgeschlossenAm, grenze), isNull(aktionen.anonymisiertAm)));
+  for (const { code } of faellig) await d.transaction((tx) => aktionAnonymisieren(tx, code, jetzt));
+
+  const anfragen = await d.delete(kontaktanfragen).where(lte(kontaktanfragen.datum, grenze)).returning({ id: kontaktanfragen.id });
+  const verfallen = await verfalleneBestellungenLoeschen();
+  return { aktionen: faellig.length, kontaktanfragen: anfragen.length, verfalleneBestellungen: verfallen };
+}
+
+// Kontaktdaten leeren, Bestellende anonymisieren, Teilnehmende in „Teilnehmer 1…n“ umbenennen (Reihenfolge der Anmeldung).
+// Unbestätigte Bestellungen zählen nie und werden gelöscht. Alle Links (Verwaltung, Bestellung) werden ungültig.
+async function aktionAnonymisieren(tx: Tx, code: string, jetzt: Date) {
+  const [row] = await tx.select({ anonymisiertAm: aktionen.anonymisiertAm }).from(aktionen).where(eq(aktionen.code, code)).for("update");
+  if (!row || row.anonymisiertAm) return;
+
+  await tx.delete(bestellungen).where(and(eq(bestellungen.aktionCode, code), eq(bestellungen.status, "unbestaetigt")));
+  const best = await tx.select({ id: bestellungen.id }).from(bestellungen).where(eq(bestellungen.aktionCode, code));
+  for (const b of best) {
+    await tx.update(bestellungen).set({ besteller: ANONYM_BESTELLER, zugriffsToken: neuerToken() }).where(eq(bestellungen.id, b.id));
+  }
+
+  const tn = await tx.select({ id: teilnehmer.id }).from(teilnehmer).where(eq(teilnehmer.aktionCode, code)).orderBy(asc(teilnehmer.erstellt), asc(teilnehmer.id));
+  // Zweistufig, damit der eindeutige Name je Aktion nie kurzzeitig doppelt vorkommt (z. B. eine echte „Teilnehmer 2“)
+  for (const t of tn) await tx.update(teilnehmer).set({ name: `~${t.id}`, schluessel: neuerToken() }).where(eq(teilnehmer.id, t.id));
+  for (const [i, t] of tn.entries()) await tx.update(teilnehmer).set({ name: `Teilnehmer ${i + 1}` }).where(eq(teilnehmer.id, t.id));
+
+  await tx.update(aktionen).set({ kontakt: ANONYM_KONTAKT, verwaltungsToken: neuerToken(), anonymisiertAm: jetzt }).where(eq(aktionen.code, code));
+}
+
+// ---------- Auskunft und Löschung auf Anfrage (Admin) ----------
+
+export type Auskunft = {
+  email: string;
+  erstellt: string;
+  aktionenAlsKontaktperson: { code: string; gruppenname: string; projekt: string; status: string; erstellt: string; kontakt: { name: string; email: string; telefon: string } }[];
+  bestellungen: {
+    id: string;
+    aktionCode: string;
+    gruppenname: string;
+    besteller: { name: string; email: string };
+    positionen: { produktId: string; menge: number }[];
+    status: string;
+    datum: string;
+    bestaetigtAm: string | null;
+  }[];
+  kontaktanfragen: { id: string; name: string; email: string; gruppe: string; nachricht: string; datum: string }[];
+  laufendeAktionen: string[]; // Codes noch nicht abgeschlossener Aktionen, in denen die Person Kontaktperson ist
+};
+
+const normal = (email: string) => email.trim().toLowerCase();
+
+// Sucht in allen Tabellen mit E-Mail-Adressen (Aktion: Kontaktperson, Bestellung: Bestellende, Kontaktformular).
+// Teilnehmende haben keine E-Mail-Adresse und lassen sich darüber nicht finden.
+export async function auskunft(email: string): Promise<Auskunft> {
+  const e = normal(email);
+  const d = await db();
+  const [akt, best, anfragen] = await Promise.all([
+    d.select().from(aktionen).where(sql`lower(${aktionen.kontakt}->>'email') = ${e}`).orderBy(asc(aktionen.erstellt)),
+    d
+      .select({ b: bestellungen, gruppenname: aktionen.gruppenname })
+      .from(bestellungen)
+      .innerJoin(aktionen, eq(aktionen.code, bestellungen.aktionCode))
+      .where(sql`lower(${bestellungen.besteller}->>'email') = ${e}`)
+      .orderBy(asc(bestellungen.datum)),
+    d.select().from(kontaktanfragen).where(sql`lower(${kontaktanfragen.email}) = ${e}`).orderBy(asc(kontaktanfragen.datum)),
+  ]);
+  return {
+    email: e,
+    erstellt: new Date().toISOString(),
+    aktionenAlsKontaktperson: akt.map((a) => ({ code: a.code, gruppenname: a.gruppenname, projekt: a.projekt, status: a.status, erstellt: a.erstellt.toISOString(), kontakt: a.kontakt })),
+    bestellungen: best.map(({ b, gruppenname }) => ({
+      id: b.id,
+      aktionCode: b.aktionCode,
+      gruppenname,
+      besteller: b.besteller,
+      positionen: b.positionen,
+      status: b.status,
+      datum: b.datum.toISOString(),
+      bestaetigtAm: b.bestaetigtAm?.toISOString() ?? null,
+    })),
+    kontaktanfragen: anfragen.map((k) => ({ ...k, datum: k.datum.toISOString() })),
+    laufendeAktionen: akt.filter((a) => a.status !== "abgeschlossen").map((a) => a.code),
+  };
+}
+
+export type AuskunftLoeschErgebnis = { aktionen: number; bestellungen: number; kontaktanfragen: number };
+
+// Löschen auf Anfrage: Kontaktanfragen und unbestätigte Bestellungen löschen, sonst anonymisieren (Beträge bleiben).
+// Betrifft nur die Daten zu dieser E-Mail-Adresse – andere Bestellende und Teilnehmende derselben Aktion bleiben unverändert.
+export async function auskunftLoeschen(email: string): Promise<AuskunftLoeschErgebnis> {
+  const e = normal(email);
+  const d = await db();
+  return d.transaction(async (tx) => {
+    const kontaktTreffer = sql`lower(${aktionen.kontakt}->>'email') = ${e}`;
+    const akt = await tx.update(aktionen).set({ kontakt: ANONYM_KONTAKT }).where(kontaktTreffer).returning({ code: aktionen.code });
+    const bestellerTreffer = sql`lower(${bestellungen.besteller}->>'email') = ${e}`;
+    const unbestaetigt = await tx.delete(bestellungen).where(and(bestellerTreffer, eq(bestellungen.status, "unbestaetigt"))).returning({ id: bestellungen.id });
+    const ids = (await tx.select({ id: bestellungen.id }).from(bestellungen).where(bestellerTreffer)).map((b) => b.id);
+    for (const id of ids) await tx.update(bestellungen).set({ besteller: ANONYM_BESTELLER, zugriffsToken: neuerToken() }).where(eq(bestellungen.id, id));
+    const anfragen = await tx.delete(kontaktanfragen).where(sql`lower(${kontaktanfragen.email}) = ${e}`).returning({ id: kontaktanfragen.id });
+    return { aktionen: akt.length, bestellungen: unbestaetigt.length + ids.length, kontaktanfragen: anfragen.length };
+  });
+}
+

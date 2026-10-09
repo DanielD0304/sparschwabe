@@ -21,6 +21,9 @@ export type Aktion = {
   // Bestätigungen beim Anlegen (ISO-Zeitpunkt); fehlen bei Aktionen von vor Paket 06
   volljaehrigBestaetigtAm?: string | null;
   schulleitungBestaetigtAm?: string | null;
+  // Löschkonzept (Paket 08): ab Abschluss läuft die Löschfrist, danach sind Kontakt-, Besteller- und Teilnehmernamen anonymisiert
+  abgeschlossenAm?: string | null;
+  anonymisiertAm?: string | null;
 };
 
 export type Bestellposition = { produktId: string; menge: number };
