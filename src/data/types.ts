@@ -1,7 +1,8 @@
 export type AktionTyp = "verein" | "schulklasse" | "abschlussjahrgang";
 export type AktionStatus = "vorbereitung" | "laufend" | "abgeschlossen";
 
-export type Teilnehmer = { id: string; name: string };
+// „schluessel“ steht im persönlichen Bestell-Link (/s/CODE?t=…) und geht nur an Dashboard und Admin, nie an öffentliche Seiten.
+export type Teilnehmer = { id: string; name: string; schluessel: string };
 
 export type Aktion = {
   code: string; // 6-stellig, URL-tauglich, z. B. "TSV7K2"
@@ -17,6 +18,9 @@ export type Aktion = {
   startDatum: string; // ISO
   endDatum: string; // ISO
   kontakt: { name: string; email: string; telefon: string };
+  // Bestätigungen beim Anlegen (ISO-Zeitpunkt); fehlen bei Aktionen von vor Paket 06
+  volljaehrigBestaetigtAm?: string | null;
+  schulleitungBestaetigtAm?: string | null;
 };
 
 export type Bestellposition = { produktId: string; menge: number };

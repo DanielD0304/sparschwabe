@@ -30,6 +30,8 @@ function zuAktion(r: AktionRow, tn: Teilnehmer[]): Aktion {
     endDatum: r.endDatum.toISOString(),
     kontakt: r.kontakt,
     wegWahl: r.wegWahl ?? {},
+    volljaehrigBestaetigtAm: r.volljaehrigBestaetigtAm?.toISOString() ?? null,
+    schulleitungBestaetigtAm: r.schulleitungBestaetigtAm?.toISOString() ?? null,
   };
 }
 
@@ -46,6 +48,9 @@ const nurBestaetigt = eq(bestellungen.status, "bestaetigt");
 
 // ---------- Lesen ----------
 
+const TEILNEHMER_FELDER = { id: teilnehmer.id, name: teilnehmer.name, schluessel: teilnehmer.schluessel };
+const neuerSchluessel = () => randomBytes(18).toString("base64url");
+
 export async function ladeAktion(code: string): Promise<{ aktion: Aktion; token: string } | null> {
   return aktionLesen(await db(), code);
 }
@@ -56,7 +61,7 @@ async function aktionLesen(d: DbOderTx, code: string, sperre?: "update" | "share
   const abfrage = d.select().from(aktionen).where(eq(aktionen.code, code.toUpperCase()));
   const [row] = sperre ? await abfrage.for(sperre) : await abfrage;
   if (!row) return null;
-  const tn = await d.select({ id: teilnehmer.id, name: teilnehmer.name }).from(teilnehmer).where(eq(teilnehmer.aktionCode, row.code)).orderBy(asc(teilnehmer.erstellt), asc(teilnehmer.id));
+  const tn = await d.select(TEILNEHMER_FELDER).from(teilnehmer).where(eq(teilnehmer.aktionCode, row.code)).orderBy(asc(teilnehmer.erstellt), asc(teilnehmer.id));
   return { aktion: zuAktion(row, tn), token: row.verwaltungsToken };
 }
 
@@ -92,7 +97,7 @@ export async function ladeAlles() {
       .orderBy(asc(bestellungen.datum)),
   ]);
   const tnProAktion = new Map<string, Teilnehmer[]>();
-  for (const x of t) tnProAktion.set(x.aktionCode, [...(tnProAktion.get(x.aktionCode) ?? []), { id: x.id, name: x.name }]);
+  for (const x of t) tnProAktion.set(x.aktionCode, [...(tnProAktion.get(x.aktionCode) ?? []), { id: x.id, name: x.name, schluessel: x.schluessel }]);
   return {
     aktionen: a.map((r) => ({ ...zuAktion(r, tnProAktion.get(r.code) ?? []), verwaltungsToken: r.verwaltungsToken })),
     bestellungen: b.map(zuBestellung),
@@ -113,9 +118,14 @@ export type NeueAktionDaten = {
   teilnehmerGeplant: number;
   startDatum: Date;
   kontakt: { name: string; email: string; telefon: string };
+  // Pflichtbestätigungen (Zeitpunkt): ohne sie lehnt aktionAnlegen ab. Schulleitung nur bei Schulklasse und Abschlussjahrgang.
+  volljaehrigBestaetigtAm: Date | null;
+  schulleitungBestaetigtAm: Date | null;
 };
 
 export async function aktionAnlegen(daten: NeueAktionDaten): Promise<{ aktion: Aktion; token: string }> {
+  if (!daten.volljaehrigBestaetigtAm) throw new Ablehnung(400, "Bitte bestätige, dass du volljährig und Kontaktperson dieser Aktion bist.");
+  if (daten.typ !== "verein" && !daten.schulleitungBestaetigtAm) throw new Ablehnung(400, "Bitte bestätige, dass die Schulleitung informiert und einverstanden ist.");
   const d = await db();
   const token = randomBytes(18).toString("base64url");
   // Kollisionen sind bei 31^3 Zufallszeichen selten; bei Konflikt einfach neu würfeln.
@@ -156,26 +166,30 @@ export async function teilnehmerEintragen(code: string, name: string): Promise<T
     if (phase !== "sammeln" && phase !== "vorbereitung") throw new Ablehnung(409, "Der Bestellschluss ist vorbei – neue Teilnehmende sind nicht mehr möglich.");
     // Gleicher Name (z. B. Doppelklick, zweites Gerät) → derselbe Eintrag statt einer Dublette
     const gleicherName = and(eq(teilnehmer.aktionCode, row.code), sql`lower(${teilnehmer.name}) = lower(${name})`);
-    const [vorhanden] = await tx.select({ id: teilnehmer.id, name: teilnehmer.name }).from(teilnehmer).where(gleicherName);
+    const [vorhanden] = await tx.select(TEILNEHMER_FELDER).from(teilnehmer).where(gleicherName);
     if (vorhanden) return vorhanden;
     const [{ n }] = await tx.select({ n: count() }).from(teilnehmer).where(eq(teilnehmer.aktionCode, row.code));
     if (n >= MAX_TEILNEHMER) throw new Ablehnung(409, "Diese Aktion hat bereits die maximale Zahl an Teilnehmenden.");
     const [neu] = await tx
       .insert(teilnehmer)
-      .values({ id: neueId("t"), aktionCode: row.code, name })
+      .values({ id: neueId("t"), aktionCode: row.code, name, schluessel: neuerSchluessel() })
       .onConflictDoNothing()
-      .returning({ id: teilnehmer.id, name: teilnehmer.name });
+      .returning(TEILNEHMER_FELDER);
     if (neu) return neu;
     // Nur als Rückfall, falls doch jemand ohne Sperre dazwischenkam: bestehenden Eintrag liefern
-    const [doch] = await tx.select({ id: teilnehmer.id, name: teilnehmer.name }).from(teilnehmer).where(gleicherName);
+    const [doch] = await tx.select(TEILNEHMER_FELDER).from(teilnehmer).where(gleicherName);
     if (!doch) throw new Error("Teilnehmer konnte nicht eingetragen werden.");
     return doch;
   });
 }
 
+// Zuordnung zu einer Person: Haustür (Dashboard) über die Teilnehmer-ID, Sammel-Link nur über den Schlüssel aus dem
+// persönlichen Link. Ein unbekannter oder fremder Schlüssel wird nicht abgelehnt: die Bestellung gilt dann als
+// „direkt über den Sammel-Link“ (die Kontaktperson kann sie im Dashboard noch zuordnen), und niemand erfährt, ob es den Schlüssel gibt.
 export async function bestellungSpeichern(daten: {
   code: string;
-  teilnehmerId: string | null;
+  teilnehmerId?: string | null;
+  teilnehmerSchluessel?: string | null;
   besteller: { name: string; email: string };
   positionen: Bestellposition[];
   quelle: "haustuer" | "sammellink";
@@ -189,6 +203,9 @@ export async function bestellungSpeichern(daten: {
     if (daten.teilnehmerId && !geladen.aktion.teilnehmer.some((t) => t.id === daten.teilnehmerId)) {
       throw new Ablehnung(400, "Diese Person gehört nicht zur Aktion.");
     }
+    const teilnehmerId = daten.teilnehmerSchluessel
+      ? (geladen.aktion.teilnehmer.find((t) => t.schluessel === daten.teilnehmerSchluessel)?.id ?? null)
+      : (daten.teilnehmerId ?? null);
     if (daten.positionen.some((p) => !getProdukt(p.produktId))) throw new Ablehnung(400, "Unbekanntes Produkt.");
     // Haustür: die Kontaktperson hat die Bestellung selbst erfasst → sofort bestätigt. Sammel-Link: erst nach Mail-Bestätigung.
     const sofort = daten.quelle === "haustuer";
@@ -197,7 +214,7 @@ export async function bestellungSpeichern(daten: {
       .values({
         id: neueId("b"),
         aktionCode: geladen.aktion.code,
-        teilnehmerId: daten.teilnehmerId,
+        teilnehmerId,
         besteller: daten.besteller,
         positionen: daten.positionen,
         quelle: daten.quelle,
@@ -208,6 +225,15 @@ export async function bestellungSpeichern(daten: {
       .returning();
     return { bestellung: zuBestellung(row), aktion: geladen.aktion, zugriffsToken: row.zugriffsToken };
   });
+}
+
+// Alte persönliche Links (/s/CODE?t=<Teilnehmer-ID>, vor Paket 06): Schlüssel für die Weiterleitung, solange die Aktion läuft.
+export async function schluesselFuerAlteId(code: string, id: string): Promise<string | null> {
+  const geladen = await ladeAktion(code);
+  if (!geladen) return null;
+  const phase = aktionPhase(geladen.aktion);
+  if (phase !== "sammeln" && phase !== "vorbereitung") return null;
+  return geladen.aktion.teilnehmer.find((t) => t.id === id)?.schluessel ?? null;
 }
 
 // ---------- Bestellung über den Zugriffsschlüssel (Link in der Mail an die bestellende Person) ----------

@@ -21,6 +21,8 @@ const neueAktion = (): NeueAktionDaten => ({
   teilnehmerGeplant: 20,
   startDatum: new Date(Date.now() - TAG_MS),
   kontakt: { name: "Kim K.", email: "kim@example.org", telefon: "0711 123456" },
+  volljaehrigBestaetigtAm: new Date(),
+  schulleitungBestaetigtAm: null,
 });
 
 describe("teilnehmerEintragen", () => {
@@ -45,11 +47,11 @@ describe("teilnehmerEintragen", () => {
   it("die Datenbank selbst lehnt einen doppelten Namen (andere Schreibweise) ab", async () => {
     const { aktion } = await aktionAnlegen(neueAktion());
     const d = await db();
-    await d.insert(teilnehmer).values({ id: "t_eins", aktionCode: aktion.code, name: "Ben M." });
-    await expect(d.insert(teilnehmer).values({ id: "t_zwei", aktionCode: aktion.code, name: "BEN M." })).rejects.toThrow();
+    await d.insert(teilnehmer).values({ id: "t_eins", schluessel: "s_t_eins", aktionCode: aktion.code, name: "Ben M." });
+    await expect(d.insert(teilnehmer).values({ id: "t_zwei", schluessel: "s_t_zwei", aktionCode: aktion.code, name: "BEN M." })).rejects.toThrow();
     // in einer anderen Aktion ist derselbe Name erlaubt
     const { aktion: andere } = await aktionAnlegen(neueAktion());
-    await d.insert(teilnehmer).values({ id: "t_drei", aktionCode: andere.code, name: "Ben M." });
+    await d.insert(teilnehmer).values({ id: "t_drei", schluessel: "s_t_drei", aktionCode: andere.code, name: "Ben M." });
     const [{ n }] = (await d.execute(sql`select count(*)::int as n from teilnehmer where lower(name) = 'ben m.'`)).rows as { n: number }[];
     expect(n).toBe(2);
   });

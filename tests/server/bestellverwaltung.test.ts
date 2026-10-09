@@ -51,6 +51,8 @@ const neueAktion = (): NeueAktionDaten => ({
   teilnehmerGeplant: 10,
   startDatum: new Date(Date.now() - TAG_MS),
   kontakt: { name: "Kim K.", email: "Kim@Example.org", telefon: "0711 123456" },
+  volljaehrigBestaetigtAm: new Date(),
+  schulleitungBestaetigtAm: null,
 });
 
 // Aktion mit zwei Teilnehmenden, einer Haustür-, einer bestätigten und einer unbestätigten Sammel-Link-Bestellung

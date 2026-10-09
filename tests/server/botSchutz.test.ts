@@ -39,6 +39,8 @@ async function laufendeAktion() {
     teilnehmerGeplant: 20,
     startDatum: new Date(Date.now() - TAG_MS),
     kontakt: { name: "Kim K.", email: "kim@example.org", telefon: "0711 123456" },
+    volljaehrigBestaetigtAm: new Date(),
+    schulleitungBestaetigtAm: new Date(),
   });
   return aktion;
 }
@@ -56,7 +58,7 @@ describe("Honigtopf: still ablehnen", () => {
     const aktion = await laufendeAktion();
     const res = await mitmachenPost(anfrage({ name: "Spam Bot", ...bot }), params(aktion.code));
     expect(res.status).toBe(201);
-    expect((await res.json()).teilnehmer.name).toBe("Spam Bot");
+    expect((await res.json()).teilnehmer.name).toBe("Spam B.");
     expect((await ladeAktion(aktion.code))!.aktion.teilnehmer).toHaveLength(0);
   });
 
@@ -84,6 +86,7 @@ describe("Honigtopf: still ablehnen", () => {
         teilnehmerGeplant: 10,
         startDatum: new Date().toISOString(),
         kontakt: { name: "Bot", email: "bot@example.org", telefon: "0123 456789" },
+        volljaehrig: true,
         ...bot,
       }),
     );

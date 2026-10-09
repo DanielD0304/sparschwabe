@@ -34,7 +34,7 @@ export function AktionKarte({
       </div>
       <Fortschritt anteil={kennzahlen.fortschritt} label={`Fortschritt ${aktion.gruppenname}`} className="mt-2" />
       <p className="mt-2 text-sm text-ink-muted">
-        {zahl(kennzahlen.artikel)} Artikel · {kennzahlen.bestellungen} Bestellungen · {aktion.teilnehmer.length} Leute
+        {zahl(kennzahlen.artikel)} Artikel · {kennzahlen.bestellungen} Bestellungen · {aktion.teilnehmerAnzahl} Leute
       </p>
       <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 border-t border-line pt-4 text-[15px] font-semibold">
         {dashboardLink && (

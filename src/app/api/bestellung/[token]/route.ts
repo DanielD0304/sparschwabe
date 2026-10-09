@@ -5,7 +5,7 @@ import type { EigeneBestellung } from "@/data/api";
 import { bestellungAenderbar, bestellWerte } from "@/lib/berechnungen";
 import { begrenzt, fehler, jsonBody, ok, sicher } from "@/server/http";
 import { bestellAenderungTeamMail, bestellMail, bestellungGeaendertMail, sendeMailSicher } from "@/server/mail";
-import { positionenPruefen } from "@/server/oeffentlich";
+import { oeffentlicherName, positionenPruefen } from "@/server/oeffentlich";
 import { type BestellZustand, bestellungAendern, bestellungBestaetigen, bestellungStornieren, ladeBestellungPerToken } from "@/server/repo";
 import type { Aktion, Bestellung } from "@/data/types";
 
@@ -18,7 +18,7 @@ function antwort(aktion: Aktion, bestellung: Bestellung, zustand: BestellZustand
     aktion: { code: aktion.code, gruppenname: aktion.gruppenname, projekt: aktion.projekt, endDatum: aktion.endDatum },
     bestellung: {
       besteller: { name: bestellung.besteller.name },
-      verkauftVon: bestellung.teilnehmerId ? (aktion.teilnehmer.find((t) => t.id === bestellung.teilnehmerId)?.name ?? null) : null,
+      verkauftVon: verkauftVon(aktion, bestellung),
       positionen: bestellung.positionen,
       datum: bestellung.datum,
       bestaetigtAm: bestellung.bestaetigtAm,
@@ -74,4 +74,10 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ token
     await sendeMailSicher(bestellAenderungTeamMail(aktion, bestellung, bestellung.positionen, "storniert"));
     return ok(antwort(aktion, bestellung, "storniert"));
   });
+}
+
+// Öffentlich (bestellende Person): nur „Vorname N.“ der Person, bei der bestellt wurde
+function verkauftVon(aktion: Aktion, bestellung: Bestellung): string | null {
+  const name = bestellung.teilnehmerId ? aktion.teilnehmer.find((t) => t.id === bestellung.teilnehmerId)?.name : undefined;
+  return name ? oeffentlicherName(name) : null;
 }

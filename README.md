@@ -14,10 +14,16 @@ Dann http://localhost:3000 öffnen. Ohne `DATABASE_URL` speichert die App in ein
 
 ## Ablauf
 
-1. **Aktion anlegen** (`/aktion-starten`) – Gruppe, Ziel, Kontaktperson. Die Kontaktperson bekommt per Mail:
+1. **Aktion anlegen** (`/aktion-starten`) – Gruppe, Ziel, Kontaktperson. Pflicht: „Ich bin volljährig und Kontaktperson
+   dieser Aktion“, bei Schulklasse und Abschlussjahrgang zusätzlich „Die Schulleitung ist informiert und einverstanden“
+   (beides mit Zeitstempel an der Aktion gespeichert; ohne lehnt der Server ab). Die Kontaktperson bekommt per Mail:
    - den **Verwaltungslink** `/aktion/CODE?k=…` (Dashboard, nur für sie – wer ihn hat, sieht alle Bestellungen),
    - den **Mitmachen-Link** `/mitmachen/CODE` für alle Teilnehmenden.
-2. **Teilnehmende tragen sich selbst ein** – Name eingeben, persönlichen Bestell-Link `/s/CODE?t=…` bekommen.
+2. **Teilnehmende tragen sich selbst ein** – Vorname und Initial (der Server kürzt auf „Lena M.“), persönlichen
+   Bestell-Link `/s/CODE?t=<Schlüssel>` bekommen. Der Schlüssel ist zufällig je Person; nur darüber ordnet der Sammel-Link
+   Bestellungen zu. Alte Links mit Teilnehmer-ID (`?t=t_…`) leiten auf den neuen Link um, solange die Aktion läuft.
+   Bestellungen über den allgemeinen Sammel-Link (oder mit unbekanntem Schlüssel) zählen „direkt“; die Kontaktperson
+   kann sie im Dashboard einer Person zuordnen.
 3. **3 Wochen Bestellungen sammeln** – Verwandte bestellen über die persönlichen Links oder den allgemeinen
    Sammel-Link `/s/CODE`; Haustür-Bestellungen trägt die Kontaktperson im Dashboard ein.
    - **Sammel-Link-Bestellungen** werden zunächst „unbestätigt“ gespeichert. Die bestellende Person bekommt eine Mail mit
@@ -119,13 +125,18 @@ Bei jedem Push und Pull Request prüft GitHub Actions (`.github/workflows/ci.yml
 | API-Routen | `src/app/api/` (öffentlich: `s/`, `bestellung/`, `oeffentlich`, `kontakt`, `verwaltungslink`; Gruppe: `aktionen/`; intern: `admin/`) |
 | E-Mails | `src/server/mail.ts` |
 | Alle abgeleiteten Zahlen (Erlös, Provision, Kampagnenweg, Rechner) | `src/lib/berechnungen.ts` |
-| Markenname, Geschäftsannahmen, Prototyp-Schalter | `src/lib/brand.ts` |
+| Markenname, Geschäftsannahmen, Prototyp-Schalter, Text des Bestell-Buttons (`BESTELL_BUTTON`) | `src/lib/brand.ts` |
 | Produkte, Demo-Daten, Kampagnenweg-Vorlage | `src/data/` |
 | Admin-Schutz | `src/middleware.ts`, `src/lib/adminAuth.ts` |
 
 ## Sicherheit und Datenschutz (Stand Prototyp)
 
-- Öffentliche Seiten (Sammel-Link, Mitmachen) zeigen nur Summen und Namen der Teilnehmenden – nie Bestellerdaten.
+- Öffentliche Seiten (Sammel-Link, Mitmachen) zeigen nur Summen und die Zahl der Teilnehmenden – nie Bestellerdaten,
+  Teilnehmer-IDs oder -Schlüssel. Nur wer einen persönlichen Link hat, sieht den Namen dieser einen Person, gekürzt auf
+  „Vorname N.“ (auch bei älteren Einträgen mit vollem Nachnamen). Keine Teilnehmernamen in Seitentiteln, Vorschaubildern
+  oder Sitemap.
+- Der Sammel-Link zeigt vor dem Bestellen: bei wem bestellt wird, Bezahlung bei Übergabe (nicht online), Übergabe durch
+  die Gruppe; am Button Links zu Datenschutz und `/hinweise-bestellende` (Platzhalter bis Paket 08).
 - Jede Bestellung hat einen eigenen zufälligen Zugriffsschlüssel (18 Byte); er steht nur in der Mail an die bestellende
   Person und wird nie an Dashboard oder Admin ausgegeben. Die Seite `/bestellung/…` zeigt nur diese eine Bestellung
   (ohne E-Mail-Adresse); bestätigt wird per Knopf, damit Link-Vorschauen von Mailprogrammen nichts auslösen.
