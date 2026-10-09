@@ -19,3 +19,6 @@ export const BESTAETIGUNG_STUNDEN = 48; // so lange gilt der Link in der Bestät
 
 // Prototyp-Modus: Hinweisband und „Demo-Bestellung“. Zum echten Betrieb NEXT_PUBLIC_PROTOTYP=false setzen.
 export const PROTOTYP = process.env.NEXT_PUBLIC_PROTOTYP !== "false";
+
+// Text des Bestell-Buttons auf dem Sammel-Link. Nach der Rechtsprüfung nur hier anpassen.
+export const BESTELL_BUTTON = "Verbindlich vorbestellen";

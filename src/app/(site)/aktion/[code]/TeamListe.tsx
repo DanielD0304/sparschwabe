@@ -17,9 +17,9 @@ export function TeamListe({ aktion, k }: { aktion: Aktion; k: AktionKennzahlen }
   const werte = new Map(k.proTeilnehmer.map((t) => [t.teilnehmerId, t]));
   const liste = [...aktion.teilnehmer].sort((a, b) => a.name.localeCompare(b.name, "de", { numeric: true }));
 
-  const kopieren = async (id: string) => {
+  const kopieren = async (id: string, schluessel: string) => {
     try {
-      await navigator.clipboard.writeText(`${basis}/s/${aktion.code}?t=${encodeURIComponent(id)}`);
+      await navigator.clipboard.writeText(`${basis}/s/${aktion.code}?t=${encodeURIComponent(schluessel)}`);
       setKopiert(id);
       setTimeout(() => setKopiert(null), 2000);
     } catch {
@@ -51,7 +51,7 @@ export function TeamListe({ aktion, k }: { aktion: Aktion; k: AktionKennzahlen }
                 </div>
                 <button
                   type="button"
-                  onClick={() => kopieren(t.id)}
+                  onClick={() => kopieren(t.id, t.schluessel)}
                   className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-sm font-semibold hover:bg-sand"
                   aria-label={`Persönlichen Link von ${t.name} kopieren`}
                 >

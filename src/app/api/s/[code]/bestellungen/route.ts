@@ -1,11 +1,12 @@
 // Bestellung über den Sammel-Link (öffentlich). Preise rechnet der Server. Gespeichert wird „unbestaetigt“;
 // die bestellende Person bekommt eine Mail mit Bestätigungslink (/bestellung/[token]), erst danach geht die Mail ans Team.
-import type { Bestellung } from "@/data/types";
+// Zuordnung zu einer Person nur über den Schlüssel aus dem persönlichen Link („teilnehmer“); unbekannt → ohne Zuordnung.
+import type { SammelBestellAntwort } from "@/data/api";
+import type { Aktion, Bestellung } from "@/data/types";
 import { bestellWerte } from "@/lib/berechnungen";
-import { neueId } from "@/lib/utils";
 import { begrenzt, botPruefung, EMAIL, fehler, jsonBody, ok, sicher, text } from "@/server/http";
 import { bestaetigungsMail, sendeMailSicher } from "@/server/mail";
-import { positionenPruefen } from "@/server/oeffentlich";
+import { oeffentlicherTeilnehmer, positionenPruefen } from "@/server/oeffentlich";
 import { Ablehnung, bestellungSpeichern } from "@/server/repo";
 
 export const runtime = "nodejs";
@@ -22,20 +23,24 @@ export async function POST(req: Request, { params }: { params: Promise<{ code: s
 
     const daten = {
       code,
-      teilnehmerId: text(b.teilnehmerId, 60) || null,
+      teilnehmerSchluessel: text(b.teilnehmer, 100) || null,
       besteller: { name, email },
       positionen: positionenPruefen(b.positionen),
       quelle: "sammellink" as const,
     };
     if (botPruefung(b, "sammellink")) {
       // still ablehnen: Antwort sieht aus wie eine echte Bestellung, gespeichert und gemailt wird nichts
-      const { code: _, ...rest } = daten;
-      const schein: Bestellung = { ...rest, id: neueId("b"), aktionCode: code.toUpperCase(), datum: new Date().toISOString(), status: "unbestaetigt", bestaetigtAm: null, aenderungen: [] };
-      return ok({ bestellung: schein, werte: bestellWerte(schein) }, 201);
+      const schein = { positionen: daten.positionen, datum: new Date().toISOString(), besteller: daten.besteller, verkauftVon: null };
+      return ok<SammelBestellAntwort>({ bestellung: schein, werte: bestellWerte(schein) }, 201);
     }
     const { bestellung, aktion, zugriffsToken } = await bestellungSpeichern(daten);
     await sendeMailSicher(bestaetigungsMail(aktion, bestellung, zugriffsToken));
-    // Antwort ohne Bestellerdaten anderer – nur die eigene Bestellung und ihr Wert
-    return ok({ bestellung, werte: bestellWerte(bestellung) }, 201);
+    // Antwort ohne Bestellerdaten anderer und ohne IDs – nur die eigene Bestellung und ihr Wert
+    return ok<SammelBestellAntwort>({ bestellung: oeffentlicheBestellung(bestellung, aktion), werte: bestellWerte(bestellung) }, 201);
   });
+}
+
+function oeffentlicheBestellung(b: Bestellung, aktion: Aktion): SammelBestellAntwort["bestellung"] {
+  const person = b.teilnehmerId ? aktion.teilnehmer.find((t) => t.id === b.teilnehmerId) : undefined;
+  return { positionen: b.positionen, datum: b.datum, besteller: b.besteller, verkauftVon: oeffentlicherTeilnehmer(aktion, person?.schluessel)?.name ?? null };
 }

@@ -19,6 +19,10 @@ export const aktionen = pgTable("aktionen", {
   endDatum: timestamp("end_datum", { withTimezone: true }).notNull(),
   kontakt: jsonb("kontakt").$type<{ name: string; email: string; telefon: string }>().notNull(),
   wegWahl: jsonb("weg_wahl").$type<Record<string, Spur>>().notNull().default({}),
+  // Bestätigungen beim Anlegen (Paket 06): volljährige Kontaktperson; bei Schulklasse/Abschlussjahrgang Schulleitung informiert.
+  // Bei Aktionen von vor Paket 06 leer.
+  volljaehrigBestaetigtAm: timestamp("volljaehrig_bestaetigt_am", { withTimezone: true }),
+  schulleitungBestaetigtAm: timestamp("schulleitung_bestaetigt_am", { withTimezone: true }),
   erstellt: timestamp("erstellt", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -28,6 +32,8 @@ export const teilnehmer = pgTable(
     id: text("id").primaryKey(),
     aktionCode: text("aktion_code").notNull().references(() => aktionen.code, { onDelete: "cascade" }),
     name: text("name").notNull(),
+    // Zufälliger Schlüssel für den persönlichen Bestell-Link (/s/CODE?t=…). Nur darüber ordnet der Sammel-Link Bestellungen zu.
+    schluessel: text("schluessel").notNull().unique(),
     erstellt: timestamp("erstellt", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

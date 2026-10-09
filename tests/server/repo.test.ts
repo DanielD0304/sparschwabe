@@ -30,6 +30,8 @@ const neueAktion = (teil: Partial<NeueAktionDaten> = {}): NeueAktionDaten => ({
   teilnehmerGeplant: 20,
   startDatum: new Date(Date.now() - TAG_MS),
   kontakt: { name: "Kim K.", email: "kim@example.org", telefon: "" },
+  volljaehrigBestaetigtAm: new Date(),
+  schulleitungBestaetigtAm: new Date(),
   ...teil,
 });
 

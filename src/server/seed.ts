@@ -49,7 +49,7 @@ async function demoAnlegen(d: DbOderTx) {
     .onConflictDoNothing();
   await d
     .insert(teilnehmer)
-    .values(demo.aktionen.flatMap((a) => a.teilnehmer.map((t) => ({ id: t.id, aktionCode: a.code, name: t.name }))))
+    .values(demo.aktionen.flatMap((a) => a.teilnehmer.map((t) => ({ id: t.id, aktionCode: a.code, name: t.name, schluessel: t.schluessel }))))
     .onConflictDoNothing();
   await d
     .insert(bestellungen)

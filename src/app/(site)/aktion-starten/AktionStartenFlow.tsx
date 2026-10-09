@@ -8,6 +8,7 @@ import { useBotSchutz } from "@/components/BotSchutz";
 import { Button } from "@/components/ui/button";
 import { Feld, Input } from "@/components/ui/form";
 import { Card, Container, Eyebrow } from "@/components/ui/misc";
+import { Checkbox } from "@/components/ui/slider";
 import { Fehlerzustand } from "@/components/ui/zustaende";
 import { PRODUKTE } from "@/data/produkte";
 import { AKTION_TYP_LABEL, type AktionTyp } from "@/data/types";
@@ -32,9 +33,14 @@ type Entwurf = {
   kontaktName: string;
   kontaktEmail: string;
   kontaktTelefon: string;
+  // Pflichtbestätigungen (Schritt „Prüfen“); Schulleitung nur bei Schulklasse und Abschlussjahrgang
+  volljaehrig: boolean;
+  schulleitung: boolean;
 };
 
 type Fehler = Partial<Record<keyof Entwurf, string>>;
+
+const brauchtSchulleitung = (typ: Entwurf["typ"]) => typ === "schulklasse" || typ === "abschlussjahrgang";
 
 const heuteIso = () => {
   const d = new Date();
@@ -63,6 +69,10 @@ function pruefe(schritt: number, e: Entwurf): Fehler {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.kontaktEmail)) f.kontaktEmail = "Diese E-Mail-Adresse sieht nicht vollständig aus.";
     if (e.kontaktTelefon.replace(/\D/g, "").length < 6) f.kontaktTelefon = "Bitte eine Telefonnummer, unter der wir euch erreichen.";
   }
+  if (schritt === 3) {
+    if (!e.volljaehrig) f.volljaehrig = "Bitte bestätige das, sonst können wir die Aktion nicht anlegen.";
+    if (brauchtSchulleitung(e.typ) && !e.schulleitung) f.schulleitung = "Bitte bestätige das, sonst können wir die Aktion nicht anlegen.";
+  }
   return f;
 }
 
@@ -84,6 +94,8 @@ export function AktionStartenFlow() {
     kontaktName: "",
     kontaktEmail: "",
     kontaktTelefon: "",
+    volljaehrig: false,
+    schulleitung: false,
   });
   const kopfRef = useRef<HTMLHeadingElement>(null);
   const bot = useBotSchutz();
@@ -114,7 +126,7 @@ export function AktionStartenFlow() {
   };
 
   const absenden = async () => {
-    for (let i = 0; i < SCHRITTE.length - 1; i++) {
+    for (let i = 0; i < SCHRITTE.length; i++) {
       const f = pruefe(i, e);
       if (Object.keys(f).length) {
         setFehler(f);
@@ -136,6 +148,8 @@ export function AktionStartenFlow() {
         zielbetrag: Number(e.zielbetrag),
         startDatum: start.toISOString(),
         kontakt: { name: e.kontaktName.trim(), email: e.kontaktEmail.trim(), telefon: e.kontaktTelefon.trim() },
+        volljaehrig: e.volljaehrig,
+        schulleitung: brauchtSchulleitung(e.typ) && e.schulleitung,
         ...bot.felder(),
       });
       // Verwaltungslink auf diesem Gerät merken – zusätzlich kommt er per E-Mail
@@ -316,6 +330,25 @@ export function AktionStartenFlow() {
                 <p className="text-sm font-semibold text-money">Hochrechnung bei {PROGNOSE_VERKAEUFE} Verkäufen pro Person</p>
                 <p className="tabular font-display text-3xl font-extrabold text-money">{euro(prognose.erloes)}</p>
               </div>
+              <fieldset className="mt-6 space-y-3">
+                <legend className="text-[15px] font-semibold">Bitte bestätigen</legend>
+                <Bestaetigung
+                  id="b-volljaehrig"
+                  checked={e.volljaehrig}
+                  onChange={(v) => set("volljaehrig", v)}
+                  fehler={fehler.volljaehrig}
+                  text="Ich bin volljährig und Kontaktperson dieser Aktion."
+                />
+                {brauchtSchulleitung(e.typ) && (
+                  <Bestaetigung
+                    id="b-schulleitung"
+                    checked={e.schulleitung}
+                    onChange={(v) => set("schulleitung", v)}
+                    fehler={fehler.schulleitung}
+                    text="Die Schulleitung ist informiert und einverstanden."
+                  />
+                )}
+              </fieldset>
               {status === "fehler" && (
                 <Fehlerzustand
                   className="mt-5"
@@ -355,5 +388,24 @@ export function AktionStartenFlow() {
         </form>
       </Card>
     </Container>
+  );
+}
+
+function Bestaetigung({ id, checked, onChange, fehler, text }: { id: string; checked: boolean; onChange: (v: boolean) => void; fehler?: string; text: string }) {
+  return (
+    <div>
+      <div className="flex items-start gap-3">
+        <Checkbox
+          id={id}
+          checked={checked}
+          onCheckedChange={(v) => onChange(v === true)}
+          aria-invalid={fehler ? true : undefined}
+          aria-describedby={fehler ? `${id}-fehler` : undefined}
+          className="mt-0.5"
+        />
+        <label htmlFor={id} className="cursor-pointer text-[15px] leading-snug">{text}</label>
+      </div>
+      {fehler && <p id={`${id}-fehler`} role="alert" className="mt-1.5 pl-8 text-sm font-medium text-danger">{fehler}</p>}
+    </div>
   );
 }

@@ -2,12 +2,23 @@
 import type { BestellWerte } from "@/lib/berechnungen";
 import type { Aktion, Bestellung, Kampagne, Kontaktanfrage } from "./types";
 
-// Öffentlich (Sammel-Link, Mitmachen-Seite): keine Bestellerdaten, nur Summen.
+// Öffentlich (Sammel-Link, Mitmachen-Seite): keine Bestellerdaten, nur Summen. Keine Teilnehmer-IDs, -Schlüssel oder -Namensliste,
+// nur die Anzahl. „persoenlich“ ist der (gekürzte) Name zum Schlüssel aus dem persönlichen Link (?t=…), sonst null.
 export type OeffentlicheAktion = {
-  aktion: Pick<Aktion, "code" | "gruppenname" | "typ" | "projekt" | "zielbetrag" | "startDatum" | "endDatum" | "status" | "teilnehmer">;
+  aktion: Pick<Aktion, "code" | "gruppenname" | "typ" | "projekt" | "zielbetrag" | "startDatum" | "endDatum" | "status"> & { teilnehmerAnzahl: number };
   kennzahlen: { gruppenanteil: number; artikel: number; bestellungen: number; fortschritt: number };
   kampagne: { fehlen: number; istZiel: boolean; zielTitel: string } | null;
+  persoenlich: { name: string } | null;
 };
+
+// Antwort auf eine Sammel-Link-Bestellung: nur die eigene Bestellung, ohne IDs.
+export type SammelBestellAntwort = {
+  bestellung: Pick<Bestellung, "positionen" | "datum"> & { besteller: { name: string; email: string }; verkauftVon: string | null };
+  werte: BestellWerte;
+};
+
+// Antwort beim Eintragen über den Mitmachen-Link: gekürzter Name und Schlüssel für den persönlichen Link (keine ID).
+export type MitmachenAntwort = { teilnehmer: { name: string; schluessel: string } };
 
 // Bestellende Person über ihren Link aus der Mail (/bestellung/[token]): nur die eigene Bestellung, ohne E-Mail-Adresse.
 export type EigeneBestellung = {

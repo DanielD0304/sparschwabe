@@ -11,19 +11,27 @@ import { Button } from "@/components/ui/button";
 import { Feld, Input } from "@/components/ui/form";
 import { Card } from "@/components/ui/misc";
 import { Fehlerzustand, Ladezustand } from "@/components/ui/zustaende";
-import type { OeffentlicheAktion } from "@/data/api";
-import type { Teilnehmer } from "@/data/types";
+import type { MitmachenAntwort, OeffentlicheAktion } from "@/data/api";
 import { aktionPhase } from "@/lib/berechnungen";
 import { ablage, apiSenden, useApi } from "@/lib/useApi";
 import { useSeitentitel } from "@/lib/useSeitentitel";
-import { datum } from "@/lib/utils";
+import { datum, kurzName } from "@/lib/utils";
 
 const merkSchluessel = (code: string) => `sparschwabe:ich:${code.toUpperCase()}`;
 
+type Ich = MitmachenAntwort["teilnehmer"];
+
 export default function MitmachenPage() {
   const { code } = useParams<{ code: string }>();
-  const { daten, fehler, laedt, neuLaden } = useApi<OeffentlicheAktion>(`/api/s/${code}`);
-  const [ich, setIch] = useState<Teilnehmer | null>(null);
+  // Auf diesem Gerät schon eingetragen? Der Server bestätigt den gemerkten Schlüssel (persoenlich ≠ null).
+  // Einträge aus der Zeit vor Paket 06 (mit ID statt Schlüssel) werden ignoriert; erneut eintragen liefert denselben Eintrag.
+  const [gemerkt, setGemerkt] = useState<Ich | null>(null);
+  useEffect(() => {
+    const g = ablage.lesen<Partial<Ich>>(merkSchluessel(code));
+    if (g?.name && g.schluessel) setGemerkt({ name: g.name, schluessel: g.schluessel });
+  }, [code]);
+  const { daten, fehler, laedt, neuLaden } = useApi<OeffentlicheAktion>(`/api/s/${code}${gemerkt ? `?t=${encodeURIComponent(gemerkt.schluessel)}` : ""}`);
+  const [ich, setIch] = useState<Ich | null>(null);
   const [name, setName] = useState("");
   const [eingabeFehler, setEingabeFehler] = useState<string | undefined>();
   const [sendet, setSendet] = useState(false);
@@ -31,12 +39,10 @@ export default function MitmachenPage() {
   const aktion = daten?.aktion;
   useSeitentitel(aktion ? `Mitmachen: ${aktion.gruppenname}` : fehler ? "Aktion nicht gefunden" : undefined);
 
-  // Auf demselben Gerät schon eingetragen? Dann direkt den eigenen Link zeigen.
   useEffect(() => {
-    if (!aktion) return;
-    const gemerkt = ablage.lesen<Teilnehmer>(merkSchluessel(aktion.code));
-    if (gemerkt && aktion.teilnehmer.some((t) => t.id === gemerkt.id)) setIch(gemerkt);
-  }, [aktion]);
+    if (gemerkt && daten?.persoenlich) setIch(gemerkt);
+  }, [gemerkt, daten]);
+  const vorschau = kurzName(name);
 
   if (laedt && !daten) return <div className="mx-auto max-w-xl px-4 py-8"><Ladezustand zeilen={3} /></div>;
   if (!aktion) {
@@ -55,15 +61,15 @@ export default function MitmachenPage() {
 
   const eintragen = async (e: React.FormEvent) => {
     e.preventDefault();
-    const n = name.trim().replace(/\s+/g, " ");
-    if (n.length < 2) {
-      setEingabeFehler("Bitte gib deinen Namen ein.");
+    const n = kurzName(name);
+    if (!n || n.length < 2) {
+      setEingabeFehler("Bitte gib deinen Vornamen und den ersten Buchstaben deines Nachnamens ein, z. B. „Lena M.“.");
       return;
     }
     setSendet(true);
     setEingabeFehler(undefined);
     try {
-      const { teilnehmer } = await apiSenden<{ teilnehmer: Teilnehmer }>(`/api/s/${aktion.code}/teilnehmer`, "POST", { name: n, ...bot.felder() });
+      const { teilnehmer } = await apiSenden<MitmachenAntwort>(`/api/s/${aktion.code}/teilnehmer`, "POST", { name: n, ...bot.felder() });
       ablage.schreiben(merkSchluessel(aktion.code), teilnehmer);
       setIch(teilnehmer);
       neuLaden();
@@ -80,11 +86,11 @@ export default function MitmachenPage() {
         <h1 className="mt-2 text-[1.6rem] font-bold leading-tight sm:text-3xl">
           {aktion.gruppenname} sammelt für {aktion.projekt}
         </h1>
-        <p className="mt-2 text-white/75">{aktion.teilnehmer.length} {aktion.teilnehmer.length === 1 ? "Person ist" : "Personen sind"} schon dabei.</p>
+        <p className="mt-2 text-white/75">{aktion.teilnehmerAnzahl} {aktion.teilnehmerAnzahl === 1 ? "Person ist" : "Personen sind"} schon dabei.</p>
       </section>
 
       {ich ? (
-        <PersoenlicherLink aktion={aktion} ich={ich} onNeu={() => { ablage.loeschen(merkSchluessel(aktion.code)); setIch(null); setName(""); }} />
+        <PersoenlicherLink aktion={aktion} ich={ich} onNeu={() => { ablage.loeschen(merkSchluessel(aktion.code)); setIch(null); setGemerkt(null); setName(""); }} />
       ) : !offen ? (
         <Card className="mt-6 text-center">
           <p className="font-semibold">Der Bestellschluss ist vorbei – neue Teilnehmende sind nicht mehr möglich.</p>
@@ -98,8 +104,13 @@ export default function MitmachenPage() {
           </p>
           <form onSubmit={eintragen} noValidate className="mt-5 space-y-4">
             {bot.feld}
-            <Feld id="m-name" label="Dein Name" hinweis="Vorname und erster Buchstabe des Nachnamens reichen, z. B. „Lena H.“" fehler={eingabeFehler}>
-              <Input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={60} />
+            <Feld
+              id="m-name"
+              label="Dein Vorname und der erste Buchstabe deines Nachnamens"
+              hinweis={vorschau ? `So sieht deine Gruppe dich: „${vorschau}“` : "Zum Beispiel „Lena M.“ – mehr braucht es nicht. Den vollen Nachnamen speichern wir nicht."}
+              fehler={eingabeFehler}
+            >
+              <Input value={name} onChange={(e) => { setName(e.target.value); setEingabeFehler(undefined); }} autoComplete="given-name" maxLength={60} />
             </Feld>
             <Button type="submit" size="lg" className="w-full" disabled={sendet}>
               {sendet ? <><Loader2 className="animate-spin" /> Wird eingetragen …</> : "Meinen Link erstellen"}
@@ -111,8 +122,8 @@ export default function MitmachenPage() {
   );
 }
 
-function PersoenlicherLink({ aktion, ich, onNeu }: { aktion: OeffentlicheAktion["aktion"]; ich: Teilnehmer; onNeu: () => void }) {
-  const pfad = `/s/${aktion.code}?t=${encodeURIComponent(ich.id)}`;
+function PersoenlicherLink({ aktion, ich, onNeu }: { aktion: OeffentlicheAktion["aktion"]; ich: Ich; onNeu: () => void }) {
+  const pfad = `/s/${aktion.code}?t=${encodeURIComponent(ich.schluessel)}`;
   const [url, setUrl] = useState(pfad);
   const { status, kopieren } = useKopieren();
   useEffect(() => setUrl(absolut(pfad)), [pfad]);

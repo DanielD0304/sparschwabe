@@ -13,9 +13,9 @@ export function aktion(teil: Partial<Aktion> = {}): Aktion {
     projekt: "Neue Trikots",
     zielbetrag: 500,
     teilnehmer: [
-      { id: "t_anna", name: "Anna B." },
-      { id: "t_ben", name: "Ben C." },
-      { id: "t_cem", name: "Cem D." },
+      { id: "t_anna", name: "Anna B.", schluessel: "s_anna" },
+      { id: "t_ben", name: "Ben C.", schluessel: "s_ben" },
+      { id: "t_cem", name: "Cem D.", schluessel: "s_cem" },
     ],
     wegWahl: {},
     status: "laufend",

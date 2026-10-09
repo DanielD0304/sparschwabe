@@ -29,6 +29,13 @@
       "when": 1791542094100,
       "tag": "0003_bestellaenderungen",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1791547394191,
+      "tag": "0004_datenschutz",
+      "breakpoints": true
     }
   ]
 }

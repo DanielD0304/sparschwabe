@@ -46,6 +46,8 @@ const neueAktion = (): NeueAktionDaten => ({
   teilnehmerGeplant: 10,
   startDatum: new Date(Date.now() - TAG_MS),
   kontakt: { name: "Kim K.", email: "kim@example.org", telefon: "" },
+  volljaehrigBestaetigtAm: new Date(),
+  schulleitungBestaetigtAm: null,
 });
 
 // Bestätigte Sammel-Link-Bestellung mit 2× Honig

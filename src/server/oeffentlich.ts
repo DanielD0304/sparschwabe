@@ -1,11 +1,13 @@
-// Öffentliche Sicht auf eine Aktion: nur Summen und Vornamen der Teilnehmenden – keine Bestellerdaten.
+// Öffentliche Sicht auf eine Aktion: nur Summen und die Zahl der Teilnehmenden – keine Bestellerdaten, keine IDs.
 import type { OeffentlicheAktion } from "@/data/api";
 import { getProdukt } from "@/data/produkte";
 import type { Aktion, Bestellposition, Bestellung, Kampagne } from "@/data/types";
 import { aktionKennzahlen, wegStand } from "@/lib/berechnungen";
+import { kurzName } from "@/lib/utils";
 import { Ablehnung } from "./repo";
 
-export function oeffentlicheAktion(aktion: Aktion, bestellungen: Bestellung[], kampagnen: Kampagne[]): OeffentlicheAktion {
+// „schluessel“ aus dem persönlichen Link: liefert nur den gekürzten Namen dieser einen Person zurück.
+export function oeffentlicheAktion(aktion: Aktion, bestellungen: Bestellung[], kampagnen: Kampagne[], schluessel?: string | null): OeffentlicheAktion {
   const k = aktionKennzahlen(aktion, bestellungen);
   const weg = wegStand(aktion, k, kampagnen);
   return {
@@ -18,14 +20,23 @@ export function oeffentlicheAktion(aktion: Aktion, bestellungen: Bestellung[], k
       startDatum: aktion.startDatum,
       endDatum: aktion.endDatum,
       status: aktion.status,
-      teilnehmer: aktion.teilnehmer,
+      teilnehmerAnzahl: aktion.teilnehmer.length,
     },
     kennzahlen: { gruppenanteil: k.gruppenanteil, artikel: k.artikel, bestellungen: k.bestellungen, fortschritt: k.fortschritt },
     kampagne: weg?.naechsteSchwelle
       ? { fehlen: weg.naechsteSchwelle.fehlen, istZiel: weg.naechsteSchwelle.istZiel, zielTitel: weg.kampagne.ziel.titel }
       : null,
+    persoenlich: oeffentlicherTeilnehmer(aktion, schluessel),
   };
 }
+
+export function oeffentlicherTeilnehmer(aktion: Aktion, schluessel?: string | null): { name: string } | null {
+  const t = schluessel ? aktion.teilnehmer.find((x) => x.schluessel === schluessel) : undefined;
+  return t ? { name: oeffentlicherName(t.name) } : null;
+}
+
+// Auch Namen aus der Zeit vor Paket 06 (evtl. voller Nachname) öffentlich nur als „Vorname N.“
+export const oeffentlicherName = (name: string) => kurzName(name) ?? name.split(/\s+/)[0];
 
 // Bestellpositionen aus dem Request prüfen: bekannte Produkte, Mengen 1–20, doppelte zusammenfassen.
 export function positionenPruefen(roh: unknown): Bestellposition[] {

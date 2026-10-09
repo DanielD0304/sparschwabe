@@ -52,6 +52,10 @@ function email(name: string, rng: Rng) {
   return `${basis}@${pick(rng, ["beispiel.de", "example.org", "mail.example", "post.example"])}`;
 }
 
+// Schlüssel für persönliche Links (Demo: aus dem festen Seed, sonst wie im Betrieb 24 Zeichen base64url)
+const SCHLUESSEL_ZEICHEN = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+const zufallsSchluessel = (rng: Rng) => Array.from({ length: 24 }, () => pick(rng, SCHLUESSEL_ZEICHEN.split(""))).join("");
+
 function teilnehmerListe(rng: Rng, code: string, anzahl: number, erwachsen = false): Teilnehmer[] {
   const vornamen = erwachsen ? VORNAMEN_ERW : VORNAMEN_KIDS;
   const genutzt = new Set<string>();
@@ -60,7 +64,7 @@ function teilnehmerListe(rng: Rng, code: string, anzahl: number, erwachsen = fal
     const name = `${pick(rng, vornamen)} ${pick(rng, NACHNAMEN).charAt(0)}.`;
     if (genutzt.has(name)) continue;
     genutzt.add(name);
-    liste.push({ id: `${code}-t${liste.length + 1}`, name });
+    liste.push({ id: `${code}-t${liste.length + 1}`, name, schluessel: zufallsSchluessel(rng) });
   }
   return liste;
 }

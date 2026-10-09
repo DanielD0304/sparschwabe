@@ -24,6 +24,9 @@ export async function POST(req: Request) {
       teilnehmerGeplant: Math.round(Number(b.teilnehmerGeplant)),
       startDatum: new Date(text(b.startDatum, 40)),
       kontakt: { name: text(kontakt.name, 120), email: text(kontakt.email, 200), telefon: text(kontakt.telefon, 40) },
+      // Pflicht-Checkboxen: Zeitpunkt der Bestätigung wird an der Aktion gespeichert
+      volljaehrigBestaetigtAm: b.volljaehrig === true ? new Date() : null,
+      schulleitungBestaetigtAm: b.typ !== "verein" && b.schulleitung === true ? new Date() : null,
     };
     if (daten.gruppenname.length < 3 || !TYPEN.includes(daten.typ) || !/^\d{5}$/.test(daten.plz) || daten.projekt.length < 3) {
       throw new Ablehnung(400, "Bitte Gruppe, Typ, Postleitzahl und Projekt vollständig angeben.");
@@ -36,6 +39,8 @@ export async function POST(req: Request) {
     if (daten.kontakt.name.length < 2 || !EMAIL.test(daten.kontakt.email) || daten.kontakt.telefon.replace(/\D/g, "").length < 6) {
       throw new Ablehnung(400, "Bitte Name, E-Mail und Telefon der Kontaktperson angeben.");
     }
+    if (!daten.volljaehrigBestaetigtAm) throw new Ablehnung(400, "Bitte bestätige, dass du volljährig und Kontaktperson dieser Aktion bist.");
+    if (daten.typ !== "verein" && !daten.schulleitungBestaetigtAm) throw new Ablehnung(400, "Bitte bestätige, dass die Schulleitung informiert und einverstanden ist.");
     // Startet heute → ab sofort laufend
     if (daten.startDatum.toDateString() === new Date().toDateString()) daten.startDatum = new Date();
 
