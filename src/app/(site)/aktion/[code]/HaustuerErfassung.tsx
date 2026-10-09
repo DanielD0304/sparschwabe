@@ -1,17 +1,15 @@
 "use client";
 
-import { Check, Loader2, Minus, Plus, Store, X } from "lucide-react";
+import { Check, Loader2, Store, X } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Feld, Input, Select } from "@/components/ui/form";
 import { Card } from "@/components/ui/misc";
-import { PRODUKTE } from "@/data/produkte";
+import { korbAendern, positionenAusKorb, ProduktRaster, type Korb } from "@/components/ProduktAuswahl";
 import type { Aktion } from "@/data/types";
 import { bestellWerte } from "@/lib/berechnungen";
-import { cn, euro } from "@/lib/utils";
+import { euro } from "@/lib/utils";
 import { apiSenden } from "@/lib/useApi";
-
-const MAX_MENGE = 20;
 
 // Vorbestellung: Was an der Haustür bestellt wird, muss ins System – sonst wissen wir nicht, was wir packen sollen.
 export function HaustuerErfassung({ aktion, token, onGespeichert }: { aktion: Aktion; token: string | null; onGespeichert: () => void }) {
@@ -21,13 +19,13 @@ export function HaustuerErfassung({ aktion, token, onGespeichert }: { aktion: Ak
   const [teilnehmerId, setTeilnehmerId] = useState("");
   const [kunde, setKunde] = useState("");
   const [email, setEmail] = useState("");
-  const [korb, setKorb] = useState<Record<string, number>>({});
+  const [korb, setKorb] = useState<Korb>({});
   const [fehler, setFehler] = useState<{ teilnehmer?: string; kunde?: string; email?: string; korb?: string }>({});
   const [gespeichert, setGespeichert] = useState<string | null>(null);
 
-  const positionen = Object.entries(korb).filter(([, m]) => m > 0).map(([produktId, menge]) => ({ produktId, menge }));
+  const positionen = positionenAusKorb(korb);
   const w = bestellWerte({ positionen });
-  const aendern = (id: string, d: number) => setKorb((k) => ({ ...k, [id]: Math.max(0, Math.min(MAX_MENGE, (k[id] ?? 0) + d)) }));
+  const aendern = (id: string, d: number) => setKorb((k) => korbAendern(k, id, d));
 
   const speichern = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -120,23 +118,7 @@ export function HaustuerErfassung({ aktion, token, onGespeichert }: { aktion: Ak
 
         <fieldset>
           <legend className="text-[15px] font-semibold">Artikel</legend>
-          <ul className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {PRODUKTE.map((p) => {
-              const m = korb[p.id] ?? 0;
-              return (
-                <li key={p.id} className={cn("flex items-center gap-2 rounded-xl border px-3 py-2", m > 0 ? "border-primary bg-primary-soft/40" : "border-line")}>
-                  <span className="min-w-0 flex-1 text-[15px] leading-tight">{p.name}</span>
-                  <button type="button" onClick={() => aendern(p.id, -1)} disabled={m === 0} aria-label={`${p.name}: eins weniger`} className="grid size-9 place-items-center rounded-full border border-line bg-surface disabled:opacity-30">
-                    <Minus className="size-4" />
-                  </button>
-                  <span className="tabular w-6 text-center font-bold" aria-live="polite">{m}</span>
-                  <button type="button" onClick={() => aendern(p.id, 1)} disabled={m >= MAX_MENGE} aria-label={`${p.name}: eins mehr`} className="grid size-9 place-items-center rounded-full bg-primary text-white disabled:opacity-30">
-                    <Plus className="size-4" />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+          <ProduktRaster korb={korb} onAendern={aendern} />
           {fehler.korb && <p role="alert" className="mt-2 text-sm font-medium text-danger">{fehler.korb}</p>}
         </fieldset>
 

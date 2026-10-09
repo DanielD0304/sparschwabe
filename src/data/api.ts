@@ -19,7 +19,9 @@ export type EigeneBestellung = {
 };
 
 // Dashboard der Gruppe (mit Verwaltungslink) – alle Daten der eigenen Aktion.
-export type DashboardDaten = { aktion: Aktion; bestellungen: Bestellung[]; kampagnen: Kampagne[] };
+// „bestellungen“ sind nur bestätigte (für alle Zahlen); „weitereBestellungen“ (unbestätigt, nicht verfallen, und storniert)
+// erscheinen nur in der Bestelltabelle.
+export type DashboardDaten = { aktion: Aktion; bestellungen: Bestellung[]; weitereBestellungen: Bestellung[]; kampagnen: Kampagne[] };
 
 export type AdminDaten = {
   aktionen: (Aktion & { verwaltungsToken: string })[];

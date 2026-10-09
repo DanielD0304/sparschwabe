@@ -31,6 +31,16 @@ Dann http://localhost:3000 öffnen. Ohne `DATABASE_URL` speichert die App in ein
      Mail an die Person und kurzer Hinweis ans Team; Storno → Status „storniert“ (nicht gelöscht, zählt nirgends) und
      Hinweis ans Team. Nach Bestellschluss nur noch Anzeige mit „Änderungen bitte direkt mit der Gruppe klären“.
      Jede Änderung steht im Änderungsprotokoll der Bestellung (Spalte `aenderungen`), sichtbar unter `/admin`.
+   - **Bestellverwaltung im Dashboard** (Tab „Bestellungen“): Die Tabelle zeigt alle Bestellungen mit Status
+     (bestätigt, unbestätigt, storniert) und Statusfilter; es zählen nur bestätigte. Je Bestellung über „Verwalten“:
+     bis Bestellschluss **bearbeiten** (Artikel, „Verkauft von“; bei Haustür-Bestellungen auch Name/E-Mail),
+     **stornieren** und unbestätigte Sammel-Link-Bestellungen **manuell bestätigen** (z. B. nach Rückruf, Vermerk
+     „von Kontaktperson bestätigt“). Dazu der Änderungsverlauf. Das Team bekommt bei jeder Änderung einen Hinweis,
+     bei manueller Bestätigung die normale Bestellmail; Sammel-Link-Bestellende bekommen ihre geänderte Aufstellung.
+   - **Verwaltungslink erneuern:** Button unten im Dashboard (alter Link sofort gesperrt, neuer per Mail) oder
+     `/aktion/link-anfordern` mit Aktionscode + E-Mail der Kontaktperson. Die Antwort ist immer neutral („Falls die
+     Angaben stimmen …“), sie verrät nicht, ob ein Code existiert. Begrenzt auf 5 Anfragen pro Stunde je Adresse und
+     3 neue Links pro Stunde je Aktion.
 4. **Bestellschluss → wir liefern** genau das Bestellte in einer Lieferung an die Kontaktperson, pro Person vorsortiert
    (Packliste im Dashboard). **Versand übernehmen wir.**
 5. **Verteilen, bar kassieren, abrechnen** – 5 € pro Artikel behält die Gruppe, den Rest überweist sie uns.
@@ -106,7 +116,7 @@ Bei jedem Push und Pull Request prüft GitHub Actions (`.github/workflows/ci.yml
 |---|---|
 | Datenbankschema, Verbindung, Startdaten | `src/server/schema.ts`, `src/server/db.ts`, `src/server/seed.ts` |
 | Datenzugriff (Lesen/Schreiben, Regeln) | `src/server/repo.ts` |
-| API-Routen | `src/app/api/` (öffentlich: `s/`, `bestellung/`, `oeffentlich`, `kontakt`; Gruppe: `aktionen/`; intern: `admin/`) |
+| API-Routen | `src/app/api/` (öffentlich: `s/`, `bestellung/`, `oeffentlich`, `kontakt`, `verwaltungslink`; Gruppe: `aktionen/`; intern: `admin/`) |
 | E-Mails | `src/server/mail.ts` |
 | Alle abgeleiteten Zahlen (Erlös, Provision, Kampagnenweg, Rechner) | `src/lib/berechnungen.ts` |
 | Markenname, Geschäftsannahmen, Prototyp-Schalter | `src/lib/brand.ts` |
@@ -120,6 +130,8 @@ Bei jedem Push und Pull Request prüft GitHub Actions (`.github/workflows/ci.yml
   Person und wird nie an Dashboard oder Admin ausgegeben. Die Seite `/bestellung/…` zeigt nur diese eine Bestellung
   (ohne E-Mail-Adresse); bestätigt wird per Knopf, damit Link-Vorschauen von Mailprogrammen nichts auslösen.
 - Dashboard nur mit Verwaltungslink (zufälliger Schlüssel) oder Admin-Sitzung; Admin-APIs prüfen die Sitzung.
+  Der Verwaltungslink lässt sich erneuern (Dashboard oder `/aktion/link-anfordern`); danach gilt nur noch der neue.
+  Hinweis Demo: Nach dem Erneuern funktioniert der Demo-Link `?k=demo-…` der betroffenen Aktion nicht mehr.
 - Rate-Limits für Bestellungen, Anmeldungen, Aktion anlegen, Kontakt und Login. Die Zähler liegen in der Datenbank
   (Tabelle `rate_limits`), gelten also auch bei mehreren Server-Instanzen; lokal genauso in PGlite.
 - Client-IP für die Rate-Limits (`clientIp` in `src/lib/rateLimit.ts`):
@@ -129,7 +141,7 @@ Bei jedem Push und Pull Request prüft GitHub Actions (`.github/workflows/ci.yml
   3. Sonst (z. B. Coolify/eigener Proxy): der **letzte** Eintrag von `x-forwarded-for` (vom eigenen Proxy angehängt),
      danach `x-real-ip`. Vorne stehende Einträge kann der Browser frei setzen und werden deshalb ignoriert.
   4. Ohne Proxy (lokal): alle Anfragen zählen als „lokal“.
-- Bot-Schutz ohne Dienste Dritter auf Sammel-Link-Bestellung, Mitmachen, Kontakt und Aktion anlegen
+- Bot-Schutz ohne Dienste Dritter auf Sammel-Link-Bestellung, Mitmachen, Kontakt, Aktion anlegen und Link anfordern
   (`src/lib/botSchutz.ts`): unsichtbares Honigtopf-Feld – ist es ausgefüllt, antwortet der Server wie bei Erfolg,
   speichert und mailt aber nichts – plus Mindest-Ausfüllzeit (im Browser gemessen); zu schnelles Absenden wird mit einer
   Meldung abgelehnt und klappt beim zweiten Versuch.

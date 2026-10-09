@@ -226,7 +226,8 @@ export default function AdminPage() {
 const positionenText = (positionen: Bestellposition[]) =>
   positionen.map((p) => `${p.menge}× ${getProdukt(p.produktId)?.name ?? p.produktId}`).join(", ");
 
-// Änderungsprotokoll: was Bestellende über ihren Link selbst geändert oder storniert haben (neueste zuerst).
+// Änderungsprotokoll: was Bestellende über ihren Link oder die Kontaktperson im Dashboard geändert, storniert
+// oder bestätigt haben (neueste zuerst).
 function BestellAenderungen({ bestellungen, aktionen }: { bestellungen: Bestellung[]; aktionen: AdminDaten["aktionen"] }) {
   const eintraege = bestellungen
     .flatMap((b) => b.aenderungen.map((a) => ({ b, a })))
@@ -235,18 +236,23 @@ function BestellAenderungen({ bestellungen, aktionen }: { bestellungen: Bestellu
     <Card className="mt-6">
       <h2 className="text-xl font-bold">Änderungen an Bestellungen ({eintraege.length})</h2>
       {eintraege.length === 0 ? (
-        <Leerzustand className="mt-4" titel="Keine Änderungen" text="Ändern oder stornieren Bestellende ihre Bestellung selbst, steht es hier." />
+        <Leerzustand className="mt-4" titel="Keine Änderungen" text="Ändern oder stornieren Bestellende oder die Kontaktperson eine Bestellung, steht es hier." />
       ) : (
         <ul className="mt-4 divide-y divide-line">
           {eintraege.map(({ b, a }) => (
             <li key={`${b.id}-${a.zeitpunkt}`} className="py-3 text-[15px]">
               <p className="font-semibold">
                 {b.besteller.name} <span className="font-normal text-ink-muted">· {aktionen.find((x) => x.code === b.aktionCode)?.gruppenname ?? b.aktionCode} · {datumZeit(a.zeitpunkt)}</span>{" "}
-                <Badge ton={a.art === "storniert" ? "danger" : "warning"}>{a.art === "storniert" ? "storniert" : "geändert"}</Badge>
+                <Badge ton={a.art === "storniert" ? "danger" : a.art === "bestaetigt" ? "money" : "warning"}>
+                  {a.art === "storniert" ? "storniert" : a.art === "bestaetigt" ? "bestätigt" : "geändert"}
+                </Badge>{" "}
+                <span className="text-sm font-normal text-ink-muted">{a.von === "kontaktperson" ? "von Kontaktperson" : "von Bestellenden"}</span>
               </p>
               <p className="mt-1 text-sm text-ink-muted">
                 Vorher: {positionenText(a.vorher)} ({euro(bestellWerte({ positionen: a.vorher }).umsatz)})
-                {a.nachher && <><br />Jetzt: {positionenText(a.nachher)} ({euro(bestellWerte({ positionen: a.nachher }).umsatz)})</>}
+                {a.nachher && a.art !== "bestaetigt" && <><br />Jetzt: {positionenText(a.nachher)} ({euro(bestellWerte({ positionen: a.nachher }).umsatz)})</>}
+                {a.verkauftVon && <><br />Zuordnung „Verkauft von“ geändert</>}
+                {a.kundeGeaendert && <><br />Name/E-Mail korrigiert</>}
               </p>
             </li>
           ))}

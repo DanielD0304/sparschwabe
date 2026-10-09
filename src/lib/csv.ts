@@ -6,11 +6,13 @@ const feld = (v: string | number) => {
   return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
+const STATUS: Record<Bestellung["status"], string> = { bestaetigt: "bestätigt", unbestaetigt: "unbestätigt", storniert: "storniert" };
+
 // Semikolon + BOM: öffnet sich in deutschem Excel ohne Import-Dialog korrekt.
 export function bestellungenAlsCsv(aktion: Aktion, bestellungen: Bestellung[]): string {
   const namen = new Map(aktion.teilnehmer.map((t) => [t.id, t.name]));
   const kopf = [
-    "Bestell-ID", "Datum", "Besteller", "E-Mail", "Verkauft von", "Quelle",
+    "Bestell-ID", "Datum", "Besteller", "E-Mail", "Verkauft von", "Quelle", "Status",
     "Produkt", "Menge", "Einzelpreis", "Summe", "Anteil Gruppe",
   ];
   const zeilen = [kopf.join(";")];
@@ -26,6 +28,7 @@ export function bestellungenAlsCsv(aktion: Aktion, bestellungen: Bestellung[]): 
           feld(b.besteller.email),
           feld(b.teilnehmerId ? (namen.get(b.teilnehmerId) ?? "") : "Direkt (Sammel-Link)"),
           feld(b.quelle === "sammellink" ? "Sammel-Link" : "Haustür"),
+          feld(STATUS[b.status]),
           feld(p.name),
           String(pos.menge),
           feld(p.vk),
