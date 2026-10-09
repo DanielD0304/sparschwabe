@@ -2,9 +2,11 @@
 import { timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { ADMIN_COOKIE, sitzungGueltig } from "@/lib/adminAuth";
+import { type AdminNutzer, type Berechtigung, darf } from "@/data/admin";
+import { ADMIN_COOKIE, sitzungsFormat } from "@/lib/adminAuth";
 import { type BotFormular, DAUER, HONIGTOPF, MINDEST_DAUER } from "@/lib/botSchutz";
 import { clientIp, erlaubt } from "@/lib/rateLimit";
+import { nutzerZurSitzung } from "./adminKonten";
 import { Ablehnung } from "./repo";
 
 export const ok = <T,>(daten: T, status = 200) =>
@@ -24,14 +26,28 @@ export async function sicher(fn: () => Promise<Response>): Promise<Response> {
   }
 }
 
-export async function istAdmin(): Promise<boolean> {
-  return sitzungGueltig((await cookies()).get(ADMIN_COOKIE)?.value);
+// Angemeldetes, aktives Konto des internen Bereichs (Sitzung aus der Datenbank) oder null.
+export async function aktuellerAdmin(): Promise<AdminNutzer | null> {
+  const wert = (await cookies()).get(ADMIN_COOKIE)?.value;
+  return sitzungsFormat(wert) ? nutzerZurSitzung(wert) : null;
 }
 
-// Dashboard-Zugriff: Verwaltungslink (Token) der Aktion oder Admin-Sitzung.
-export async function darfVerwalten(token: string | null | undefined, sollToken: string): Promise<boolean> {
+// Für API-Routen: ohne Sitzung 401, mit zu kleiner Rolle 403 (über sicher() als Antwort).
+export async function adminPruefen(berechtigung: Berechtigung): Promise<AdminNutzer> {
+  const nutzer = await aktuellerAdmin();
+  if (!nutzer) throw new Ablehnung(401, "Bitte anmelden.");
+  if (!darf(nutzer.rolle, berechtigung)) throw new Ablehnung(403, "Dafür fehlt dir die Berechtigung.");
+  return nutzer;
+}
+
+// Dashboard-Zugriff: Verwaltungslink (Token) der Aktion oder Admin-Sitzung. Schreiben über die Admin-Sitzung
+// (ohne Verwaltungslink) braucht mindestens die Rolle „team“.
+export async function darfVerwalten(token: string | null | undefined, sollToken: string, art: "lesen" | "schreiben" = "schreiben"): Promise<boolean> {
   if (token && token.length === sollToken.length && timingSafeEqual(Buffer.from(token), Buffer.from(sollToken))) return true;
-  return istAdmin();
+  const nutzer = await aktuellerAdmin();
+  if (!nutzer) return false;
+  if (art === "schreiben" && !darf(nutzer.rolle, "team")) throw new Ablehnung(403, "Dafür fehlt dir die Berechtigung.");
+  return true;
 }
 
 export async function begrenzt(req: Request, name: string, max: number, fensterMs: number) {

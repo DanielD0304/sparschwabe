@@ -2,6 +2,7 @@
 // Änderungen: Schema anpassen → `npm run db:generate` → Migration wird beim nächsten Start angewendet.
 import { sql } from "drizzle-orm";
 import { boolean, index, integer, jsonb, pgTable, real, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import type { AdminRolle, ProtokollAktion } from "@/data/admin";
 import type { AktionStatus, AktionTyp, Belohnung, BestellAenderung, BestellStatus, Bestellposition, Spur, WegStufe } from "@/data/types";
 
 export const aktionen = pgTable("aktionen", {
@@ -100,4 +101,63 @@ export const rateLimits = pgTable(
     bis: timestamp("bis", { withTimezone: true }).notNull(),
   },
   (t) => [index("rate_limits_bis_idx").on(t.bis)],
+);
+
+// ---------- Interner Bereich (Paket 09) ----------
+
+// Persönliche Konten des Teams. Keine Passwörter: Anmeldung nur per E-Mail-Link (admin_anmeldelinks).
+// Konten werden nie gelöscht, nur deaktiviert – das Protokoll bleibt so jeder Person zuordenbar.
+export const adminNutzer = pgTable(
+  "admin_nutzer",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    email: text("email").notNull(),
+    rolle: text("rolle").$type<AdminRolle>().notNull(),
+    aktiv: boolean("aktiv").notNull().default(true),
+    erstellt: timestamp("erstellt", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("admin_nutzer_email_uidx").on(sql`lower(${t.email})`)],
+);
+
+// Anmeldelinks: gespeichert ist nur der SHA-256-Hash des Schlüssels aus der Mail. 15 Minuten gültig, einmal verwendbar.
+export const adminAnmeldelinks = pgTable(
+  "admin_anmeldelinks",
+  {
+    hash: text("hash").primaryKey(),
+    nutzerId: text("nutzer_id").notNull().references(() => adminNutzer.id, { onDelete: "cascade" }),
+    ablauf: timestamp("ablauf", { withTimezone: true }).notNull(),
+    verwendetAm: timestamp("verwendet_am", { withTimezone: true }),
+    erstellt: timestamp("erstellt", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("admin_anmeldelinks_ablauf_idx").on(t.ablauf)],
+);
+
+// Sitzungen serverseitig: Das Cookie enthält einen Zufallsschlüssel, hier steht nur dessen Hash. Löschen = widerrufen.
+export const adminSitzungen = pgTable(
+  "admin_sitzungen",
+  {
+    hash: text("hash").primaryKey(),
+    nutzerId: text("nutzer_id").notNull().references(() => adminNutzer.id, { onDelete: "cascade" }),
+    ablauf: timestamp("ablauf", { withTimezone: true }).notNull(),
+    erstellt: timestamp("erstellt", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("admin_sitzungen_nutzer_idx").on(t.nutzerId), index("admin_sitzungen_ablauf_idx").on(t.ablauf)],
+);
+
+// Änderungsprotokoll des internen Bereichs. Name zum Zeitpunkt der Änderung mitgespeichert; ohne Nutzer = System (Cron).
+// Details nie mit Personendaten von Bestellenden oder Kontaktpersonen füllen (Löschkonzept).
+export const protokoll = pgTable(
+  "protokoll",
+  {
+    id: text("id").primaryKey(),
+    zeitpunkt: timestamp("zeitpunkt", { withTimezone: true }).notNull().defaultNow(),
+    nutzerId: text("nutzer_id").references(() => adminNutzer.id, { onDelete: "set null" }),
+    nutzerName: text("nutzer_name").notNull(),
+    aktion: text("aktion").$type<ProtokollAktion>().notNull(),
+    aktionCode: text("aktion_code"),
+    datensatz: text("datensatz"),
+    details: jsonb("details").$type<Record<string, unknown>>().notNull().default({}),
+  },
+  (t) => [index("protokoll_zeitpunkt_idx").on(t.zeitpunkt), index("protokoll_nutzer_idx").on(t.nutzerId), index("protokoll_aktion_idx").on(t.aktion)],
 );

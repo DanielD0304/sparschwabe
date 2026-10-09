@@ -1,12 +1,15 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { ADMIN_COOKIE, sitzungGueltig } from "@/lib/adminAuth";
+import { ADMIN_COOKIE, sitzungsFormat } from "@/lib/adminAuth";
+import { nutzerZurSitzung } from "@/server/adminKonten";
 
-// Interner Bereich: ohne gültige Sitzung geht es zur Anmeldung.
+// Interner Bereich: ohne gültige Sitzung eines aktiven Kontos geht es zur Anmeldung.
+// Die API-Routen prüfen Sitzung und Rolle zusätzlich selbst (src/server/http.ts → adminPruefen).
 export async function middleware(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
   if (pathname === "/admin/login") return NextResponse.next();
 
-  if (await sitzungGueltig(req.cookies.get(ADMIN_COOKIE)?.value)) {
+  const wert = req.cookies.get(ADMIN_COOKIE)?.value;
+  if (sitzungsFormat(wert) && (await nutzerZurSitzung(wert))) {
     const res = NextResponse.next();
     res.headers.set("Cache-Control", "no-store");
     res.headers.set("X-Robots-Tag", "noindex, nofollow");
@@ -19,5 +22,5 @@ export async function middleware(req: NextRequest) {
   return NextResponse.redirect(ziel);
 }
 
-// Node-Runtime: Umgebungsvariablen werden zur Laufzeit gelesen (nicht beim Build eingebacken).
+// Node-Runtime: Umgebungsvariablen zur Laufzeit und Zugriff auf die Datenbank (Sitzungen).
 export const config = { matcher: ["/admin", "/admin/:path*"], runtime: "nodejs" };

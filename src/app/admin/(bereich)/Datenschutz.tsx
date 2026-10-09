@@ -13,17 +13,18 @@ import type { Auskunft, AuskunftLoeschErgebnis, LoeschErgebnis } from "@/server/
 
 const mehrzahl = (n: number, eins: string, viele: string) => `${n} ${n === 1 ? eins : viele}`;
 
-export function Datenschutz({ fristTage, onGeaendert }: { fristTage: number; onGeaendert: () => void }) {
+// Löschen (Löschfrist, Löschung auf Anfrage) nur mit Rolle admin; Auskunft dürfen alle.
+export function Datenschutz({ fristTage, onGeaendert, darfLoeschen }: { fristTage: number; onGeaendert: () => void; darfLoeschen: boolean }) {
   return (
     <Card className="mt-6">
       <h2 className="flex items-center gap-2 text-xl font-bold"><ShieldCheck className="size-5 text-money" aria-hidden /> Datenschutz</h2>
-      <Loeschfrist fristTage={fristTage} onGeaendert={onGeaendert} />
-      <AuskunftSuche onGeaendert={onGeaendert} />
+      <Loeschfrist fristTage={fristTage} onGeaendert={onGeaendert} darfLoeschen={darfLoeschen} />
+      <AuskunftSuche onGeaendert={onGeaendert} darfLoeschen={darfLoeschen} />
     </Card>
   );
 }
 
-function Loeschfrist({ fristTage, onGeaendert }: { fristTage: number; onGeaendert: () => void }) {
+function Loeschfrist({ fristTage, onGeaendert, darfLoeschen }: { fristTage: number; onGeaendert: () => void; darfLoeschen: boolean }) {
   const [meldung, setMeldung] = useState<string | null>(null);
   const [laeuft, setLaeuft] = useState(false);
   const ausfuehren = async () => {
@@ -44,17 +45,19 @@ function Loeschfrist({ fristTage, onGeaendert }: { fristTage: number; onGeaender
       <p className="text-[15px] text-ink-muted">
         {fristTage} Tage nach „Abschließen“ werden Kontaktdaten, Namen und E-Mail-Adressen der Bestellenden anonymisiert und Teilnehmende in
         „Teilnehmer 1…n“ umbenannt. Mengen und Beträge bleiben. Kontaktanfragen werden nach {fristTage} Tagen gelöscht. Das läuft täglich
-        automatisch (Cron); hier lässt es sich sofort auslösen.
+        automatisch (Cron){darfLoeschen && "; hier lässt es sich sofort auslösen"}.
       </p>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <Button size="sm" variant="secondary" onClick={ausfuehren} disabled={laeuft}><Trash2 /> Löschfrist jetzt anwenden</Button>
-        {meldung && <span className="text-sm font-semibold text-money">{meldung}</span>}
-      </div>
+      {darfLoeschen && (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <Button size="sm" variant="secondary" onClick={ausfuehren} disabled={laeuft}><Trash2 /> Löschfrist jetzt anwenden</Button>
+          {meldung && <span className="text-sm font-semibold text-money">{meldung}</span>}
+        </div>
+      )}
     </div>
   );
 }
 
-function AuskunftSuche({ onGeaendert }: { onGeaendert: () => void }) {
+function AuskunftSuche({ onGeaendert, darfLoeschen }: { onGeaendert: () => void; darfLoeschen: boolean }) {
   const [email, setEmail] = useState("");
   const [ergebnis, setErgebnis] = useState<Auskunft | null>(null);
   const [frage, setFrage] = useState(false);
@@ -135,7 +138,7 @@ function AuskunftSuche({ onGeaendert }: { onGeaendert: () => void }) {
                   >
                     <Download /> Als JSON herunterladen
                   </Button>
-                  {frage ? (
+                  {!darfLoeschen ? null : frage ? (
                     <>
                       <span className="text-sm font-semibold">Alles zu dieser Adresse löschen bzw. anonymisieren? Das lässt sich nicht rückgängig machen.</span>
                       <Button size="sm" variant="danger" onClick={loeschen}>Ja, löschen</Button>

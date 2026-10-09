@@ -5,6 +5,7 @@ import path from "node:path";
 import nodemailer from "nodemailer";
 import { getProdukt } from "@/data/produkte";
 import type { Aktion, Bestellposition, Bestellung } from "@/data/types";
+import { ANMELDELINK_MINUTEN } from "@/lib/adminAuth";
 import { bestaetigungFrist } from "@/lib/berechnungen";
 import { BRAND } from "@/lib/brand";
 import { SITE_URL } from "@/lib/seo";
@@ -293,6 +294,30 @@ export function verwaltungslinkMail(aktion: Aktion, token: string): Mail {
       <p style="font-family:Arial,sans-serif">Der bisherige Link funktioniert ab sofort nicht mehr. Bitte gib den neuen nicht weiter – wer ihn hat, sieht alle Bestellungen.</p>
       <p style="font-family:Arial,sans-serif">Du hast keinen neuen Link angefordert? Dann antworte einfach auf diese Mail.</p>
       <p style="font-family:Arial,sans-serif">${html(BRAND)}</p>`,
+  };
+}
+
+// Anmeldung im internen Bereich (Paket 09). Der Link führt zur Login-Seite, die ihn per Klick einlöst.
+export function adminAnmeldeMail(nutzer: { name: string; email: string }, schluessel: string): Mail {
+  const link = `${SITE_URL}/admin/login?t=${encodeURIComponent(schluessel)}`;
+  return {
+    an: nutzer.email,
+    betreff: `Anmeldung im internen Bereich – ${BRAND}`,
+    text: [
+      `Hallo ${nutzer.name},`,
+      ``,
+      `hier ist dein Anmeldelink für den internen Bereich. Er gilt ${ANMELDELINK_MINUTEN} Minuten und nur einmal:`,
+      link,
+      ``,
+      `Du hast keine Anmeldung angefordert? Dann ignoriere diese Mail einfach.`,
+      ``,
+      `${BRAND}`,
+    ].join("\n"),
+    html: `<p style="font-family:Arial,sans-serif">Hallo ${html(nutzer.name)},</p>
+      <p style="font-family:Arial,sans-serif">hier ist dein Anmeldelink für den internen Bereich. Er gilt ${ANMELDELINK_MINUTEN} Minuten und nur einmal:</p>
+      <p style="font-family:Arial,sans-serif"><a href="${html(link)}" style="display:inline-block;background:#1f2a37;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold">Anmelden</a></p>
+      <p style="font-family:Arial,sans-serif">Falls der Knopf nicht geht: <a href="${html(link)}">${html(link)}</a></p>
+      <p style="font-family:Arial,sans-serif;color:#777;font-size:12px">Du hast keine Anmeldung angefordert? Dann ignoriere diese Mail einfach.</p>`,
   };
 }
 

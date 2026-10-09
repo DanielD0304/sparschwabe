@@ -64,8 +64,8 @@ Dashboard, Bearbeitung und Budgetprüfung unter `/admin/kampagnen`.
 
 1. Neon-Projekt anlegen, Region **Frankfurt (aws-eu-central-1)**, Verbindungs-URL kopieren (`…?sslmode=require`).
 2. Repository bei Vercel importieren; Funktions-Region **Frankfurt (fra1)** einstellen.
-3. Umgebungsvariablen aus `.env.example` bei Vercel eintragen – mindestens `DATABASE_URL`, `ADMIN_PASSWORT`,
-   `ADMIN_SECRET`, `NEXT_PUBLIC_SITE_URL`, SMTP-Daten, `BESTELL_MAIL_AN`, `CRON_SECRET`; `DEMO_DATEN=false`,
+3. Umgebungsvariablen aus `.env.example` bei Vercel eintragen – mindestens `DATABASE_URL`, `ADMIN_ERSTE_EMAIL`,
+   `NEXT_PUBLIC_SITE_URL`, SMTP-Daten, `BESTELL_MAIL_AN`, `CRON_SECRET`; `DEMO_DATEN=false`,
    `NEXT_PUBLIC_PROTOTYP=false`. Den täglichen Lösch-Cron legt `vercel.json` an.
 4. Deploy. `npm run build` spielt vorher automatisch die Datenbank-Migrationen ein (`scripts/migrate.mjs`).
 5. Eigene Domain verbinden, dann `NEXT_PUBLIC_SITE_URL` anpassen und neu deployen.
@@ -78,6 +78,36 @@ billiger, aber jemand im Team muss Updates und Backups betreuen. Build-Befehl `n
 Den Lösch-Cron dort als „Scheduled Task“ anlegen (siehe „Löschkonzept“).
 
 `NEXT_PUBLIC_*`-Variablen werden beim Build eingebaut – nach Änderung neu deployen.
+
+## Interner Bereich: Konten, Rollen, Protokoll
+
+Jedes Teammitglied hat ein eigenes Konto (Tabelle `admin_nutzer`). Ein Passwort gibt es nicht:
+
+1. `/admin/login` → E-Mail-Adresse eingeben → Mail mit Anmeldelink (15 Minuten gültig, nur einmal verwendbar).
+   Lokal ohne SMTP liegt die Mail in `postausgang/`.
+2. Link öffnen → „Jetzt anmelden“ (erst der Klick löst den Link ein, damit Mail-Scanner ihn nicht verbrauchen).
+3. Die Sitzung gilt 8 Stunden und liegt in der Datenbank (`admin_sitzungen`). „Abmelden“ löscht sie.
+
+| Rolle | Darf |
+|---|---|
+| Nur lesen | alles sehen (ohne Verwaltungslinks der Gruppen), nichts ändern – schreibende APIs antworten mit 403 |
+| Team | zusätzlich Aktionen bearbeiten (Status, später Zahlungen und Notizen) |
+| Admin | zusätzlich Seite „Team“ (Konten anlegen, Rolle ändern, deaktivieren, Sitzungen beenden), Kampagnen, Löschfunktionen (Löschfrist, Löschung auf Anfrage, verfallene Bestellungen, Demo-Reset) |
+
+- **Team** (`/admin/team`): Konten werden nie gelöscht, nur deaktiviert – das beendet sofort alle Sitzungen der Person,
+  und sie kann keinen Anmeldelink mehr anfordern. Mindestens ein aktiver Admin bleibt immer erhalten.
+- **Protokoll** (`/admin/protokoll`): Jede schreibende Admin-API schreibt einen Eintrag (Zeitpunkt, Person, Aktion,
+  betroffene Aktion bzw. Datensatz, Details), dazu Anmeldungen und der tägliche Lösch-Cron (als „System“). Filter nach
+  Aktion und Person. Auskunft und Löschung auf Anfrage stehen dort nur mit Anzahlen, ohne die E-Mail-Adresse.
+
+**Ersteinrichtung:** Gibt es noch kein Konto, legt `ADMIN_ERSTE_EMAIL` beim ersten Start einen Admin an (Name = Teil vor
+dem @, auf der Seite „Team“ änderbar). Danach hat die Variable keine Wirkung mehr; weitere Konten legt ein Admin an.
+
+**Übergang vom gemeinsamen Passwort:** `ADMIN_PASSWORT` und `ADMIN_SECRET` entfallen und werden nicht mehr gelesen.
+1. `ADMIN_ERSTE_EMAIL` beim Hoster (bzw. in `.env.local`) eintragen, SMTP muss funktionieren.
+2. Deployen – die Migration `0006_admin_konten` legt die Tabellen an, beim Start entsteht das erste Konto.
+3. Bisherige Anmeldungen sind ungültig; alle melden sich neu per Mail-Link an. Der erste Admin legt die übrigen Konten an.
+4. `ADMIN_PASSWORT` und `ADMIN_SECRET` beim Hoster löschen.
 
 ## Rechtsseiten
 
@@ -220,7 +250,7 @@ Pflichtangaben stoppen zusätzlich `npm run dev` und `npm run build` mit einer L
 | Variable | Zweck |
 |---|---|
 | `DATABASE_URL` | Postgres-Verbindung. Leer = lokale Datenbank in `.daten/` |
-| `ADMIN_PASSWORT`, `ADMIN_SECRET` | Interner Bereich `/admin` |
+| `ADMIN_ERSTE_EMAIL` | Erstes Admin-Konto für `/admin`, wird nur angelegt, solange es noch kein Konto gibt (siehe „Interner Bereich“) |
 | `BESTELL_MAIL_AN`, `SMTP_*`, `MAIL_ABSENDER` | E-Mails (Team, Kontaktpersonen). Ohne SMTP → `postausgang/` |
 | `NEXT_PUBLIC_SITE_URL` | Öffentliche Adresse (Links in Mails, Sitemap) |
 | `NEXT_PUBLIC_PROTOTYP` | `true` = Prototyp-Hinweise; `false` = echter Betrieb |
@@ -244,7 +274,7 @@ Pflichtangaben stoppen zusätzlich `npm run dev` und `npm run build` mit einer L
 | Alle abgeleiteten Zahlen (Erlös, Provision, Kampagnenweg, Rechner) | `src/lib/berechnungen.ts` |
 | Markenname, Geschäftsannahmen, Prototyp-Schalter, Text des Bestell-Buttons (`BESTELL_BUTTON`) | `src/lib/brand.ts` |
 | Produkte, Demo-Daten, Kampagnenweg-Vorlage | `src/data/` |
-| Admin-Schutz | `src/middleware.ts`, `src/lib/adminAuth.ts` |
+| Admin-Schutz, Konten, Rollen, Protokoll | `src/middleware.ts`, `src/lib/adminAuth.ts`, `src/server/adminKonten.ts`, `src/data/admin.ts`, `adminPruefen` in `src/server/http.ts` |
 | Rechtstexte (Markdown) | `src/content/recht/` |
 | Löschkonzept, Auskunft | `src/server/loeschen.ts`, `src/app/api/cron/loeschen/`, `src/app/api/admin/loeschen/`, `src/app/api/admin/auskunft/` |
 
@@ -259,7 +289,9 @@ Pflichtangaben stoppen zusätzlich `npm run dev` und `npm run build` mit einer L
 - Jede Bestellung hat einen eigenen zufälligen Zugriffsschlüssel (18 Byte); er steht nur in der Mail an die bestellende
   Person und wird nie an Dashboard oder Admin ausgegeben. Die Seite `/bestellung/…` zeigt nur diese eine Bestellung
   (ohne E-Mail-Adresse); bestätigt wird per Knopf, damit Link-Vorschauen von Mailprogrammen nichts auslösen.
-- Dashboard nur mit Verwaltungslink (zufälliger Schlüssel) oder Admin-Sitzung; Admin-APIs prüfen die Sitzung.
+- Dashboard nur mit Verwaltungslink (zufälliger Schlüssel) oder Admin-Sitzung; Admin-APIs prüfen Sitzung und Rolle
+  (`adminPruefen`). Ändern im Dashboard über die Admin-Sitzung (ohne Verwaltungslink) braucht mindestens die Rolle „Team“.
+  Anmeldelinks und Sitzungsschlüssel stehen nur als SHA-256-Hash in der Datenbank.
   Der Verwaltungslink lässt sich erneuern (Dashboard oder `/aktion/link-anfordern`); danach gilt nur noch der neue.
   Hinweis Demo: Nach dem Erneuern funktioniert der Demo-Link `?k=demo-…` der betroffenen Aktion nicht mehr.
 - Rate-Limits für Bestellungen, Anmeldungen, Aktion anlegen, Kontakt und Login. Die Zähler liegen in der Datenbank

@@ -43,6 +43,13 @@
       "when": 1791551971230,
       "tag": "0005_loeschkonzept",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1791567515139,
+      "tag": "0006_admin_konten",
+      "breakpoints": true
     }
   ]
 }

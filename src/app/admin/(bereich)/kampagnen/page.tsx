@@ -13,6 +13,7 @@ import { aktionKennzahlen, kampagnenBudget, wegStand } from "@/lib/berechnungen"
 import { cn, datum, euro } from "@/lib/utils";
 import type { AdminDaten } from "@/data/api";
 import { apiSenden, useApi } from "@/lib/useApi";
+import { useDarf } from "../AdminNutzer";
 
 // Formularzustand: alles als Text, damit Eingaben frei getippt werden können.
 type BelohnungEntwurf = { titel: string; kosten: string; bonusKasse: string };
@@ -117,6 +118,7 @@ export default function KampagnenPage() {
   const { daten, fehler: ladeFehler, laedt, neuLaden } = useApi<AdminDaten>("/api/admin/daten");
   const [serverFehler, setServerFehler] = useState<string | null>(null);
   const [speichert, setSpeichert] = useState(false);
+  const darfAendern = useDarf("admin"); // Kampagnen ändern nur Admins
   const kampagnen = daten?.kampagnen ?? [];
   const aktionen = daten?.aktionen ?? [];
   const bestellungen = daten?.bestellungen ?? [];
@@ -187,7 +189,7 @@ export default function KampagnenPage() {
             eine Spur schräg. Eine Kampagne gilt für alle Aktionen, die in ihrem Zeitraum starten.
           </p>
         </div>
-        {!entwurf && (
+        {!entwurf && darfAendern && (
           <Button onClick={() => { setFehler({}); setEntwurf(alsEntwurf(kampagnen[0] ?? erzeugeDemoKampagnen()[0], true)); }}>
             <Plus /> Neue Kampagne
           </Button>
@@ -323,7 +325,7 @@ export default function KampagnenPage() {
                     </div>
                     <p className="tabular text-sm text-ink-muted">{datum(k.start)} – {datum(k.ende)} · {k.stufen.length} Stufen · Ziel bei {k.ziel.abArtikeln} Artikeln</p>
                   </div>
-                  <div className="flex flex-wrap gap-2">
+                  {darfAendern && <div className="flex flex-wrap gap-2">
                     <Button size="sm" variant="secondary" onClick={() => umschalten(k.id)}>{k.aktiv ? "Pausieren" : "Aktivieren"}</Button>
                     <Button size="sm" variant="secondary" onClick={() => { setFehler({}); setEntwurf(alsEntwurf(k)); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
                       <Pencil /> Bearbeiten
@@ -336,7 +338,7 @@ export default function KampagnenPage() {
                     ) : (
                       <Button size="sm" variant="ghost" onClick={() => setLoeschFrage(k.id)} aria-label={`${k.name} löschen`}><Trash2 /></Button>
                     )}
-                  </div>
+                  </div>}
                 </div>
                 <div className="mt-4"><BudgetBox k={k} /></div>
                 <dl className="mt-4 grid grid-cols-3 gap-3 text-sm">

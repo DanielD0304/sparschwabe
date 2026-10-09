@@ -1,54 +1,18 @@
-// Schutz für den internen Bereich: signiertes Session-Cookie (HMAC-SHA256).
-// Läuft mit Web Crypto, damit es sowohl in der Middleware als auch in Route-Handlern funktioniert.
+// Schutz für den internen Bereich (Paket 09): persönliche Konten, Anmeldung per E-Mail-Link, Sitzungen in der Datenbank.
+// Das Cookie enthält nur einen Zufallsschlüssel; ob er gilt, entscheidet die Tabelle admin_sitzungen
+// (src/server/adminKonten.ts). Hier nur, was Middleware, Login und Server gemeinsam brauchen.
 
 export const ADMIN_COOKIE = "admin_sitzung";
 export const SITZUNG_STUNDEN = 8;
+export const ANMELDELINK_MINUTEN = 15;
 
-function geheimnis(): string | null {
-  // ADMIN_SECRET ist optional; ohne wird das Passwort selbst als Schlüssel genutzt.
-  const s = process.env.ADMIN_SECRET || process.env.ADMIN_PASSWORT;
-  return s && s.length >= 8 ? s : null;
-}
+// 32 Zufallsbytes als base64url. Alles andere (z. B. Cookies aus der Zeit mit gemeinsamem Passwort) ist ungültig.
+export const sitzungsFormat = (wert: string | undefined): wert is string => !!wert && /^[A-Za-z0-9_-]{43}$/.test(wert);
 
-export function adminKonfiguriert(): boolean {
-  return !!process.env.ADMIN_PASSWORT && process.env.ADMIN_PASSWORT.length >= 8;
-}
-
-async function hmac(text: string, schluessel: string): Promise<string> {
-  const enc = new TextEncoder();
-  const key = await crypto.subtle.importKey("raw", enc.encode(schluessel), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const sig = await crypto.subtle.sign("HMAC", key, enc.encode(text));
-  return Array.from(new Uint8Array(sig), (b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-function gleich(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
-
-export async function erzeugeSitzung(): Promise<{ wert: string; ablauf: Date } | null> {
-  const s = geheimnis();
-  if (!s) return null;
-  const ablauf = new Date(Date.now() + SITZUNG_STUNDEN * 3_600_000);
-  const nutzlast = String(ablauf.getTime());
-  return { wert: `${nutzlast}.${await hmac(nutzlast, s)}`, ablauf };
-}
-
-export async function sitzungGueltig(wert: string | undefined): Promise<boolean> {
-  const s = geheimnis();
-  if (!s || !wert) return false;
-  const [nutzlast, sig] = wert.split(".");
-  if (!nutzlast || !sig || !/^\d+$/.test(nutzlast)) return false;
-  if (Number(nutzlast) < Date.now()) return false;
-  return gleich(sig, await hmac(nutzlast, s));
-}
-
-// Vergleicht über HMAC-Digests, damit die Laufzeit nicht von der Passwortlänge abhängt.
-export async function passwortKorrekt(eingabe: string): Promise<boolean> {
-  const soll = process.env.ADMIN_PASSWORT;
-  if (!soll || soll.length < 8) return false;
-  const schluessel = "passwortvergleich";
-  return gleich(await hmac(eingabe, schluessel), await hmac(soll, schluessel));
-}
+export const cookieOptionen = (ablauf: Date) => ({
+  httpOnly: true,
+  sameSite: "lax" as const,
+  secure: process.env.NODE_ENV === "production",
+  path: "/",
+  expires: ablauf,
+});
