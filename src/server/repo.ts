@@ -529,16 +529,18 @@ export async function wegWaehlen(code: string, abArtikeln: number, spur: Spur) {
 }
 
 // „abgeschlossen“ startet die Löschfrist (src/server/loeschen.ts). Anonymisierte Aktionen lassen sich nicht wieder öffnen.
-export async function statusSetzen(code: string, status: AktionStatus) {
+// Ergebnis: der bisherige Status (für das Protokoll); gleich dem neuen, wenn sich nichts geändert hat.
+export async function statusSetzen(code: string, status: AktionStatus): Promise<AktionStatus> {
   const d = await db();
   const [vorher] = await d.select({ status: aktionen.status, anonymisiertAm: aktionen.anonymisiertAm }).from(aktionen).where(eq(aktionen.code, code.toUpperCase()));
   if (!vorher) throw new Ablehnung(404, "Diese Aktion gibt es nicht.");
   if (vorher.anonymisiertAm) throw new Ablehnung(409, "Diese Aktion ist bereits anonymisiert und kann nicht wieder geöffnet werden.");
-  if (vorher.status === status) return;
+  if (vorher.status === status) return vorher.status;
   await d
     .update(aktionen)
     .set({ status, abgeschlossenAm: status === "abgeschlossen" ? new Date() : null })
     .where(eq(aktionen.code, code.toUpperCase()));
+  return vorher.status;
 }
 
 export async function kampagneSpeichern(k: Omit<Kampagne, "id"> & { id?: string }): Promise<Kampagne> {
@@ -552,14 +554,17 @@ export async function kampagneSpeichern(k: Omit<Kampagne, "id"> & { id?: string 
   return zuKampagne(row);
 }
 
-export async function kampagneUmschalten(id: string) {
+// Ergebnis (für das Protokoll): Name und neuer Zustand bzw. Name der gelöschten Kampagne, null wenn es sie nicht gibt.
+export async function kampagneUmschalten(id: string): Promise<{ name: string; aktiv: boolean } | null> {
   const d = await db();
-  await d.update(kampagnen).set({ aktiv: sql`not ${kampagnen.aktiv}` }).where(eq(kampagnen.id, id));
+  const [row] = await d.update(kampagnen).set({ aktiv: sql`not ${kampagnen.aktiv}` }).where(eq(kampagnen.id, id)).returning({ name: kampagnen.name, aktiv: kampagnen.aktiv });
+  return row ?? null;
 }
 
-export async function kampagneLoeschen(id: string) {
+export async function kampagneLoeschen(id: string): Promise<{ name: string } | null> {
   const d = await db();
-  await d.delete(kampagnen).where(eq(kampagnen.id, id));
+  const [row] = await d.delete(kampagnen).where(eq(kampagnen.id, id)).returning({ name: kampagnen.name });
+  return row ?? null;
 }
 
 export async function kontaktSpeichern(k: { name: string; email: string; gruppe: string; nachricht: string }) {

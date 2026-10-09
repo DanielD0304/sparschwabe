@@ -7,9 +7,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { db } from "@/server/db";
 import { aktionen, bestellungen, teilnehmer } from "@/server/schema";
+import { alsNutzer } from "../hilfen/adminSitzung";
 
 vi.mock("@/server/db", () => import("../hilfen/testDb"));
-vi.mock("@/server/http", async (original) => ({ ...(await original<typeof import("@/server/http")>()), istAdmin: vi.fn(async () => true) }));
+vi.mock("next/headers", () => import("../hilfen/adminSitzung"));
 // Seiten mit next/navigation (Kopfzeile, Formulare) brauchen außerhalb von Next einen Router
 vi.mock("next/navigation", () => ({
   usePathname: () => "/",
@@ -23,9 +24,10 @@ vi.hoisted(() => {
   process.env.NEXT_PUBLIC_PROTOTYP = "false";
 });
 
-beforeAll(() => {
+beforeAll(async () => {
   vi.stubEnv("NEXT_PUBLIC_PROTOTYP", "false");
   vi.stubEnv("DEMO_DATEN", "false");
+  await alsNutzer("admin");
 });
 afterAll(() => {
   vi.unstubAllEnvs();

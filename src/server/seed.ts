@@ -4,7 +4,8 @@ import { randomBytes } from "node:crypto";
 import { count, eq, like } from "drizzle-orm";
 import { erzeugeDemoDaten, erzeugeDemoKampagnen } from "@/data/demo";
 import type { DB, DbOderTx } from "./db";
-import { aktionen, bestellungen, kampagnen, kontaktanfragen, teilnehmer } from "./schema";
+import { neueId } from "@/lib/utils";
+import { adminNutzer, aktionen, bestellungen, kampagnen, kontaktanfragen, teilnehmer } from "./schema";
 
 export const demoAktiv = () => process.env.DEMO_DATEN === "true";
 
@@ -12,6 +13,7 @@ export const demoAktiv = () => process.env.DEMO_DATEN === "true";
 export const demoToken = (code: string) => `demo-${code.toLowerCase()}`;
 
 export async function seedFallsLeer(d: DB) {
+  await ersterAdminFallsLeer(d);
   const [{ n: anzahlKampagnen }] = await d.select({ n: count() }).from(kampagnen);
   if (anzahlKampagnen === 0) await kampagnenAnlegen(d);
 
@@ -33,6 +35,17 @@ async function demoTokensErsetzen(d: DbOderTx) {
   }
   const alteBestellungen = await d.select({ id: bestellungen.id }).from(bestellungen).where(like(bestellungen.zugriffsToken, "demo-%"));
   for (const { id } of alteBestellungen) await d.update(bestellungen).set({ zugriffsToken: zufall() }).where(eq(bestellungen.id, id));
+}
+
+// Paket 09: Gibt es noch kein Konto für den internen Bereich, legt ADMIN_ERSTE_EMAIL beim Start einen Admin an.
+// Der Name ist zunächst der Teil vor dem @ und lässt sich auf der Seite „Team“ ändern.
+async function ersterAdminFallsLeer(d: DbOderTx) {
+  const email = (process.env.ADMIN_ERSTE_EMAIL ?? "").trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
+  const [{ n }] = await d.select({ n: count() }).from(adminNutzer);
+  if (n > 0) return;
+  // Mehrere Server-Instanzen könnten gleichzeitig starten – der eindeutige Index auf der Adresse macht das unschädlich.
+  await d.insert(adminNutzer).values({ id: neueId("an"), name: email.split("@")[0], email, rolle: "admin" }).onConflictDoNothing();
 }
 
 async function kampagnenAnlegen(d: DbOderTx) {

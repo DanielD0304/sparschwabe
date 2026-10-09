@@ -1,6 +1,7 @@
-// Kampagne anlegen oder ändern (Kampagnenweg-Editor im Admin).
+// Kampagne anlegen oder ändern (Kampagnenweg-Editor im Admin). Rolle admin.
 import { SPUREN, type Kampagne } from "@/data/types";
-import { fehler, istAdmin, jsonBody, ok, sicher, text } from "@/server/http";
+import { protokollieren } from "@/server/adminKonten";
+import { adminPruefen, jsonBody, ok, sicher, text } from "@/server/http";
 import { Ablehnung, kampagneSpeichern } from "@/server/repo";
 
 export const runtime = "nodejs";
@@ -15,7 +16,7 @@ const belohnung = (v: unknown) => {
 
 export async function POST(req: Request) {
   return sicher(async () => {
-    if (!(await istAdmin())) return fehler(401, "Bitte anmelden.");
+    const nutzer = await adminPruefen("admin");
     const b = await jsonBody(req);
     const stufenRoh = Array.isArray(b.stufen) ? b.stufen.slice(0, 30) : [];
     const stufen = stufenRoh.map((s: Record<string, unknown>) => {
@@ -50,6 +51,8 @@ export async function POST(req: Request) {
     if (!(k.margeProArtikel >= 0) || !(k.budgetAnteil >= 0 && k.budgetAnteil <= 1)) throw new Ablehnung(400, "Ungültige Budgetangaben.");
     if (k.topVerkaeufer && (!(k.topVerkaeufer.betrag > 0) || k.topVerkaeufer.beschreibung.length < 3)) throw new Ablehnung(400, "Platz-1-Extra unvollständig.");
 
-    return ok({ kampagne: await kampagneSpeichern(k) });
+    const kampagne = await kampagneSpeichern(k);
+    await protokollieren(nutzer, "kampagne_gespeichert", { datensatz: kampagne.id, details: { name: kampagne.name, neu: !k.id } });
+    return ok({ kampagne });
   });
 }

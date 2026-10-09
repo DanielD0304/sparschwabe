@@ -16,12 +16,15 @@ import { aktionKennzahlen, aktionPhase, bestellWerte, lieferDatum, wegStand, PHA
 import { BESTAETIGUNG_STUNDEN } from "@/lib/brand";
 import { datum, datumZeit, euro, zahl } from "@/lib/utils";
 import { apiSenden, useApi } from "@/lib/useApi";
+import { useDarf } from "./AdminNutzer";
 import { Datenschutz } from "./Datenschutz";
 
 export default function AdminPage() {
   const { daten, fehler, laedt, neuLaden } = useApi<AdminDaten>("/api/admin/daten", { intervall: 15_000 });
   const [frage, setFrage] = useState<{ code: string; status: AktionStatus } | null>(null);
   const [aktionsFehler, setAktionsFehler] = useState<string | null>(null);
+  const darfTeam = useDarf("team");
+  const darfAdmin = useDarf("admin");
 
   if (!daten) {
     if (laedt) return <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6"><Ladezustand zeilen={5} /></div>;
@@ -125,7 +128,7 @@ export default function AdminPage() {
               {zeilen.map(({ a, k, boni }) => (
                 <tr key={a.code} className="border-b border-line hover:bg-sand/30">
                   <td className="p-3">
-                    <Link href={`/aktion/${a.code}?k=${encodeURIComponent(a.verwaltungsToken)}`} className="font-semibold text-primary hover:underline">{a.gruppenname}</Link>
+                    <Link href={a.verwaltungsToken ? `/aktion/${a.code}?k=${encodeURIComponent(a.verwaltungsToken)}` : `/aktion/${a.code}`} className="font-semibold text-primary hover:underline">{a.gruppenname}</Link>
                     <div className="text-sm text-ink-muted"><span className="tabular">{a.code}</span> · {AKTION_TYP_LABEL[a.typ]} · {a.teilnehmer.length} TN</div>
                   </td>
                   <td className="p-3">
@@ -152,7 +155,7 @@ export default function AdminPage() {
                           <Button size="sm" variant="ghost" onClick={() => setFrage(null)}>Nein</Button>
                         </div>
                       </div>
-                    ) : a.anonymisiertAm ? null : a.status === "abgeschlossen" ? (
+                    ) : a.anonymisiertAm || !darfTeam ? null : a.status === "abgeschlossen" ? (
                       <Button size="sm" variant="ghost" onClick={() => setFrage({ code: a.code, status: "laufend" })}>Wieder öffnen</Button>
                     ) : (
                       <Button size="sm" variant="secondary" onClick={() => setFrage({ code: a.code, status: "abgeschlossen" })}>Abschließen</Button>
@@ -219,9 +222,9 @@ export default function AdminPage() {
       </div>
 
       <BestellAenderungen bestellungen={daten.geaenderteBestellungen} aktionen={aktionen} />
-      <Datenschutz fristTage={daten.loeschfristTage} onGeaendert={neuLaden} />
-      <VerfalleneAufraeumen />
-      {daten.demo && <DemoZuruecksetzen onFertig={neuLaden} />}
+      <Datenschutz fristTage={daten.loeschfristTage} onGeaendert={neuLaden} darfLoeschen={darfAdmin} />
+      {darfAdmin && <VerfalleneAufraeumen />}
+      {daten.demo && darfAdmin && <DemoZuruecksetzen onFertig={neuLaden} />}
     </div>
   );
 }

@@ -20,13 +20,15 @@ import {
   type NeueAktionDaten,
 } from "@/server/repo";
 import { aktionen, bestellungen, kontaktanfragen, teilnehmer } from "@/server/schema";
+import { alsNutzer } from "../hilfen/adminSitzung";
 import { TAG_MS } from "../hilfen/daten";
 
 vi.mock("@/server/db", () => import("../hilfen/testDb"));
-vi.mock("@/server/http", async (original) => ({ ...(await original<typeof import("@/server/http")>()), istAdmin: vi.fn(async () => true) }));
+vi.mock("next/headers", () => import("../hilfen/adminSitzung"));
 
-beforeAll(() => {
+beforeAll(async () => {
   vi.stubEnv("DEMO_DATEN", "false");
+  await alsNutzer("admin");
 });
 
 afterEach(() => {
