@@ -64,3 +64,22 @@ describe("Migration 0002_bestellbestaetigung", () => {
     await pg.close();
   });
 });
+
+describe("Migration 0003_bestellaenderungen", () => {
+  it("gibt bestehenden Bestellungen ein leeres Änderungsprotokoll", async () => {
+    const pg = new PGlite();
+    for (const datei of ["0000_start.sql", "0001_regeln_und_rate_limits.sql", "0002_bestellbestaetigung.sql"]) for (const s of await anweisungen(datei)) await pg.exec(s);
+    await pg.exec(`
+      insert into aktionen (code, verwaltungs_token, gruppenname, typ, plz, projekt, zielbetrag, status, start_datum, end_datum, kontakt)
+        values ('ALT003', 'tok3', 'Alt', 'verein', '70173', 'P', 500, 'laufend', now(), now() + interval '21 days', '{}');
+      insert into bestellungen (id, aktion_code, besteller, positionen, quelle, status, zugriffs_token) values
+        ('b_1', 'ALT003', '{}', '[{"produktId":"honig","menge":2}]', 'sammellink', 'bestaetigt', 'tok_b1');
+    `);
+
+    for (const s of await anweisungen("0003_bestellaenderungen.sql")) await pg.exec(s);
+
+    const best = await pg.query<{ id: string; aenderungen: unknown; positionen: unknown }>("select id, aenderungen, positionen from bestellungen");
+    expect(best.rows).toEqual([{ id: "b_1", aenderungen: [], positionen: [{ produktId: "honig", menge: 2 }] }]);
+    await pg.close();
+  });
+});

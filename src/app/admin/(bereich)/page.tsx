@@ -9,8 +9,8 @@ import { Badge, Card } from "@/components/ui/misc";
 import { Button } from "@/components/ui/button";
 import { Fehlerzustand, Leerzustand, Ladezustand } from "@/components/ui/zustaende";
 import type { AdminDaten } from "@/data/api";
-import type { AktionStatus } from "@/data/types";
-import { PRODUKTE } from "@/data/produkte";
+import type { AktionStatus, Bestellposition, Bestellung } from "@/data/types";
+import { getProdukt, PRODUKTE } from "@/data/produkte";
 import { AKTION_TYP_LABEL } from "@/data/types";
 import { aktionKennzahlen, aktionPhase, bestellWerte, lieferDatum, wegStand, PHASE_LABEL, PHASE_TON } from "@/lib/berechnungen";
 import { BESTAETIGUNG_STUNDEN } from "@/lib/brand";
@@ -216,9 +216,43 @@ export default function AdminPage() {
         </Card>
       </div>
 
+      <BestellAenderungen bestellungen={daten.geaenderteBestellungen} aktionen={aktionen} />
       <VerfalleneAufraeumen />
       {daten.demo && <DemoZuruecksetzen onFertig={neuLaden} />}
     </div>
+  );
+}
+
+const positionenText = (positionen: Bestellposition[]) =>
+  positionen.map((p) => `${p.menge}× ${getProdukt(p.produktId)?.name ?? p.produktId}`).join(", ");
+
+// Änderungsprotokoll: was Bestellende über ihren Link selbst geändert oder storniert haben (neueste zuerst).
+function BestellAenderungen({ bestellungen, aktionen }: { bestellungen: Bestellung[]; aktionen: AdminDaten["aktionen"] }) {
+  const eintraege = bestellungen
+    .flatMap((b) => b.aenderungen.map((a) => ({ b, a })))
+    .sort((x, y) => y.a.zeitpunkt.localeCompare(x.a.zeitpunkt));
+  return (
+    <Card className="mt-6">
+      <h2 className="text-xl font-bold">Änderungen an Bestellungen ({eintraege.length})</h2>
+      {eintraege.length === 0 ? (
+        <Leerzustand className="mt-4" titel="Keine Änderungen" text="Ändern oder stornieren Bestellende ihre Bestellung selbst, steht es hier." />
+      ) : (
+        <ul className="mt-4 divide-y divide-line">
+          {eintraege.map(({ b, a }) => (
+            <li key={`${b.id}-${a.zeitpunkt}`} className="py-3 text-[15px]">
+              <p className="font-semibold">
+                {b.besteller.name} <span className="font-normal text-ink-muted">· {aktionen.find((x) => x.code === b.aktionCode)?.gruppenname ?? b.aktionCode} · {datumZeit(a.zeitpunkt)}</span>{" "}
+                <Badge ton={a.art === "storniert" ? "danger" : "warning"}>{a.art === "storniert" ? "storniert" : "geändert"}</Badge>
+              </p>
+              <p className="mt-1 text-sm text-ink-muted">
+                Vorher: {positionenText(a.vorher)} ({euro(bestellWerte({ positionen: a.vorher }).umsatz)})
+                {a.nachher && <><br />Jetzt: {positionenText(a.nachher)} ({euro(bestellWerte({ positionen: a.nachher }).umsatz)})</>}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
   );
 }
 

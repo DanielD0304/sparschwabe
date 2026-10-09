@@ -39,6 +39,7 @@ export function bestellung(positionen: Bestellposition[], teil: Partial<Bestellu
     datum: new Date().toISOString(),
     status: "bestaetigt",
     bestaetigtAm: new Date().toISOString(),
+    aenderungen: [],
     ...teil,
   };
 }
