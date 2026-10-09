@@ -3,7 +3,7 @@
 import { sql } from "drizzle-orm";
 import { type AnyPgColumn, boolean, check, date, index, integer, jsonb, pgTable, real, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 import type { AdminRolle, ProtokollAktion } from "@/data/admin";
-import { AKTION_STATUS, type AktionStatus, type AktionTyp, type Belohnung, type BestellAenderung, type BestellStatus, type Bestellposition, type NotizTyp, type Spur, type WegStufe } from "@/data/types";
+import { AKTION_STATUS, type AktionStatus, type AktionTyp, type Belohnung, type BestellAenderung, type BestellStatus, type Bestellposition, type Lieferadresse, type NotizTyp, type Spur, type WegStufe } from "@/data/types";
 
 export const aktionen = pgTable(
   "aktionen",
@@ -33,6 +33,9 @@ export const aktionen = pgTable(
   ansprechpartnerId: text("ansprechpartner_id").references((): AnyPgColumn => adminNutzer.id, { onDelete: "set null" }),
   liefertermin: date("liefertermin", { mode: "string" }),
   verlaengertAm: timestamp("verlaengert_am", { withTimezone: true }),
+  // Paket 11: Lieferadresse der Kontaktperson; Zeitpunkt der Erinnerungsmail, falls sie kurz vor Bestellschluss noch fehlt
+  lieferadresse: jsonb("lieferadresse").$type<Lieferadresse>(),
+  lieferadresseErinnertAm: timestamp("lieferadresse_erinnert_am", { withTimezone: true }),
   erstellt: timestamp("erstellt", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [check("aktionen_status_check", sql.raw(`${"status"} in (${AKTION_STATUS.map((s) => `'${s}'`).join(", ")})`))],

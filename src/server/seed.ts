@@ -73,6 +73,7 @@ async function demoAnlegen(d: DbOderTx) {
         startDatum: new Date(a.startDatum),
         endDatum: new Date(a.endDatum),
         kontakt: a.kontakt,
+        lieferadresse: a.lieferadresse ?? null, // ABI26X bewusst ohne: zeigt Hinweis und Erinnerung (Paket 11)
         wegWahl: a.wegWahl ?? {},
       })),
     )

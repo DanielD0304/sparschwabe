@@ -1,6 +1,6 @@
 // Datenzugriff: übersetzt zwischen Datenbankzeilen und den Domänentypen aus src/data/types.ts.
 import { randomBytes } from "node:crypto";
-import { and, asc, count, desc, eq, lt, lte, ne, notInArray, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, lt, lte, ne, notInArray, or, sql } from "drizzle-orm";
 import { getProdukt, istBestellbar } from "@/data/produkte";
 import {
   NOTIZ_TYPEN,
@@ -13,6 +13,7 @@ import {
   type Bestellung,
   type Kampagne,
   type Kontaktanfrage,
+  type Lieferadresse,
   type NotizTyp,
   type Spur,
   type Teilnehmer,
@@ -30,7 +31,8 @@ import {
   wegStand,
   type AktionPhase,
 } from "@/lib/berechnungen";
-import { AKTION_DAUER_TAGE, BESTAETIGUNG_STUNDEN } from "@/lib/brand";
+import { AKTION_DAUER_TAGE, BESTAETIGUNG_STUNDEN, LIEFERADRESSE_ERINNERUNG_TAGE } from "@/lib/brand";
+import { gleicheAdresse, lieferadressePruefen } from "@/lib/lieferadresse";
 import { neueId, neuerCode } from "@/lib/utils";
 import { db, type DbOderTx, type Tx } from "./db";
 import { adminNutzer, aktionen, aktionNotizen, bestellungen, kampagnen, kontaktanfragen, teilnehmer } from "./schema";
@@ -63,6 +65,7 @@ function zuAktion(r: AktionRow, tn: Teilnehmer[]): Aktion {
     ansprechpartnerId: r.ansprechpartnerId ?? null,
     liefertermin: r.liefertermin ?? null,
     verlaengertAm: r.verlaengertAm?.toISOString() ?? null,
+    lieferadresse: r.lieferadresse ?? null,
   };
 }
 
@@ -152,6 +155,7 @@ export type NeueAktionDaten = {
   // Pflichtbestätigungen (Zeitpunkt): ohne sie lehnt aktionAnlegen ab. Schulleitung nur bei Schulklasse und Abschlussjahrgang.
   volljaehrigBestaetigtAm: Date | null;
   schulleitungBestaetigtAm: Date | null;
+  lieferadresse?: Lieferadresse | null; // optional beim Anlegen (Paket 11)
 };
 
 export async function aktionAnlegen(daten: NeueAktionDaten): Promise<{ aktion: Aktion; token: string }> {
@@ -592,6 +596,10 @@ export async function statusSetzen(code: string, nach: AktionStatus, jetzt = Dat
     if (!statusUebergangErlaubt(vorher, nach)) {
       throw new Ablehnung(409, `Von „${STATUS_LABEL[vorher]}“ geht es nicht direkt zu „${STATUS_LABEL[nach]}“.`);
     }
+    // Ohne Lieferadresse wissen wir nicht, wohin die Ware geht (Paket 11): dann erst die Adresse eintragen.
+    if (nach === "eingekauft" && !aktion.lieferadresse) {
+      throw new Ablehnung(409, "Es fehlt noch die Lieferadresse der Kontaktperson. Bitte zuerst eintragen.");
+    }
     const ende = nach === "abgeschlossen" || nach === "storniert";
     const [row] = await tx
       .update(aktionen)
@@ -641,6 +649,67 @@ export async function lieferterminSetzen(code: string, termin: string | null): P
     const [row] = await tx.update(aktionen).set({ liefertermin: termin }).where(eq(aktionen.code, aktion.code)).returning();
     return { aktion: zuAktion(row, aktion.teilnehmer), token, vorher: aktion.liefertermin ?? null };
   });
+}
+
+// ---------- Lieferadresse (Paket 11) ----------
+
+// Die Kontaktperson ändert die Adresse selbst, solange noch nicht eingekauft ist; danach nur noch das Team
+// (bis zum Abschluss). Ergebnis „vorher“ für Protokoll und Hinweis; gleich der neuen, wenn sich nichts geändert hat.
+export async function lieferadresseSetzen(
+  code: string,
+  roh: unknown,
+  von: "kontaktperson" | "team",
+  jetzt = Date.now(),
+): Promise<{ aktion: Aktion; vorher: Lieferadresse | null }> {
+  const { adresse, fehler } = lieferadressePruefen(roh);
+  if (fehler) throw new Ablehnung(400, fehler);
+  const d = await db();
+  return d.transaction(async (tx) => {
+    const { aktion } = await aenderbareAktion(tx, code);
+    const s = aktionStatus(aktion, jetzt);
+    if (s === "abgeschlossen" || s === "storniert") throw new Ablehnung(409, "Bei abgeschlossenen oder stornierten Aktionen lässt sich die Lieferadresse nicht mehr ändern.");
+    if (von === "kontaktperson" && !["vorbereitung", "laufend", "pausiert", "bestellschluss"].includes(s)) {
+      throw new Ablehnung(409, "Die Ware ist schon eingekauft. Bitte melde dich bei uns, wenn sich die Lieferadresse geändert hat.");
+    }
+    if (!adresse && s !== "vorbereitung" && s !== "laufend" && s !== "pausiert") {
+      throw new Ablehnung(400, "Nach dem Bestellschluss brauchen wir eine Lieferadresse. Du kannst sie ändern, aber nicht löschen.");
+    }
+    const vorher = aktion.lieferadresse ?? null;
+    if (gleicheAdresse(vorher, adresse)) return { aktion, vorher };
+    const [row] = await tx.update(aktionen).set({ lieferadresse: adresse }).where(eq(aktionen.code, aktion.code)).returning();
+    return { aktion: zuAktion(row, aktion.teilnehmer), vorher };
+  });
+}
+
+// Erinnerung per Mail, wenn die Lieferadresse kurz vor (oder nach) dem Bestellschluss noch fehlt – einmal je Aktion.
+// Die Aktionen werden hier „reserviert“ (Zeitpunkt gesetzt), damit parallele Läufe nicht doppelt mailen.
+export async function faelligeAdressErinnerungen(jetzt = Date.now()): Promise<{ aktion: Aktion; token: string }[]> {
+  const d = await db();
+  const grenze = new Date(jetzt + LIEFERADRESSE_ERINNERUNG_TAGE * 86_400_000);
+  const kandidaten = await d
+    .select()
+    .from(aktionen)
+    .where(
+      and(
+        isNull(aktionen.lieferadresse),
+        isNull(aktionen.lieferadresseErinnertAm),
+        isNull(aktionen.anonymisiertAm),
+        inArray(aktionen.status, ["vorbereitung", "laufend"]),
+        lte(aktionen.endDatum, grenze),
+      ),
+    );
+  const ergebnis: { aktion: Aktion; token: string }[] = [];
+  for (const k of kandidaten) {
+    const s = aktionStatus(zuAktion(k, []), jetzt);
+    if ((s !== "laufend" && s !== "bestellschluss") || !k.kontakt.email) continue;
+    const [row] = await d
+      .update(aktionen)
+      .set({ lieferadresseErinnertAm: new Date(jetzt) })
+      .where(and(eq(aktionen.code, k.code), isNull(aktionen.lieferadresseErinnertAm), isNull(aktionen.lieferadresse)))
+      .returning();
+    if (row) ergebnis.push({ aktion: zuAktion(row, []), token: row.verwaltungsToken });
+  }
+  return ergebnis;
 }
 
 export type Ansprechpartner = { name: string; telefon: string; email: string };

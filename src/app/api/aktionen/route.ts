@@ -1,6 +1,7 @@
 // Neue Aktion anlegen. Antwort enthält den Verwaltungslink (Token) – den bekommt nur, wer die Aktion anlegt.
 import { randomBytes } from "node:crypto";
 import type { AktionTyp } from "@/data/types";
+import { lieferadressePruefen } from "@/lib/lieferadresse";
 import { neuerCode } from "@/lib/utils";
 import { aktionAngelegtMail, neueAktionTeamMail, sendeMailSicher } from "@/server/mail";
 import { Ablehnung, aktionAnlegen } from "@/server/repo";
@@ -15,6 +16,9 @@ export async function POST(req: Request) {
     if (await begrenzt(req, "aktion", 10, 60 * 60_000)) return fehler(429, "Zu viele neue Aktionen. Bitte später noch einmal versuchen.");
     const b = await jsonBody(req);
     const kontakt = (b.kontakt ?? {}) as Record<string, unknown>;
+    // Lieferadresse ist beim Anlegen freiwillig (Pflicht erst bis zum Bestellschluss)
+    const lieferadresse = lieferadressePruefen(b.lieferadresse);
+    if (lieferadresse.fehler) throw new Ablehnung(400, lieferadresse.fehler);
     const daten = {
       gruppenname: text(b.gruppenname, 120),
       typ: b.typ as AktionTyp,
@@ -27,6 +31,7 @@ export async function POST(req: Request) {
       // Pflicht-Checkboxen: Zeitpunkt der Bestätigung wird an der Aktion gespeichert
       volljaehrigBestaetigtAm: b.volljaehrig === true ? new Date() : null,
       schulleitungBestaetigtAm: b.typ !== "verein" && b.schulleitung === true ? new Date() : null,
+      lieferadresse: lieferadresse.adresse,
     };
     if (daten.gruppenname.length < 3 || !TYPEN.includes(daten.typ) || !/^\d{5}$/.test(daten.plz) || daten.projekt.length < 3) {
       throw new Ablehnung(400, "Bitte Gruppe, Typ, Postleitzahl und Projekt vollständig angeben.");

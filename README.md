@@ -47,8 +47,9 @@ Dann http://localhost:3000 öffnen. Ohne `DATABASE_URL` speichert die App in ein
      `/aktion/link-anfordern` mit Aktionscode + E-Mail der Kontaktperson. Die Antwort ist immer neutral („Falls die
      Angaben stimmen …“), sie verrät nicht, ob ein Code existiert. Begrenzt auf 5 Anfragen pro Stunde je Adresse und
      3 neue Links pro Stunde je Aktion.
-4. **Bestellschluss → wir liefern** genau das Bestellte in einer Lieferung an die Kontaktperson, pro Person vorsortiert
-   (Packliste im Dashboard). **Versand übernehmen wir.** Liefertermin, Lieferstatus und die Ansprechperson im Team
+4. **Bestellschluss → wir kaufen ein und liefern** genau das Bestellte in einer Lieferung an die Lieferadresse der
+   Kontaktperson, pro Person vorsortiert (Sammel-Einkaufsliste und Packliste im internen Bereich, siehe „Einkauf und
+   Packlisten“; Packliste auch im Dashboard). **Versand übernehmen wir.** Liefertermin, Lieferstatus und die Ansprechperson im Team
    stehen im Dashboard der Kontaktperson (siehe „Aktionsstatus“).
 5. **Verteilen, bar kassieren, abrechnen** – 5 € pro Artikel behält die Gruppe. Den Rechnungsbetrag zahlt die
    Kontaktperson bar oder per Überweisung, außerhalb der Website (keine Online-Zahlung). Geld-Belohnungen vom
@@ -79,6 +80,27 @@ Erlaubte Wechsel stehen zentral in `STATUS_UEBERGAENGE` (ein Schritt zurück ist
   verfallen wie nach Bestellschluss. **Storniert:** startet wie „abgeschlossen“ die Löschfrist.
 - Notizen sind nur intern sichtbar, erscheinen in der Auskunft für die Kontaktperson und werden beim Anonymisieren
   bzw. bei Löschung auf Anfrage gelöscht. Im Protokoll steht nur der Typ, nicht der Text.
+
+## Einkauf und Packlisten
+
+Grundlage sind immer nur bestätigte, nicht stornierte Bestellungen. Berechnet in `src/lib/berechnungen.ts`
+(`einkaufsliste`, `packliste`); das Dashboard der Gruppe nutzt dieselbe Packliste.
+
+- **Einkauf** (`/admin/einkauf`): alle Aktionen im Status Bestellschluss (optional nach Datum des Bestellschlusses
+  gefiltert, optional auch schon eingekaufte), einzeln ab- und anwählbar. Summe je Produkt über alle gewählten Aktionen,
+  aufgeteilt nach Aktion. Export als CSV (Semikolon, für Excel) und druckbare Seite mit Abhak-Kästchen.
+- **Packliste** (`/admin/aktionen/CODE/packliste`, A4): Kopf mit Gruppe, Kontaktperson, Lieferadresse, Liefertermin;
+  Gesamtmengen; je Teilnehmer eine Tüte mit Produkten und Mengen, danach die Sammel-Link-Bestellungen ohne Zuordnung
+  (mit Namen der Bestellenden, übergibt die Kontaktperson). Optional „Beilage je Tüte“: je Tüte eine eigene Seite mit
+  den einzelnen Bestellungen und dem bar zu kassierenden Betrag.
+- **Etiketten** (Knopf auf der Packliste): CSV mit `Name;Aktionscode;Artikel`, eine Zeile je Tüte, für den Etikettendrucker.
+- **Lieferadresse der Kontaktperson:** beim Anlegen freiwillig, sonst im Dashboard (Karte „Lieferadresse“). Die
+  Kontaktperson ändert sie selbst bis zum Einkauf, danach nur das Team (Seite der Aktion, protokolliert ohne die Adresse).
+  Ohne Adresse lässt sich eine Aktion nicht als „eingekauft“ markieren; die Übersicht zeigt „Lieferadresse fehlt“.
+  Fehlt sie 3 Tage vor Bestellschluss (`LIEFERADRESSE_ERINNERUNG_TAGE`) noch, bekommt die Kontaktperson einmal eine
+  Erinnerungsmail – täglich über `GET /api/cron/erinnerungen` (gleiches `CRON_SECRET` wie beim Lösch-Cron; Vercel:
+  07:00 UTC über `vercel.json`, Coolify: zweiter Scheduled Task mit `curl … /api/cron/erinnerungen`).
+  Die Adresse erscheint nie öffentlich, steht in der Auskunft und wird mit der Aktion anonymisiert.
 
 Kampagnenweg (wie im Finanzplan): drei Spuren, Stufen 10–130 Artikel, Ziel 140 (50 € in die Abikasse); Wahl im
 Dashboard, Bearbeitung und Budgetprüfung unter `/admin/kampagnen`.
@@ -154,7 +176,7 @@ Impressum (`/impressum`), Datenschutzerklärung (`/datenschutz`), Nutzungsbeding
 ## Löschkonzept
 
 - **Frist:** `LOESCHFRIST_TAGE` (Standard 90) nach „Abschließen“ oder „Stornieren“ einer Aktion (Zeitpunkt `abgeschlossen_am`; bei Aktionen,
-  die vor dieser Version schon abgeschlossen waren, ab der Migration). Dann werden die Kontaktdaten der Aktion geleert,
+  die vor dieser Version schon abgeschlossen waren, ab der Migration). Dann werden die Kontaktdaten und die Lieferadresse der Aktion geleert,
   Name und E-Mail aller Bestellenden durch „Anonymisiert“ ersetzt, Teilnehmende in „Teilnehmer 1…n“ umbenannt
   (Reihenfolge der Anmeldung), unbestätigte Bestellungen gelöscht und alle Links (Verwaltung, Bestellung, persönliche
   Links) ungültig und interne Notizen zur Aktion gelöscht. Mengen, Beträge und die Zuordnung zu den (umbenannten) Teilnehmenden bleiben für Statistik und
@@ -203,7 +225,8 @@ Lokal (PGlite) werden Migrationen beim Start automatisch angewendet. `.daten/` l
 
 Die Tests liegen in `tests/`: Berechnungen (`src/lib/berechnungen.ts`), Prüfung der Bestellpositionen,
 Integrationstests für `src/server/repo.ts`, Datenbankregeln (Teilnehmende, Migrationen), Rate-Limits, Bot-Schutz, Sortiment (Pflichtangaben),
-Löschkonzept (`tests/server/loeschen.test.ts`), Rechtstexte (`tests/lib/markdown.test.ts`) und Betriebsmodus
+Löschkonzept (`tests/server/loeschen.test.ts`), Einkauf und Packlisten (`tests/lib/einkauf.test.ts`, u. a. „Summe der
+Einkaufsliste = Summe aller Packlisten“), Lieferadresse und Erinnerung (`tests/server/lieferadresse.test.ts`), Rechtstexte (`tests/lib/markdown.test.ts`) und Betriebsmodus
 (`tests/server/betriebsmodus.test.ts` rendert die öffentlichen Seiten mit `NEXT_PUBLIC_PROTOTYP=false`).
 Die Datenbank-Tests laufen gegen eine frische PGlite-Datenbank im Arbeitsspeicher
 (`tests/hilfen/testDb.ts`) – `.daten/` und eine echte Datenbank werden nicht angefasst. Testdaten-Bausteine stehen in
@@ -283,7 +306,7 @@ Pflichtangaben stoppen zusätzlich `npm run dev` und `npm run build` mit einer L
 | `DEMO_DATEN` | `true` = Demo-Aktionen anlegen und „Demo zurücksetzen“ im Admin erlauben – im Betrieb `false` |
 | `DB_POOL_MAX` | Max. gleichzeitige DB-Verbindungen pro Server-Instanz (Standard 5) |
 | `LOESCHFRIST_TAGE` | Tage nach „Abschließen“/„Stornieren“ bis zur Anonymisierung; auch Frist für Kontaktanfragen (Standard 90). Steht in der Datenschutzerklärung – nach Änderung neu deployen |
-| `CRON_SECRET` | Geheimnis für `/api/cron/loeschen` (mind. 16 Zeichen) |
+| `CRON_SECRET` | Geheimnis für `/api/cron/loeschen` und `/api/cron/erinnerungen` (mind. 16 Zeichen) |
 | `IP_KOPFZEILE` | Optional: Kopfzeile mit der Client-IP, wenn der Hoster eine eigene setzt (z. B. `cf-connecting-ip`). Siehe unten |
 
 `.env.local`, `.daten/` und `postausgang/` sind in `.gitignore` – nicht einchecken, nicht weitergeben.
@@ -302,6 +325,7 @@ Pflichtangaben stoppen zusätzlich `npm run dev` und `npm run build` mit einer L
 | Admin-Schutz, Konten, Rollen, Protokoll | `src/middleware.ts`, `src/lib/adminAuth.ts`, `src/server/adminKonten.ts`, `src/data/admin.ts`, `adminPruefen` in `src/server/http.ts` |
 | Rechtstexte (Markdown) | `src/content/recht/` |
 | Löschkonzept, Auskunft | `src/server/loeschen.ts`, `src/app/api/cron/loeschen/`, `src/app/api/admin/loeschen/`, `src/app/api/admin/auskunft/` |
+| Einkauf, Packliste, Etiketten, Lieferadresse | `src/app/admin/(bereich)/einkauf/`, `src/app/admin/(bereich)/aktionen/[code]/packliste/`, `src/lib/lieferadresse.ts`, `src/app/api/cron/erinnerungen/`, Druck-CSS in `src/app/globals.css` |
 
 ## Sicherheit und Datenschutz
 

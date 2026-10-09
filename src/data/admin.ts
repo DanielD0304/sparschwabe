@@ -19,6 +19,7 @@ export const PROTOKOLL_LABEL = {
   bestellschluss_verlaengert: "Bestellschluss verlängert",
   liefertermin_gesetzt: "Liefertermin gesetzt",
   ansprechpartner_gesetzt: "Ansprechpartner zugewiesen",
+  lieferadresse_gesetzt: "Lieferadresse geändert",
   notiz_angelegt: "Notiz angelegt",
   zahlung_vermerkt: "Zahlung vermerkt",
   rechnung_erstellt: "Rechnung erstellt",

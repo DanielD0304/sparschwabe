@@ -382,3 +382,112 @@ export function offenerBetrag(aktion: Pick<Aktion, "status" | "startDatum" | "en
   if (s === "bezahlt" || s === "abgeschlossen" || s === "storniert") return 0;
   return cent(Math.max(0, k.umsatz - k.gruppenanteil - (weg?.bonusKasse ?? 0) - (weg?.bonusTop ?? 0)));
 }
+
+// ---------- Einkauf und Packen (Paket 11) ----------
+// Grundlage sind nur bestätigte, nicht stornierte Bestellungen (bestellungZaehlt). Produkte in Sortimentsreihenfolge.
+
+export type MengenZeile = { produkt: Produkt; menge: number };
+
+const PRODUKT_RANG = new Map(PRODUKTE.map((p, i) => [p.id, i]));
+
+function mengenZeilen(mengen: Map<string, number>): MengenZeile[] {
+  return [...mengen]
+    .map(([id, menge]) => ({ produkt: getProdukt(id), menge }))
+    .filter((z): z is MengenZeile => !!z.produkt && z.menge > 0)
+    .sort((a, b) => (PRODUKT_RANG.get(a.produkt.id) ?? 0) - (PRODUKT_RANG.get(b.produkt.id) ?? 0));
+}
+
+function mengenAddieren(ziel: Map<string, number>, positionen: Bestellung["positionen"]) {
+  for (const pos of positionen) if (getProdukt(pos.produktId)) ziel.set(pos.produktId, (ziel.get(pos.produktId) ?? 0) + pos.menge);
+}
+
+const artikelSumme = (zeilen: MengenZeile[]) => zeilen.reduce((s, z) => s + z.menge, 0);
+
+export type PackBestellung = { id: string; besteller: string; positionen: MengenZeile[]; artikel: number; betrag: number };
+
+// Eine Tüte: ein Teilnehmer bzw. (teilnehmerId null) alle Sammel-Link-Bestellungen ohne Zuordnung.
+export type PackBlock = { teilnehmerId: string | null; name: string; positionen: MengenZeile[]; artikel: number; bestellungen: PackBestellung[] };
+
+export type Packliste = {
+  teilnehmer: PackBlock[]; // nur Teilnehmende mit Bestellungen, nach Namen sortiert
+  ohneZuordnung: PackBlock | null; // übergibt die Kontaktperson
+  summe: MengenZeile[];
+  artikel: number;
+};
+
+export const OHNE_ZUORDNUNG = "Ohne Zuordnung (Sammel-Link)";
+
+export function packliste(aktion: Pick<Aktion, "code" | "teilnehmer">, alleBestellungen: Bestellung[]): Packliste {
+  const bekannt = new Map(aktion.teilnehmer.map((t) => [t.id, t.name]));
+  const gruppen = new Map<string | null, Bestellung[]>();
+  for (const b of alleBestellungen) {
+    if (b.aktionCode !== aktion.code || !bestellungZaehlt(b)) continue;
+    const id = b.teilnehmerId && bekannt.has(b.teilnehmerId) ? b.teilnehmerId : null;
+    gruppen.set(id, [...(gruppen.get(id) ?? []), b]);
+  }
+  const block = (id: string | null, liste: Bestellung[]): PackBlock => {
+    const mengen = new Map<string, number>();
+    const bestellungen = liste.map((b) => {
+      mengenAddieren(mengen, b.positionen);
+      const einzeln = new Map<string, number>();
+      mengenAddieren(einzeln, b.positionen);
+      const positionen = mengenZeilen(einzeln);
+      return { id: b.id, besteller: b.besteller.name, positionen, artikel: artikelSumme(positionen), betrag: bestellWerte(b).umsatz };
+    });
+    const positionen = mengenZeilen(mengen);
+    return { teilnehmerId: id, name: id ? bekannt.get(id)! : OHNE_ZUORDNUNG, positionen, artikel: artikelSumme(positionen), bestellungen };
+  };
+  const teilnehmer = [...gruppen]
+    .filter(([id]) => id !== null)
+    .map(([id, liste]) => block(id, liste))
+    .filter((b) => b.artikel > 0)
+    .sort((a, b) => a.name.localeCompare(b.name, "de", { numeric: true }));
+  const ohne = gruppen.has(null) ? block(null, gruppen.get(null)!) : null;
+  const ohneZuordnung = ohne && ohne.artikel > 0 ? ohne : null;
+
+  const summe = new Map<string, number>();
+  for (const b of [...teilnehmer, ...(ohneZuordnung ? [ohneZuordnung] : [])]) for (const z of b.positionen) summe.set(z.produkt.id, (summe.get(z.produkt.id) ?? 0) + z.menge);
+  const summeZeilen = mengenZeilen(summe);
+  return { teilnehmer, ohneZuordnung, summe: summeZeilen, artikel: artikelSumme(summeZeilen) };
+}
+
+export type EinkaufsZeile = { produkt: Produkt; jeAktion: Record<string, number>; menge: number };
+
+export type Einkaufsliste = {
+  aktionen: { code: string; gruppenname: string; artikel: number }[];
+  zeilen: EinkaufsZeile[]; // nur Produkte mit Menge > 0
+  artikel: number;
+};
+
+// Sammel-Einkaufsliste über mehrere Aktionen: Summe je Produkt, aufgeteilt nach Aktion.
+// Rechnet bewusst direkt aus den Bestellungen (nicht aus der Packliste) – der Test prüft, dass beides übereinstimmt.
+export function einkaufsliste(auswahl: { aktion: Pick<Aktion, "code" | "gruppenname">; bestellungen: Bestellung[] }[]): Einkaufsliste {
+  const gesamt = new Map<string, number>();
+  const jeAktion = new Map<string, Map<string, number>>();
+  const aktionen = auswahl.map(({ aktion, bestellungen }) => {
+    const mengen = new Map<string, number>();
+    for (const b of bestellungen) if (b.aktionCode === aktion.code && bestellungZaehlt(b)) mengenAddieren(mengen, b.positionen);
+    jeAktion.set(aktion.code, mengen);
+    for (const [id, m] of mengen) gesamt.set(id, (gesamt.get(id) ?? 0) + m);
+    return { code: aktion.code, gruppenname: aktion.gruppenname, artikel: [...mengen.values()].reduce((s, m) => s + m, 0) };
+  });
+  const zeilen = mengenZeilen(gesamt).map(({ produkt, menge }) => ({
+    produkt,
+    menge,
+    jeAktion: Object.fromEntries(aktionen.map((a) => [a.code, jeAktion.get(a.code)!.get(produkt.id) ?? 0])),
+  }));
+  return { aktionen, zeilen, artikel: artikelSumme(zeilen) };
+}
+
+// Kandidaten für den Einkauf: Bestellschluss erreicht, noch nicht eingekauft (optional auch schon eingekaufte, z. B. zum Nachdrucken).
+// Zeitraum bezieht sich auf das Datum des Bestellschlusses (YYYY-MM-DD, jeweils einschließlich, Ortszeit Berlin).
+export function fuerEinkauf(
+  aktion: Pick<Aktion, "status" | "startDatum" | "endDatum">,
+  filter: { von?: string; bis?: string; mitEingekauft?: boolean } = {},
+  jetzt = Date.now(),
+): boolean {
+  const s = aktionStatus(aktion, jetzt);
+  if (s !== "bestellschluss" && !(filter.mitEingekauft && s === "eingekauft")) return false;
+  const tag = new Date(aktion.endDatum).toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" }); // YYYY-MM-DD
+  return (!filter.von || tag >= filter.von) && (!filter.bis || tag <= filter.bis);
+}

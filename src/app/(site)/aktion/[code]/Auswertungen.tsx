@@ -5,10 +5,9 @@ import { useState } from "react";
 import { ProduktBild } from "@/components/ProduktBild";
 import { Button } from "@/components/ui/button";
 import { Leerzustand } from "@/components/ui/zustaende";
-import { PRODUKTE } from "@/data/produkte";
 import type { Aktion, Bestellung } from "@/data/types";
 import type { AktionKennzahlen } from "@/lib/berechnungen";
-import { bestellWerte } from "@/lib/berechnungen";
+import { bestellWerte, packliste } from "@/lib/berechnungen";
 import { cn, euro, zahl } from "@/lib/utils";
 
 export function Rangliste({ k }: { k: AktionKennzahlen }) {
@@ -117,25 +116,17 @@ export function Verlauf({ aktion, bestellungen }: { aktion: Aktion; bestellungen
 }
 
 // Packliste: Wer bekommt welche Ware? So wird die Sammellieferung pro Person vorsortiert.
+// Gleiche Berechnung wie die Packliste des Teams (packliste in src/lib/berechnungen.ts).
 export function Verteilung({ aktion, bestellungen }: { aktion: Aktion; bestellungen: Bestellung[] }) {
+  const liste = packliste(aktion, bestellungen);
   // Nur Produkte zeigen, die in dieser Aktion bestellt wurden – sonst wird die Tabelle unnötig breit.
-  const bestellt = new Set(bestellungen.flatMap((b) => b.positionen.map((p) => p.produktId)));
-  const produkte = PRODUKTE.filter((p) => bestellt.has(p.id));
-  const proPerson = new Map<string | null, Map<string, number>>();
-  for (const b of bestellungen) {
-    const m = proPerson.get(b.teilnehmerId) ?? new Map<string, number>();
-    for (const p of b.positionen) m.set(p.produktId, (m.get(p.produktId) ?? 0) + p.menge);
-    proPerson.set(b.teilnehmerId, m);
-  }
-  const zeilen = [
-    ...aktion.teilnehmer.map((t) => ({ id: t.id as string | null, name: t.name })),
-    { id: null, name: "Ohne Zuordnung (Sammel-Link) – übergibt die Kontaktperson" },
-  ]
-    .map((z) => ({ ...z, mengen: proPerson.get(z.id) ?? new Map<string, number>() }))
-    .filter((z) => z.mengen.size > 0)
-    .sort((a, b) => (a.id === null ? 1 : b.id === null ? -1 : a.name.localeCompare(b.name, "de", { numeric: true })));
-
-  const summe = (pid: string) => zeilen.reduce((s, z) => s + (z.mengen.get(pid) ?? 0), 0);
+  const produkte = liste.summe.map((z) => z.produkt);
+  const zeilen = [...liste.teilnehmer, ...(liste.ohneZuordnung ? [liste.ohneZuordnung] : [])].map((b) => ({
+    id: b.teilnehmerId,
+    name: b.teilnehmerId ? b.name : `${b.name} – übergibt die Kontaktperson`,
+    mengen: new Map(b.positionen.map((z) => [z.produkt.id, z.menge])),
+  }));
+  const summe = (pid: string) => liste.summe.find((z) => z.produkt.id === pid)?.menge ?? 0;
 
   if (zeilen.length === 0) return <Leerzustand titel="Noch nichts zu verteilen" text="Sobald Bestellungen da sind, seht ihr hier, wer welche Ware bekommt." />;
 

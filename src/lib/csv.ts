@@ -1,5 +1,6 @@
 import { getProdukt } from "@/data/produkte";
 import type { Aktion, Bestellung } from "@/data/types";
+import type { Einkaufsliste, Packliste } from "./berechnungen";
 
 const feld = (v: string | number) => {
   const s = typeof v === "number" ? v.toFixed(2).replace(".", ",") : v;
@@ -8,7 +9,11 @@ const feld = (v: string | number) => {
 
 const STATUS: Record<Bestellung["status"], string> = { bestaetigt: "bestätigt", unbestaetigt: "unbestätigt", storniert: "storniert" };
 
-// Semikolon + BOM: öffnet sich in deutschem Excel ohne Import-Dialog korrekt.
+// Semikolon + BOM + CRLF: öffnet sich in deutschem Excel ohne Import-Dialog korrekt.
+const BOM = "﻿";
+const ZEILENENDE = "\r\n";
+
+// Alle Bestellungen einer Aktion, eine Zeile je Position.
 export function bestellungenAlsCsv(aktion: Aktion, bestellungen: Bestellung[]): string {
   const namen = new Map(aktion.teilnehmer.map((t) => [t.id, t.name]));
   const kopf = [
@@ -38,7 +43,28 @@ export function bestellungenAlsCsv(aktion: Aktion, bestellungen: Bestellung[]): 
       );
     }
   }
-  return "﻿" + zeilen.join("\r\n");
+  return BOM + zeilen.join(ZEILENENDE);
+}
+
+// Sammel-Einkaufsliste (Paket 11): eine Zeile je Produkt, eine Spalte je Aktion, dann die Summe.
+export function einkaufslisteAlsCsv(liste: Einkaufsliste): string {
+  const kopf = ["Produkt", "Artikelnummer", ...liste.aktionen.map((a) => `${a.gruppenname} (${a.code})`), "Summe"];
+  const zeilen = [kopf.map(feld).join(";")];
+  for (const z of liste.zeilen) {
+    zeilen.push([feld(z.produkt.name), feld(z.produkt.id), ...liste.aktionen.map((a) => String(z.jeAktion[a.code] ?? 0)), String(z.menge)].join(";"));
+  }
+  zeilen.push(["Summe", "", ...liste.aktionen.map((a) => String(a.artikel)), String(liste.artikel)].map((x) => feld(x)).join(";"));
+  return BOM + zeilen.join(ZEILENENDE);
+}
+
+// Etiketten je Tüte (Paket 11) für den Etikettendrucker: Name, Aktionscode, Anzahl Artikel.
+// Die Sammel-Link-Bestellungen ohne Zuordnung bekommen ein eigenes Etikett (übergibt die Kontaktperson).
+export function etikettenAlsCsv(aktion: Pick<Aktion, "code">, liste: Packliste): string {
+  const zeilen = ["Name;Aktionscode;Artikel"];
+  for (const b of [...liste.teilnehmer, ...(liste.ohneZuordnung ? [liste.ohneZuordnung] : [])]) {
+    zeilen.push([feld(b.name), feld(aktion.code), String(b.artikel)].join(";"));
+  }
+  return BOM + zeilen.join(ZEILENENDE);
 }
 
 export function csvHerunterladen(dateiname: string, inhalt: string) {

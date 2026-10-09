@@ -137,3 +137,23 @@ describe("Migration 0007_aktionsstatus", () => {
     await pg.close();
   });
 });
+
+describe("Migration 0008_lieferadresse", () => {
+  it("ergänzt die Lieferadresse leer, bestehende Aktionen bleiben unverändert", async () => {
+    const pg = new PGlite();
+    const vorher = ["0000_start", "0001_regeln_und_rate_limits", "0002_bestellbestaetigung", "0003_bestellaenderungen", "0004_datenschutz", "0005_loeschkonzept", "0006_admin_konten", "0007_aktionsstatus"];
+    for (const datei of vorher) for (const s of await anweisungen(`${datei}.sql`)) await pg.exec(s);
+    await pg.exec(`
+      insert into aktionen (code, verwaltungs_token, gruppenname, typ, plz, projekt, zielbetrag, status, start_datum, end_datum, kontakt) values
+        ('ALT008', 'tok_a', 'A', 'verein', '70173', 'P', 500, 'laufend', now() - interval '3 days', now() + interval '18 days', '{"name":"Kim"}');
+    `);
+
+    for (const s of await anweisungen("0008_lieferadresse.sql")) await pg.exec(s);
+
+    const rows = await pg.query<{ code: string; kontakt: { name: string }; lieferadresse: unknown; lieferadresse_erinnert_am: unknown }>(
+      "select code, kontakt, lieferadresse, lieferadresse_erinnert_am from aktionen",
+    );
+    expect(rows.rows).toEqual([{ code: "ALT008", kontakt: { name: "Kim" }, lieferadresse: null, lieferadresse_erinnert_am: null }]);
+    await pg.close();
+  });
+});

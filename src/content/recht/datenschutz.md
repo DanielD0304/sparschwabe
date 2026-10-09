@@ -19,7 +19,7 @@ Wir erheben nur die Daten, die für eine Aktion, eine Bestellung oder deine Anfr
 
 ### Aktion anlegen (Kontaktperson)
 
-Name, E-Mail-Adresse und Telefonnummer der Kontaktperson, Name und Art der Gruppe, Postleitzahl, Projekt und Ziel der Aktion sowie der Zeitpunkt der Bestätigungen (volljährige Kontaktperson; bei Schulklassen und Abschlussjahrgängen: Schulleitung informiert). Wir brauchen diese Angaben, um die Aktion durchzuführen, die Ware an die Kontaktperson zu liefern und mit der Gruppe abzurechnen. Absprachen mit der Kontaktperson (z. B. zum Liefertermin) halten wir intern als kurze Notiz fest.
+Name, E-Mail-Adresse, Telefonnummer und Lieferadresse der Kontaktperson, Name und Art der Gruppe, Postleitzahl, Projekt und Ziel der Aktion sowie der Zeitpunkt der Bestätigungen (volljährige Kontaktperson; bei Schulklassen und Abschlussjahrgängen: Schulleitung informiert). Wir brauchen diese Angaben, um die Aktion durchzuführen, die Ware an die Kontaktperson zu liefern und mit der Gruppe abzurechnen. Absprachen mit der Kontaktperson (z. B. zum Liefertermin) halten wir intern als kurze Notiz fest.
 
 Rechtsgrundlage: [Platzhalter: z. B. Art. 6 Abs. 1 lit. b DSGVO]
 
@@ -67,7 +67,7 @@ Mit den Dienstleistern bestehen Verträge zur Auftragsverarbeitung. [Platzhalter
 
 ## 5. Speicherdauer
 
-- Aktionen und Bestellungen: Nach Abschluss einer Aktion (Lieferung und Abrechnung) oder nach ihrer Stornierung löschen wir nach {{LOESCHFRIST_TAGE}} Tagen alle Namen, E-Mail-Adressen und Telefonnummern sowie unsere internen Notizen zur Aktion. Teilnehmende werden in „Teilnehmer 1, 2, …“ umbenannt. Übrig bleiben nur Mengen und Beträge ohne Personenbezug.
+- Aktionen und Bestellungen: Nach Abschluss einer Aktion (Lieferung und Abrechnung) oder nach ihrer Stornierung löschen wir nach {{LOESCHFRIST_TAGE}} Tagen alle Namen, E-Mail-Adressen, Telefonnummern und Lieferadressen sowie unsere internen Notizen zur Aktion. Teilnehmende werden in „Teilnehmer 1, 2, …“ umbenannt. Übrig bleiben nur Mengen und Beträge ohne Personenbezug.
 - Kontaktanfragen: Löschung nach {{LOESCHFRIST_TAGE}} Tagen.
 - Nicht bestätigte Bestellungen: Löschung nach Ablauf des Bestätigungslinks.
 - [Platzhalter: gesetzliche Aufbewahrungspflichten, z. B. für Rechnungen]

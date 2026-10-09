@@ -1,11 +1,12 @@
 "use client";
 
-import { ArrowLeft, CalendarCheck, Check, KeyRound, Link2, Mail, PartyPopper, Phone, ShoppingBag, Target, Truck, UserRound, X } from "lucide-react";
+import { ArrowLeft, CalendarCheck, Check, KeyRound, Link2, Mail, MapPin, PartyPopper, Phone, ShoppingBag, Target, Truck, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { Betrag } from "@/components/Betrag";
 import { KampagnenwegKarte } from "@/components/Kampagnenweg";
+import { LieferadresseFormular } from "@/components/LieferadresseFormular";
 import { Countdown } from "@/components/Countdown";
 import { Fortschritt } from "@/components/Fortschritt";
 import { MitmachenLinkBox, SammelLinkBox } from "@/components/SammelLinkBox";
@@ -14,6 +15,7 @@ import { Badge, Card, Container } from "@/components/ui/misc";
 import { Fehlerzustand, Ladezustand } from "@/components/ui/zustaende";
 import { AKTION_TYP_LABEL, type Aktion, type AktionStatus } from "@/data/types";
 import { aktionKennzahlen, aktionPhase, aktionStatus, lieferDatum, STATUS_LABEL, STATUS_TON, wegStand } from "@/lib/berechnungen";
+import { adresseZeilen } from "@/lib/lieferadresse";
 import { useSeitentitel } from "@/lib/useSeitentitel";
 import { cn, datum, euro, euroGanz, zahl } from "@/lib/utils";
 import type { DashboardDaten } from "@/data/api";
@@ -177,6 +179,21 @@ function Dashboard() {
 
           <div className="flex min-w-0 flex-col gap-4">
             <AblaufKarte aktion={aktion} status={status} artikel={k.artikel} />
+            {status !== "storniert" && status !== "abgeschlossen" && (
+              <LieferadresseKarte
+                aktion={aktion}
+                status={status}
+                onSpeichern={async (lieferadresse) => {
+                  try {
+                    await apiSenden(`/api/aktionen/${aktion.code}/lieferadresse`, "POST", { k: token, lieferadresse });
+                    await neuLaden();
+                    return null;
+                  } catch (e) {
+                    return e instanceof Error ? e.message : "Das hat nicht geklappt.";
+                  }
+                }}
+              />
+            )}
             {daten.ansprechpartner && <AnsprechpartnerKarte person={daten.ansprechpartner} />}
             {sammeln && <SammelLinkBox aktion={aktion} />}
           </div>
@@ -354,6 +371,55 @@ function AblaufKarte({ aktion, status, artikel }: { aktion: Aktion; status: Akti
             );
           })}
         </ol>
+      )}
+    </Card>
+  );
+}
+
+// Lieferadresse (Paket 11): beim Anlegen freiwillig, bis zum Bestellschluss Pflicht. Ändern selbst, bis eingekauft ist.
+function LieferadresseKarte({
+  aktion,
+  status,
+  onSpeichern,
+}: {
+  aktion: Aktion;
+  status: AktionStatus;
+  onSpeichern: (adresse: NonNullable<Aktion["lieferadresse"]>) => Promise<string | null>;
+}) {
+  const [offen, setOffen] = useState(false);
+  const aenderbar = status === "vorbereitung" || status === "laufend" || status === "pausiert" || status === "bestellschluss";
+  const fehlt = !aktion.lieferadresse;
+  return (
+    <Card className={cn(fehlt && "border-primary/40 bg-primary-soft/40")}>
+      <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-ink-muted">
+        <MapPin className="size-4" aria-hidden /> Lieferadresse
+      </p>
+      {aktion.lieferadresse ? (
+        <div className="mt-2 text-[15px]">
+          <p className="font-semibold">{aktion.kontakt.name}</p>
+          {adresseZeilen(aktion.lieferadresse).map((z) => <p key={z}>{z}</p>)}
+        </div>
+      ) : (
+        <p className="mt-2 text-[15px]">
+          <strong>Wohin sollen wir liefern?</strong> Bitte trag die Adresse bis zum Bestellschluss am {datum(aktion.endDatum)} ein – wir liefern alles in
+          einer Lieferung an dich.
+        </p>
+      )}
+      {aenderbar ? (
+        fehlt || offen ? (
+          <LieferadresseFormular
+            wert={aktion.lieferadresse}
+            onSpeichern={async (a) => {
+              const fehler = await onSpeichern(a);
+              if (!fehler) setOffen(false);
+              return fehler;
+            }}
+          />
+        ) : (
+          <button type="button" className="mt-2 text-sm font-semibold text-primary hover:underline" onClick={() => setOffen(true)}>Adresse ändern</button>
+        )
+      ) : (
+        <p className="mt-2 text-sm text-ink-muted">Die Ware ist eingekauft. Hat sich die Adresse geändert? Bitte melde dich bei uns.</p>
       )}
     </Card>
   );

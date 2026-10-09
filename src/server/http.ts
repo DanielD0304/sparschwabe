@@ -50,6 +50,16 @@ export async function darfVerwalten(token: string | null | undefined, sollToken:
   return true;
 }
 
+// Cron-Routen (Löschfrist, Erinnerungen): Kopfzeile „Authorization: Bearer <CRON_SECRET>“ (Vercel setzt sie selbst).
+// Ohne CRON_SECRET (mind. 16 Zeichen) lehnen alle Cron-Routen ab.
+export function cronBerechtigt(req: Request): boolean {
+  const geheim = process.env.CRON_SECRET;
+  if (!geheim || geheim.length < 16) return false;
+  const soll = Buffer.from(`Bearer ${geheim}`);
+  const ist = Buffer.from(req.headers.get("authorization") ?? "");
+  return ist.length === soll.length && timingSafeEqual(ist, soll);
+}
+
 export async function begrenzt(req: Request, name: string, max: number, fensterMs: number) {
   return !(await erlaubt(`${name}:${clientIp(req)}`, max, fensterMs));
 }

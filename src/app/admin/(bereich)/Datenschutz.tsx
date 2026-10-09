@@ -115,7 +115,7 @@ function AuskunftSuche({ onGeaendert, darfLoeschen }: { onGeaendert: () => void;
                 <p>Zu <strong>{ergebnis.email}</strong> gespeichert:</p>
                 <ul className="mt-2 list-disc space-y-1 pl-5">
                   {ergebnis.aktionenAlsKontaktperson.map((a) => (
-                    <li key={a.code}>Kontaktperson der Aktion {a.gruppenname} ({a.code}, {a.status})</li>
+                    <li key={a.code}>Kontaktperson der Aktion {a.gruppenname} ({a.code}, {a.status}){a.lieferadresse ? ", mit Lieferadresse" : ""}</li>
                   ))}
                   {ergebnis.bestellungen.map((b) => (
                     <li key={b.id}>Bestellung bei {b.gruppenname} ({b.aktionCode}) vom {datumZeit(b.datum)} als „{b.besteller.name}“, {b.status}</li>

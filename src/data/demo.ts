@@ -194,6 +194,7 @@ export function erzeugeDemoDaten(jetzt = Date.now()): { aktionen: Aktion[]; best
     startDatum: new Date(tsvStart).toISOString(),
     endDatum: new Date(tsvStart + AKTION_DAUER_TAGE * TAG).toISOString(),
     kontakt: { name: "Sabine Krüger", email: "jugend@tsv-musterstadt.example", telefon: "07071 555 0123" },
+    lieferadresse: { strasse: "Sportplatzweg 3", zusatz: "c/o Vereinsheim TSV", plz: "72070", ort: "Musterstadt" },
   };
   const tsvBestellungen = erzeugeBestellungen({
     aktion: tsv,
@@ -243,6 +244,7 @@ export function erzeugeDemoDaten(jetzt = Date.now()): { aktionen: Aktion[]; best
     startDatum: new Date(klaStart).toISOString(),
     endDatum: new Date(klaStart + AKTION_DAUER_TAGE * TAG).toISOString(),
     kontakt: { name: "Herr Scholz", email: "5b@gesamtschule-am-park.example", telefon: "0341 555 0588" },
+    lieferadresse: { strasse: "Parkallee 12", zusatz: "Sekretariat", plz: "04109", ort: "Leipzig" },
   };
   const klaBestellungen = erzeugeBestellungen({
     aktion: kla,

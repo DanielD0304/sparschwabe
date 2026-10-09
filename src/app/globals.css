@@ -59,6 +59,33 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Druck (Paket 11): Einkaufsliste und Packliste auf A4. Bedienelemente bekommen „print:hidden“. */
+@page {
+  size: A4;
+  margin: 14mm 12mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #fff;
+    font-size: 10.5pt;
+  }
+  /* Blöcke (eine Tüte, eine Tabelle) nicht über den Seitenrand trennen; Beilagen jeweils auf eine eigene Seite */
+  .druck-block {
+    break-inside: avoid;
+  }
+  .druck-seite {
+    break-before: page;
+  }
+  thead {
+    display: table-header-group;
+  }
+  tr {
+    break-inside: avoid;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
