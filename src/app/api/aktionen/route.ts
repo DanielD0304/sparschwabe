@@ -2,6 +2,7 @@
 import { randomBytes } from "node:crypto";
 import type { AktionTyp } from "@/data/types";
 import { lieferadressePruefen } from "@/lib/lieferadresse";
+import { rechnungsempfaengerPruefen } from "@/lib/rechnungsempfaenger";
 import { neuerCode } from "@/lib/utils";
 import { aktionAngelegtMail, neueAktionTeamMail, sendeMailSicher } from "@/server/mail";
 import { Ablehnung, aktionAnlegen } from "@/server/repo";
@@ -19,6 +20,9 @@ export async function POST(req: Request) {
     // Lieferadresse ist beim Anlegen freiwillig (Pflicht erst bis zum Bestellschluss)
     const lieferadresse = lieferadressePruefen(b.lieferadresse);
     if (lieferadresse.fehler) throw new Ablehnung(400, lieferadresse.fehler);
+    // Abweichender Rechnungsempfänger (Paket 12), ebenfalls freiwillig
+    const rechnung = rechnungsempfaengerPruefen(b.rechnungsempfaenger);
+    if (rechnung.fehler) throw new Ablehnung(400, rechnung.fehler);
     const daten = {
       gruppenname: text(b.gruppenname, 120),
       typ: b.typ as AktionTyp,
@@ -32,6 +36,7 @@ export async function POST(req: Request) {
       volljaehrigBestaetigtAm: b.volljaehrig === true ? new Date() : null,
       schulleitungBestaetigtAm: b.typ !== "verein" && b.schulleitung === true ? new Date() : null,
       lieferadresse: lieferadresse.adresse,
+      rechnungsempfaenger: rechnung.empfaenger,
     };
     if (daten.gruppenname.length < 3 || !TYPEN.includes(daten.typ) || !/^\d{5}$/.test(daten.plz) || daten.projekt.length < 3) {
       throw new Ablehnung(400, "Bitte Gruppe, Typ, Postleitzahl und Projekt vollständig angeben.");

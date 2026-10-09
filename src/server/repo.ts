@@ -15,6 +15,7 @@ import {
   type Kontaktanfrage,
   type Lieferadresse,
   type NotizTyp,
+  type Rechnungsempfaenger,
   type Spur,
   type Teilnehmer,
 } from "@/data/types";
@@ -33,9 +34,10 @@ import {
 } from "@/lib/berechnungen";
 import { AKTION_DAUER_TAGE, BESTAETIGUNG_STUNDEN, LIEFERADRESSE_ERINNERUNG_TAGE } from "@/lib/brand";
 import { gleicheAdresse, lieferadressePruefen } from "@/lib/lieferadresse";
+import { rechnungsempfaengerPruefen } from "@/lib/rechnungsempfaenger";
 import { neueId, neuerCode } from "@/lib/utils";
 import { db, type DbOderTx, type Tx } from "./db";
-import { adminNutzer, aktionen, aktionNotizen, bestellungen, kampagnen, kontaktanfragen, teilnehmer } from "./schema";
+import { adminNutzer, aktionen, aktionNotizen, bestellungen, kampagnen, kontaktanfragen, rechnungen, teilnehmer } from "./schema";
 
 const MAX_TEILNEHMER = 300;
 
@@ -66,6 +68,7 @@ function zuAktion(r: AktionRow, tn: Teilnehmer[]): Aktion {
     liefertermin: r.liefertermin ?? null,
     verlaengertAm: r.verlaengertAm?.toISOString() ?? null,
     lieferadresse: r.lieferadresse ?? null,
+    rechnungsempfaenger: r.rechnungsempfaenger ?? null,
   };
 }
 
@@ -156,6 +159,7 @@ export type NeueAktionDaten = {
   volljaehrigBestaetigtAm: Date | null;
   schulleitungBestaetigtAm: Date | null;
   lieferadresse?: Lieferadresse | null; // optional beim Anlegen (Paket 11)
+  rechnungsempfaenger?: Rechnungsempfaenger | null; // optional beim Anlegen (Paket 12)
 };
 
 export async function aktionAnlegen(daten: NeueAktionDaten): Promise<{ aktion: Aktion; token: string }> {
@@ -560,6 +564,12 @@ export async function wegWaehlen(code: string, abArtikeln: number, spur: Spur) {
     const phase = aktionPhase(geladen.aktion);
     if (phase === "abgeschlossen") throw new Ablehnung(409, "Die Aktion ist abgeschlossen.");
     if (phase === "storniert") throw new Ablehnung(409, "Diese Aktion wurde abgesagt.");
+    // Paket 12: Die gestellte Rechnung enthält die Boni – danach ist der Weg fest (Korrektur nur über Storno durch das Team).
+    const [gestellt] = await tx
+      .select({ id: rechnungen.id })
+      .from(rechnungen)
+      .where(and(eq(rechnungen.aktionCode, geladen.aktion.code), eq(rechnungen.art, "rechnung"), eq(rechnungen.status, "gestellt")));
+    if (gestellt) throw new Ablehnung(409, "Eure Rechnung ist schon gestellt – die Belohnungen stehen fest. Bitte melde dich bei uns, wenn etwas nicht stimmt.");
     const best = await ladeBestellungen(code, tx);
     const kamp = await ladeKampagnen(tx);
     const stand = wegStand(geladen.aktion, aktionKennzahlen(geladen.aktion, best), kamp);
@@ -576,7 +586,7 @@ export async function wegWaehlen(code: string, abArtikeln: number, spur: Spur) {
 // ---------- Ablauf im internen Bereich (Paket 10) ----------
 
 // Lädt die Aktion gesperrt; anonymisierte Aktionen lassen sich nicht mehr ändern.
-async function aenderbareAktion(tx: Tx, code: string) {
+export async function aenderbareAktion(tx: Tx, code: string) {
   const geladen = await aktionLesen(tx, code, "update");
   if (!geladen) throw new Ablehnung(404, "Diese Aktion gibt es nicht.");
   if (geladen.aktion.anonymisiertAm) throw new Ablehnung(409, "Diese Aktion ist bereits anonymisiert und kann nicht mehr geändert werden.");
@@ -677,6 +687,24 @@ export async function lieferadresseSetzen(
     const vorher = aktion.lieferadresse ?? null;
     if (gleicheAdresse(vorher, adresse)) return { aktion, vorher };
     const [row] = await tx.update(aktionen).set({ lieferadresse: adresse }).where(eq(aktionen.code, aktion.code)).returning();
+    return { aktion: zuAktion(row, aktion.teilnehmer), vorher };
+  });
+}
+
+// ---------- Rechnungsempfänger (Paket 12) ----------
+
+// Abweichender Rechnungsempfänger (null = Gruppe, Kontaktperson, Lieferadresse). Nur das Team, bis zum Abschluss.
+// Wirkt nur auf künftige Rechnungen; gestellte Rechnungen bleiben, wie sie sind.
+export async function rechnungsempfaengerSetzen(code: string, roh: unknown): Promise<{ aktion: Aktion; vorher: Rechnungsempfaenger | null }> {
+  const { empfaenger, fehler } = rechnungsempfaengerPruefen(roh);
+  if (fehler) throw new Ablehnung(400, fehler);
+  const d = await db();
+  return d.transaction(async (tx) => {
+    const { aktion } = await aenderbareAktion(tx, code);
+    if (aktionStatus(aktion) === "storniert") throw new Ablehnung(409, "Bei stornierten Aktionen gibt es keine Rechnung.");
+    const vorher = aktion.rechnungsempfaenger ?? null;
+    if (JSON.stringify(vorher) === JSON.stringify(empfaenger)) return { aktion, vorher };
+    const [row] = await tx.update(aktionen).set({ rechnungsempfaenger: empfaenger }).where(eq(aktionen.code, aktion.code)).returning();
     return { aktion: zuAktion(row, aktion.teilnehmer), vorher };
   });
 }

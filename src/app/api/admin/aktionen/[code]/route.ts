@@ -1,10 +1,12 @@
 // Eine Aktion im internen Bereich (Paket 10). GET: Detailseite (alle Rollen). PATCH: genau eine Änderung je Aufruf (Rolle team):
 // { status } · { verlaengernTage } · { liefertermin: "YYYY-MM-DD" | null } · { ansprechpartnerId: string | null }
-// · { lieferadresse: { strasse, zusatz, plz, ort } } (Paket 11).
+// · { lieferadresse: { strasse, zusatz, plz, ort } } (Paket 11)
+// · { rechnungsempfaenger: { name, ansprechperson, adresse } | null } (Paket 12).
 // Statuswechsel, Verlängerung und Liefertermin gehen per Mail an die Kontaktperson; alles landet im Protokoll.
 import { darf } from "@/data/admin";
 import type { AdminAktionDaten } from "@/data/api";
 import { AKTION_STATUS, type Aktion, type AktionStatus } from "@/data/types";
+import { rechnungsKonfig, rechnungsKonfigFehler } from "@/lib/brand";
 import { protokollieren, protokollLaden, teamKurz } from "@/server/adminKonten";
 import { adminPruefen, jsonBody, ok, sicher } from "@/server/http";
 import { aktionAblaufMail, sendeMailSicher, type AblaufAenderung } from "@/server/mail";
@@ -19,8 +21,10 @@ import {
   ladeNotizen,
   lieferadresseSetzen,
   lieferterminSetzen,
+  rechnungsempfaengerSetzen,
   statusSetzen,
 } from "@/server/repo";
+import { abrechnungBerechnen, kurz, ladeRechnungen, ladeZahlungen } from "@/server/rechnungen";
 
 export const runtime = "nodejs";
 
@@ -30,16 +34,29 @@ export async function GET(_req: Request, { params }: { params: Promise<{ code: s
     const { code } = await params;
     const geladen = await ladeAktion(code);
     if (!geladen) throw new Ablehnung(404, "Diese Aktion gibt es nicht.");
-    const [bestellungen, kampagnen, notizen, protokoll, team] = await Promise.all([
+    const [bestellungen, kampagnen, notizen, protokoll, team, rechnungen, zahlungen] = await Promise.all([
       ladeBestellungen(code),
       ladeKampagnen(),
       ladeNotizen(code),
       protokollLaden({ aktionCode: geladen.aktion.code }),
       teamKurz(),
+      ladeRechnungen(code),
+      ladeZahlungen(code),
     ]);
     // „nur_lesen“ bekommt keinen Verwaltungslink – damit ließe sich im Dashboard ändern
     const verwaltungsToken = darf(nutzer.rolle, "team") ? geladen.token : "";
-    return ok<AdminAktionDaten>({ aktion: { ...geladen.aktion, verwaltungsToken }, bestellungen, kampagnen, notizen, protokoll: protokoll.eintraege, team });
+    return ok<AdminAktionDaten>({
+      aktion: { ...geladen.aktion, verwaltungsToken },
+      bestellungen,
+      kampagnen,
+      notizen,
+      protokoll: protokoll.eintraege,
+      team,
+      abrechnung: abrechnungBerechnen(geladen.aktion, bestellungen, kampagnen, rechnungen, zahlungen),
+      rechnungen: rechnungen.map(kurz),
+      zahlungen,
+      rechnungKonfigFehler: rechnungsKonfigFehler(rechnungsKonfig()),
+    });
   });
 }
 
@@ -102,6 +119,14 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ code: 
       const { aktion, vorher } = await lieferadresseSetzen(code, b.lieferadresse, "team");
       if (JSON.stringify(vorher) !== JSON.stringify(aktion.lieferadresse ?? null)) {
         await protokollieren(nutzer, "lieferadresse_gesetzt", { aktionCode: aktion.code, details: { vorher: !!vorher } });
+      }
+      return ok({ ok: true });
+    }
+
+    if ("rechnungsempfaenger" in b) {
+      const { aktion, vorher } = await rechnungsempfaengerSetzen(code, b.rechnungsempfaenger);
+      if (JSON.stringify(vorher) !== JSON.stringify(aktion.rechnungsempfaenger ?? null)) {
+        await protokollieren(nutzer, "rechnungsempfaenger_gesetzt", { aktionCode: aktion.code, details: { empfaenger: !!aktion.rechnungsempfaenger } });
       }
       return ok({ ok: true });
     }

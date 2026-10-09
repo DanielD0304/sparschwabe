@@ -157,3 +157,28 @@ describe("Migration 0008_lieferadresse", () => {
     await pg.close();
   });
 });
+
+describe("Migration 0009_rechnung_zahlung", () => {
+  it("legt Rechnungen und Zahlungen an, bestehende Aktionen bleiben unverändert", async () => {
+    const pg = new PGlite();
+    const vorher = ["0000_start", "0001_regeln_und_rate_limits", "0002_bestellbestaetigung", "0003_bestellaenderungen", "0004_datenschutz", "0005_loeschkonzept", "0006_admin_konten", "0007_aktionsstatus", "0008_lieferadresse"];
+    for (const datei of vorher) for (const s of await anweisungen(`${datei}.sql`)) await pg.exec(s);
+    await pg.exec(`
+      insert into aktionen (code, verwaltungs_token, gruppenname, typ, plz, projekt, zielbetrag, status, start_datum, end_datum, kontakt, lieferadresse) values
+        ('ALT009', 'tok_a', 'A', 'verein', '70173', 'P', 500, 'geliefert', now() - interval '30 days', now() - interval '9 days', '{"name":"Kim"}', '{"ort":"Stuttgart"}');
+    `);
+
+    for (const s of await anweisungen("0009_rechnung_zahlung.sql")) await pg.exec(s);
+
+    const rows = await pg.query("select code, status, kontakt, lieferadresse, rechnungsempfaenger from aktionen");
+    expect(rows.rows).toEqual([{ code: "ALT009", status: "geliefert", kontakt: { name: "Kim" }, lieferadresse: { ort: "Stuttgart" }, rechnungsempfaenger: null }]);
+    // Höchstens eine offene Rechnung je Aktion, gestellte brauchen Nummer und Datum, Zahlungen sind positiv
+    const rechnung = (id: string, status: string, nummer: string | null) =>
+      pg.exec(`insert into rechnungen (id, aktion_code, art, status, nummer, datum, leistungsdatum, betrag, inhalt) values ('${id}', 'ALT009', 'rechnung', '${status}', ${nummer ? `'${nummer}', current_date` : "null, null"}, current_date, 10, '{}')`);
+    await expect(rechnung("r1", "entwurf", null)).resolves.toBeDefined();
+    await expect(rechnung("r2", "entwurf", null)).rejects.toThrow(/rechnungen_offen_uidx/);
+    await expect(pg.exec("update rechnungen set status = 'gestellt' where id = 'r1'")).rejects.toThrow(/rechnungen_nummer_check/);
+    await expect(pg.exec("insert into zahlungen (id, aktion_code, betrag, datum, art, erfasst_von_name) values ('z1', 'ALT009', 0, current_date, 'bar', 'T')")).rejects.toThrow(/zahlungen_betrag_check/);
+    await pg.close();
+  });
+});

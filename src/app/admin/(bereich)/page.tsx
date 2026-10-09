@@ -12,7 +12,7 @@ import type { AdminDaten } from "@/data/api";
 import type { AktionStatus, Bestellposition, Bestellung } from "@/data/types";
 import { getProdukt, PRODUKTE } from "@/data/produkte";
 import { AKTION_STATUS, AKTION_TYP_LABEL } from "@/data/types";
-import { aktionKennzahlen, aktionStatus, bestellWerte, lieferDatum, offenerBetrag, STATUS_LABEL, STATUS_TON, wegStand } from "@/lib/berechnungen";
+import { aktionKennzahlen, aktionStatus, bestellWerte, lieferDatum, STATUS_LABEL, STATUS_TON, wegStand } from "@/lib/berechnungen";
 import { BESTAETIGUNG_STUNDEN } from "@/lib/brand";
 import { cn, datum, datumZeit, euro, zahl } from "@/lib/utils";
 import { apiSenden, useApi } from "@/lib/useApi";
@@ -41,7 +41,9 @@ export default function AdminPage() {
     const k = aktionKennzahlen(a, bestellungen.filter((b) => b.aktionCode === a.code));
     // Kosten der gewählten Belohnungen auf dem Kampagnenweg (inkl. Ziel und ggf. Platz 1)
     const weg = wegStand(a, k, kampagnen);
-    return { a, k, boni: weg?.kostenUns ?? 0, status: aktionStatus(a), offen: offenerBetrag(a, k, weg) };
+    // Offener Betrag vom Server (Paket 12): gleiche Berechnung wie Rechnung und Dashboard
+    const abrechnung = daten.abrechnungen[a.code];
+    return { a, k, boni: weg?.kostenUns ?? 0, status: aktionStatus(a), offen: abrechnung?.stand.offen ?? 0, abrechnung };
   });
   const anzahl = new Map<AktionStatus, number>();
   for (const z of zeilen) anzahl.set(z.status, (anzahl.get(z.status) ?? 0) + 1);
@@ -139,14 +141,14 @@ export default function AdminPage() {
                   Provision uns<span className="block text-xs font-normal text-ink-muted">nach Kampagne, vor Ware & Logistik</span>
                 </th>
                 <th scope="col" className="p-3 text-right">
-                  Offen<span className="block text-xs font-normal text-ink-muted">vorläufig, an uns</span>
+                  Offen<span className="block text-xs font-normal text-ink-muted">an uns, abzügl. Zahlungen</span>
                 </th>
                 <th scope="col" className="p-3">Ansprechpartner</th>
                 <th scope="col" className="w-32 p-3">Ziel</th>
               </tr>
             </thead>
             <tbody>
-              {sichtbar.map(({ a, k, boni, status, offen }) => (
+              {sichtbar.map(({ a, k, boni, status, offen, abrechnung }) => (
                 <tr key={a.code} className="border-b border-line hover:bg-sand/30">
                   <td className="p-3">
                     <Link href={`/admin/aktionen/${a.code}`} className="font-semibold text-primary hover:underline">{a.gruppenname}</Link>
@@ -174,7 +176,14 @@ export default function AdminPage() {
                   <td className="tabular p-3 text-right">{euro(k.umsatz)}</td>
                   <td className="tabular p-3 text-right font-semibold text-money">{euro(k.gruppenanteil)}</td>
                   <td className="tabular p-3 text-right font-semibold">{euro(k.plattform - boni)}</td>
-                  <td className="tabular p-3 text-right font-semibold">{offen > 0 ? euro(offen) : "–"}</td>
+                  <td className="tabular p-3 text-right font-semibold">
+                    {offen > 0 ? euro(offen) : "–"}
+                    {offen > 0 && (
+                      <div className="text-xs font-normal text-ink-muted">
+                        {abrechnung?.vorlaeufig ? "vorläufig" : abrechnung?.stand.ueberfaellig ? <Badge ton="danger">überfällig</Badge> : `fällig ${abrechnung?.faelligAm ? datum(`${abrechnung.faelligAm}T12:00:00Z`) : ""}`}
+                      </div>
+                    )}
+                  </td>
                   <td className="p-3 text-sm">{a.ansprechpartnerId ? (teamName.get(a.ansprechpartnerId) ?? "?") : <span className="text-ink-muted">niemand</span>}</td>
                   <td className="p-3">
                     <Fortschritt anteil={k.fortschritt} groesse="sm" label={`Ziel ${a.gruppenname}`} />
@@ -199,7 +208,7 @@ export default function AdminPage() {
       )}
       <p className="mt-3 text-sm text-ink-muted">
         „Provision uns“ = Verkaufspreis minus Anteil der Gruppe minus Kosten der gewählten Belohnungen auf dem Kampagnenweg (während der Sammelphase: Stand heute). Davon gehen noch Wareneinsatz, Verpackung und Versand der Sammellieferung ab – das ist ausdrücklich kein Gewinn.
-        „Offen“ = Umsatz minus Anteil der Gruppe minus Geld-Boni, bis die Aktion bezahlt ist. Status, Liefertermin, Lieferadresse, Ansprechpartner und Notizen pflegst du auf der Seite der Aktion (Klick auf den Namen); dort auch Packliste und Etiketten. Die Sammel-Einkaufsliste steht unter „Einkauf“.
+        „Offen“ = Rechnungsbetrag (vor der Rechnung vorläufig: Umsatz minus Anteil der Gruppe minus Geld-Boni) minus vermerkte Zahlungen; Fälligkeiten unter „Offene Beträge“. Status, Liefertermin, Lieferadresse, Ansprechpartner und Notizen pflegst du auf der Seite der Aktion (Klick auf den Namen); dort auch Packliste und Etiketten. Die Sammel-Einkaufsliste steht unter „Einkauf“.
         Nach „Abgeschlossen“ oder „Storniert“ beginnt die Löschfrist von {daten.loeschfristTage} Tagen.
       </p>
 

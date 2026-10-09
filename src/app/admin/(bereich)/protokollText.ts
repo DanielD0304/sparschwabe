@@ -1,8 +1,8 @@
 // Lesbarer Text zu Protokolleinträgen – für die Seite „Protokoll“ und die Detailseite einer Aktion.
 import { type AdminRolle, type ProtokollEintrag, ROLLE_LABEL } from "@/data/admin";
-import { type AktionStatus, NOTIZ_TYP_LABEL, type NotizTyp } from "@/data/types";
+import { type AktionStatus, NOTIZ_TYP_LABEL, type NotizTyp, ZAHLUNGS_ART_LABEL, type ZahlungsArt } from "@/data/types";
 import { STATUS_LABEL } from "@/lib/berechnungen";
-import { datum } from "@/lib/utils";
+import { datum, euro } from "@/lib/utils";
 
 // Kurzer, lesbarer Text zu den Details eines Eintrags; Unbekanntes als JSON.
 export function detailText(e: ProtokollEintrag): string {
@@ -22,6 +22,19 @@ export function detailText(e: ProtokollEintrag): string {
       return d.name ? String(d.name) : "niemand";
     case "lieferadresse_gesetzt":
       return d.vorher ? "geändert" : "eingetragen"; // die Adresse selbst steht nicht im Protokoll (Löschkonzept)
+    case "rechnungsempfaenger_gesetzt":
+      return d.empfaenger ? "abweichender Empfänger" : "Gruppe und Lieferadresse"; // Name und Anschrift nicht im Protokoll (Löschkonzept)
+    case "rechnung_erstellt":
+    case "rechnung_entwurf_verworfen":
+      return typeof d.betrag === "number" ? euro(d.betrag) : "";
+    case "rechnung_gestellt":
+    case "rechnung_versendet":
+      return [d.nummer, typeof d.betrag === "number" ? euro(d.betrag) : null].filter(Boolean).join(" · ");
+    case "rechnung_storniert":
+      return `${d.nummer} → Storno ${d.stornoNummer}`;
+    case "zahlung_vermerkt":
+    case "zahlung_geloescht":
+      return `${euro(Number(d.betrag))} · ${ZAHLUNGS_ART_LABEL[d.art as ZahlungsArt] ?? d.art} · ${datum(`${d.datum}T12:00:00Z`)}`;
     case "notiz_angelegt":
       return NOTIZ_TYP_LABEL[d.typ as NotizTyp] ?? String(d.typ ?? "");
     case "nutzer_angelegt":
