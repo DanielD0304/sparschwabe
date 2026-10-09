@@ -1,4 +1,4 @@
-import { AUSZAHLUNG_TAGE, BRAND, VEREINSEDITION_MIN_MENGE } from "@/lib/brand";
+import { AUSZAHLUNG_TAGE, VEREINSEDITION_MIN_MENGE } from "@/lib/brand";
 
 export type FaqEintrag = { frage: string; antwort: string; kategorie: "Start" | "Verkauf" | "Geld" | "Ware" };
 
@@ -7,7 +7,7 @@ export const FAQ: FaqEintrag[] = [
     kategorie: "Start",
     frage: "Was kostet uns das?",
     antwort:
-      "Nichts. Ihr sammelt erst Bestellungen, wir liefern danach genau das Bestellte in einer Lieferung an eure Kontaktperson. Ihr streckt kein Geld vor, habt keine Ware übrig, und den Versand übernehmen wir.",
+      "Nichts. Ihr sammelt erst Bestellungen, wir liefern danach genau das Bestellte in einer Lieferung an eure Kontaktperson. Ihr streckt kein Geld vor, habt keine Ware übrig, und den Versand übernehmen wir. Bezahlt wird erst, wenn die Ware da ist.",
   },
   {
     kategorie: "Geld",
@@ -36,7 +36,7 @@ export const FAQ: FaqEintrag[] = [
   {
     kategorie: "Geld",
     frage: `Wann und wie wird bezahlt?`,
-    antwort: `Bar bei der Übergabe der Ware – es gibt keine Online-Zahlung, auch nicht über den Sammel-Link. Euren Anteil von 5 € pro Artikel behaltet ihr direkt, den Rest überweist ihr uns innerhalb von ${AUSZAHLUNG_TAGE} Tagen nach Rechnung. Geld-Belohnungen vom Kampagnenweg überweisen wir euch.`,
+    antwort: `Eure Bestellenden zahlen bar bei der Übergabe der Ware an euch – es gibt keine Online-Zahlung, auch nicht über den Sammel-Link. Euren Anteil von 5 € pro Artikel behaltet ihr direkt. Nach der Lieferung bekommt eure Kontaktperson unsere Rechnung über den Rest und zahlt sie innerhalb von ${AUSZAHLUNG_TAGE} Tagen bar oder per Überweisung. Geld-Belohnungen vom Kampagnenweg ziehen wir direkt von der Rechnung ab.`,
   },
   {
     kategorie: "Start",
@@ -58,6 +58,6 @@ export const FAQ: FaqEintrag[] = [
   {
     kategorie: "Start",
     frage: "Wer darf eine Aktion starten?",
-    antwort: `Vereine, Schulklassen, Abschlussjahrgänge und Fördervereine. Bei Minderjährigen braucht es eine volljährige Kontaktperson – bei Abikassen etwa eine Lehrkraft oder ein Elternteil. ${BRAND} ist hier nur ein Arbeitstitel.`,
+    antwort: `Vereine, Schulklassen, Abschlussjahrgänge und Fördervereine. Bei Minderjährigen braucht es eine volljährige Kontaktperson – bei Abikassen etwa eine Lehrkraft oder ein Elternteil. Bei Schulklassen und Abschlussjahrgängen muss außerdem die Schulleitung informiert und einverstanden sein.`,
   },
 ];

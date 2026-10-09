@@ -45,7 +45,7 @@ const ZEITSTRAHL = [
     icon: Banknote,
     wann: `innerhalb von ${AUSZAHLUNG_TAGE} Tagen`,
     titel: "Abrechnen",
-    text: "5 € pro Artikel behaltet ihr direkt. Den Rest überweist ihr uns nach Rechnung; Geld-Belohnungen vom Kampagnenweg zahlen wir euch aufs Vereins- oder Klassenkonto.",
+    text: "5 € pro Artikel behaltet ihr direkt. Nach der Lieferung bekommt eure Kontaktperson unsere Rechnung über den Rest und zahlt sie bar oder per Überweisung – es gibt keine Online-Zahlung. Geld-Belohnungen vom Kampagnenweg ziehen wir direkt von der Rechnung ab.",
     tipp: "Die Abrechnung steht fertig im Dashboard – inklusive CSV für die Kassenprüfung.",
   },
 ];

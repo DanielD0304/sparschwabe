@@ -1,0 +1,155 @@
+"use client";
+
+// Löschkonzept im internen Bereich: Löschfrist sofort anwenden, Auskunft und Löschung auf Anfrage (Paket 08).
+import { Download, Search, ShieldCheck, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Feld, Input } from "@/components/ui/form";
+import { Card } from "@/components/ui/misc";
+import { dateiHerunterladen } from "@/lib/csv";
+import { apiSenden } from "@/lib/useApi";
+import { datumZeit } from "@/lib/utils";
+import type { Auskunft, AuskunftLoeschErgebnis, LoeschErgebnis } from "@/server/loeschen";
+
+const mehrzahl = (n: number, eins: string, viele: string) => `${n} ${n === 1 ? eins : viele}`;
+
+export function Datenschutz({ fristTage, onGeaendert }: { fristTage: number; onGeaendert: () => void }) {
+  return (
+    <Card className="mt-6">
+      <h2 className="flex items-center gap-2 text-xl font-bold"><ShieldCheck className="size-5 text-money" aria-hidden /> Datenschutz</h2>
+      <Loeschfrist fristTage={fristTage} onGeaendert={onGeaendert} />
+      <AuskunftSuche onGeaendert={onGeaendert} />
+    </Card>
+  );
+}
+
+function Loeschfrist({ fristTage, onGeaendert }: { fristTage: number; onGeaendert: () => void }) {
+  const [meldung, setMeldung] = useState<string | null>(null);
+  const [laeuft, setLaeuft] = useState(false);
+  const ausfuehren = async () => {
+    setLaeuft(true);
+    try {
+      const e = await apiSenden<LoeschErgebnis>("/api/admin/loeschen", "POST");
+      setMeldung(
+        `Erledigt: ${mehrzahl(e.aktionen, "Aktion", "Aktionen")} anonymisiert, ${mehrzahl(e.kontaktanfragen, "Kontaktanfrage", "Kontaktanfragen")} und ${mehrzahl(e.verfalleneBestellungen, "verfallene Bestellung", "verfallene Bestellungen")} gelöscht.`,
+      );
+      onGeaendert();
+    } catch (e) {
+      setMeldung(e instanceof Error ? e.message : "Das hat nicht geklappt.");
+    }
+    setLaeuft(false);
+  };
+  return (
+    <div className="mt-4" aria-live="polite">
+      <p className="text-[15px] text-ink-muted">
+        {fristTage} Tage nach „Abschließen“ werden Kontaktdaten, Namen und E-Mail-Adressen der Bestellenden anonymisiert und Teilnehmende in
+        „Teilnehmer 1…n“ umbenannt. Mengen und Beträge bleiben. Kontaktanfragen werden nach {fristTage} Tagen gelöscht. Das läuft täglich
+        automatisch (Cron); hier lässt es sich sofort auslösen.
+      </p>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <Button size="sm" variant="secondary" onClick={ausfuehren} disabled={laeuft}><Trash2 /> Löschfrist jetzt anwenden</Button>
+        {meldung && <span className="text-sm font-semibold text-money">{meldung}</span>}
+      </div>
+    </div>
+  );
+}
+
+function AuskunftSuche({ onGeaendert }: { onGeaendert: () => void }) {
+  const [email, setEmail] = useState("");
+  const [ergebnis, setErgebnis] = useState<Auskunft | null>(null);
+  const [frage, setFrage] = useState(false);
+  const [meldung, setMeldung] = useState<string | null>(null);
+  const [fehler, setFehler] = useState<string | null>(null);
+
+  const suchen = async (ev: React.FormEvent) => {
+    ev.preventDefault();
+    setFehler(null);
+    setMeldung(null);
+    setFrage(false);
+    try {
+      setErgebnis(await apiSenden<Auskunft>("/api/admin/auskunft", "POST", { email }));
+    } catch (e) {
+      setErgebnis(null);
+      setFehler(e instanceof Error ? e.message : "Das hat nicht geklappt.");
+    }
+  };
+
+  const loeschen = async () => {
+    if (!ergebnis) return;
+    try {
+      const e = await apiSenden<AuskunftLoeschErgebnis>("/api/admin/auskunft/loeschen", "POST", { email: ergebnis.email });
+      setMeldung(
+        `Erledigt: ${mehrzahl(e.aktionen, "Aktion", "Aktionen")} (Kontaktdaten), ${mehrzahl(e.bestellungen, "Bestellung", "Bestellungen")} und ${mehrzahl(e.kontaktanfragen, "Kontaktanfrage", "Kontaktanfragen")} bereinigt.`,
+      );
+      setErgebnis(null);
+      onGeaendert();
+    } catch (e) {
+      setFehler(e instanceof Error ? e.message : "Das hat nicht geklappt.");
+    }
+    setFrage(false);
+  };
+
+  const anzahl = ergebnis ? ergebnis.aktionenAlsKontaktperson.length + ergebnis.bestellungen.length + ergebnis.kontaktanfragen.length : 0;
+
+  return (
+    <div className="mt-6 border-t border-line pt-5">
+      <h3 className="text-lg font-bold">Auskunft und Löschung auf Anfrage</h3>
+      <form onSubmit={suchen} className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
+        <Feld id="auskunft-email" label="E-Mail-Adresse der anfragenden Person" className="flex-1">
+          <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" />
+        </Feld>
+        <Button type="submit" variant="secondary"><Search /> Suchen</Button>
+      </form>
+      <div aria-live="polite">
+        {fehler && <p role="alert" className="mt-3 rounded-xl bg-danger-soft p-3 text-sm font-medium text-danger">{fehler}</p>}
+        {meldung && <p className="mt-3 text-sm font-semibold text-money">{meldung}</p>}
+        {ergebnis && (
+          <div className="mt-4 rounded-xl bg-sand/50 p-4 text-[15px]">
+            {anzahl === 0 ? (
+              <p>Zu <strong>{ergebnis.email}</strong> ist nichts gespeichert.</p>
+            ) : (
+              <>
+                <p>Zu <strong>{ergebnis.email}</strong> gespeichert:</p>
+                <ul className="mt-2 list-disc space-y-1 pl-5">
+                  {ergebnis.aktionenAlsKontaktperson.map((a) => (
+                    <li key={a.code}>Kontaktperson der Aktion {a.gruppenname} ({a.code}, {a.status})</li>
+                  ))}
+                  {ergebnis.bestellungen.map((b) => (
+                    <li key={b.id}>Bestellung bei {b.gruppenname} ({b.aktionCode}) vom {datumZeit(b.datum)} als „{b.besteller.name}“, {b.status}</li>
+                  ))}
+                  {ergebnis.kontaktanfragen.map((k) => (
+                    <li key={k.id}>Kontaktanfrage vom {datumZeit(k.datum)}</li>
+                  ))}
+                </ul>
+                {ergebnis.laufendeAktionen.length > 0 && (
+                  <p className="mt-3 rounded-xl bg-warning-soft p-3 text-sm">
+                    <strong>Achtung:</strong> Die Person ist Kontaktperson einer noch nicht abgeschlossenen Aktion ({ergebnis.laufendeAktionen.join(", ")}).
+                    Ohne Kontaktdaten können wir dort weder liefern noch abrechnen – vorher klären.
+                  </p>
+                )}
+                <div className="mt-4 flex flex-wrap items-center gap-2">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => dateiHerunterladen(`auskunft-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(ergebnis, null, 2), "application/json;charset=utf-8")}
+                  >
+                    <Download /> Als JSON herunterladen
+                  </Button>
+                  {frage ? (
+                    <>
+                      <span className="text-sm font-semibold">Alles zu dieser Adresse löschen bzw. anonymisieren? Das lässt sich nicht rückgängig machen.</span>
+                      <Button size="sm" variant="danger" onClick={loeschen}>Ja, löschen</Button>
+                      <Button size="sm" variant="ghost" onClick={() => setFrage(false)}>Abbrechen</Button>
+                    </>
+                  ) : (
+                    <Button size="sm" variant="danger" onClick={() => setFrage(true)}><Trash2 /> Löschen / anonymisieren</Button>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

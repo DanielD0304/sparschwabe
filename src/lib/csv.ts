@@ -42,7 +42,11 @@ export function bestellungenAlsCsv(aktion: Aktion, bestellungen: Bestellung[]): 
 }
 
 export function csvHerunterladen(dateiname: string, inhalt: string) {
-  const blob = new Blob([inhalt], { type: "text/csv;charset=utf-8" });
+  dateiHerunterladen(dateiname, inhalt, "text/csv;charset=utf-8");
+}
+
+export function dateiHerunterladen(dateiname: string, inhalt: string, typ: string) {
+  const blob = new Blob([inhalt], { type: typ });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;

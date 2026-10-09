@@ -129,8 +129,8 @@ function Dashboard() {
               <p className="mt-1 text-[15px]">
                 Aktionscode <strong className="tabular">{aktion.code}</strong>. Als Nächstes: den <strong>Mitmachen-Link</strong> (Tab
                 „Team“) in die Gruppe schicken – jede:r trägt sich ein und bekommt den eigenen Bestell-Link. Nach Bestellschluss am{" "}
-                {datum(aktion.endDatum)} liefern wir alles in einer Lieferung an {aktion.kontakt.name}, pro Person vorsortiert. Versand
-                übernehmen wir, bezahlt wird bar bei der Übergabe.
+                {datum(aktion.endDatum)} liefern wir alles in einer Lieferung an {aktion.kontakt.name}, pro Person vorsortiert. Eure
+                Bestellenden zahlen bar bei der Übergabe; unsere Rechnung zahlst du danach bar oder per Überweisung.
               </p>
               <p className="mt-3 flex items-start gap-2 rounded-xl bg-white/70 p-3 text-sm">
                 <KeyRound className="mt-0.5 size-4 shrink-0 text-money" aria-hidden />

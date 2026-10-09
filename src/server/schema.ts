@@ -23,6 +23,9 @@ export const aktionen = pgTable("aktionen", {
   // Bei Aktionen von vor Paket 06 leer.
   volljaehrigBestaetigtAm: timestamp("volljaehrig_bestaetigt_am", { withTimezone: true }),
   schulleitungBestaetigtAm: timestamp("schulleitung_bestaetigt_am", { withTimezone: true }),
+  // Löschkonzept (Paket 08): Zeitpunkt des Abschlusses startet die Löschfrist; danach sind die Personendaten anonymisiert.
+  abgeschlossenAm: timestamp("abgeschlossen_am", { withTimezone: true }),
+  anonymisiertAm: timestamp("anonymisiert_am", { withTimezone: true }),
   erstellt: timestamp("erstellt", { withTimezone: true }).notNull().defaultNow(),
 });
 

@@ -23,7 +23,8 @@ export default function FuerSchulklassen() {
         ],
         vorteile: [
           "Eine volljährige Kontaktperson reicht – Lehrkraft oder Elternteil.",
-          "Pro Person eine beschriftete Tüte – das Verteilen in der Klasse dauert fünf Minuten.",
+          "Eine Lieferung an die Kontaktperson, pro Person eine beschriftete Tüte – das Verteilen in der Klasse dauert fünf Minuten.",
+          "Keine Online-Zahlung, keine Bankdaten von Schüler:innen: Bezahlt wird bar bei der Übergabe, die Rechnung begleicht die Kontaktperson bar oder per Überweisung.",
           "Abi-Motto auf Trinkflaschen oder Socken – ab 100 Stück als Vereinsedition.",
           "Dashboard mit Zielbalken, den ihr am Elternabend an die Wand werfen könnt.",
           "Erst 3 Wochen Bestellungen sammeln, dann kommt genau das Bestellte – nichts bleibt übrig.",

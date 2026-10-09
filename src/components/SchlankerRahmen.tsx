@@ -2,6 +2,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { BRAND } from "@/lib/brand";
 
+const RECHTLICHES = [
+  ["/impressum", "Impressum"],
+  ["/datenschutz", "Datenschutz"],
+  ["/hinweise-bestellende", "Hinweise für Bestellende"],
+] as const;
+
 // Schlanker Rahmen für Seiten, die fast nur am Handy geöffnet werden (Sammel-Link, Mitmachen).
 export function SchlankerRahmen({ hinweis, children }: { hinweis: string; children: React.ReactNode }) {
   return (
@@ -16,6 +22,13 @@ export function SchlankerRahmen({ hinweis, children }: { hinweis: string; childr
         </div>
       </header>
       <main id="inhalt" className="flex-1">{children}</main>
+      <footer className="border-t border-line">
+        <nav aria-label="Rechtliches" className="mx-auto flex max-w-2xl flex-wrap gap-x-4 gap-y-1 px-4 py-4 text-sm text-ink-muted">
+          {RECHTLICHES.map(([href, label]) => (
+            <Link key={href} href={href} className="hover:text-primary hover:underline">{label}</Link>
+          ))}
+        </nav>
+      </footer>
     </>
   );
 }

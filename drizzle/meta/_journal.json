@@ -36,6 +36,13 @@
       "when": 1791547394191,
       "tag": "0004_datenschutz",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1791551971230,
+      "tag": "0005_loeschkonzept",
+      "breakpoints": true
     }
   ]
 }

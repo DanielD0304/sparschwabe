@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // Eigener Build-Ordner für die Betriebsmodus-Prüfung (scripts/betriebsmodus-pruefen.mjs), sonst .next
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   // Datenbanktreiber nicht bündeln (PGlite bringt eigene WASM-Dateien mit)
   serverExternalPackages: ["@electric-sql/pglite", "pg"],
   // Grundlegende Sicherheits-Header für alle Seiten

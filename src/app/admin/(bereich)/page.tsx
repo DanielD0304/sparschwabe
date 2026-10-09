@@ -16,6 +16,7 @@ import { aktionKennzahlen, aktionPhase, bestellWerte, lieferDatum, wegStand, PHA
 import { BESTAETIGUNG_STUNDEN } from "@/lib/brand";
 import { datum, datumZeit, euro, zahl } from "@/lib/utils";
 import { apiSenden, useApi } from "@/lib/useApi";
+import { Datenschutz } from "./Datenschutz";
 
 export default function AdminPage() {
   const { daten, fehler, laedt, neuLaden } = useApi<AdminDaten>("/api/admin/daten", { intervall: 15_000 });
@@ -129,6 +130,7 @@ export default function AdminPage() {
                   </td>
                   <td className="p-3">
                     <Badge ton={PHASE_TON[aktionPhase(a)]}>{PHASE_LABEL[aktionPhase(a)]}</Badge>
+                    {a.anonymisiertAm && <div className="mt-1 text-xs text-ink-muted">anonymisiert {datum(a.anonymisiertAm)}</div>}
                   </td>
                   <td className="tabular whitespace-nowrap p-3 text-sm text-ink-muted">Schluss {datum(a.endDatum)}<br />Lieferung ~{datum(lieferDatum(a))}</td>
                   <td className="tabular p-3 text-right">{zahl(k.bestellungen)}</td>
@@ -150,7 +152,7 @@ export default function AdminPage() {
                           <Button size="sm" variant="ghost" onClick={() => setFrage(null)}>Nein</Button>
                         </div>
                       </div>
-                    ) : a.status === "abgeschlossen" ? (
+                    ) : a.anonymisiertAm ? null : a.status === "abgeschlossen" ? (
                       <Button size="sm" variant="ghost" onClick={() => setFrage({ code: a.code, status: "laufend" })}>Wieder öffnen</Button>
                     ) : (
                       <Button size="sm" variant="secondary" onClick={() => setFrage({ code: a.code, status: "abgeschlossen" })}>Abschließen</Button>
@@ -177,7 +179,7 @@ export default function AdminPage() {
       )}
       <p className="mt-3 text-sm text-ink-muted">
         „Provision uns“ = Verkaufspreis minus Anteil der Gruppe minus Kosten der gewählten Belohnungen auf dem Kampagnenweg (während der Sammelphase: Stand heute). Davon gehen noch Wareneinsatz, Verpackung und Versand der Sammellieferung ab – das ist ausdrücklich kein Gewinn.
-        „Abschließen“, sobald geliefert und abgerechnet ist: Danach sind keine Bestellungen und keine Kampagnen-Wahlen mehr möglich.
+        „Abschließen“, sobald geliefert und abgerechnet ist: Danach sind keine Bestellungen und keine Kampagnen-Wahlen mehr möglich, und die Löschfrist von {daten.loeschfristTage} Tagen beginnt.
       </p>
 
       <div className="mt-10 grid gap-6 lg:grid-cols-2">
@@ -217,6 +219,7 @@ export default function AdminPage() {
       </div>
 
       <BestellAenderungen bestellungen={daten.geaenderteBestellungen} aktionen={aktionen} />
+      <Datenschutz fristTage={daten.loeschfristTage} onGeaendert={neuLaden} />
       <VerfalleneAufraeumen />
       {daten.demo && <DemoZuruecksetzen onFertig={neuLaden} />}
     </div>

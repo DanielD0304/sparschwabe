@@ -1,28 +1,41 @@
 "use client";
 
 // Client-Inseln für Seiten, die sonst serverseitig gerendert werden (gut für Suchmaschinen).
-import { Crown, Gift } from "lucide-react";
+import { ArrowRight, Crown, Gift } from "lucide-react";
+import Link from "next/link";
 import type { StartseitenDaten } from "@/data/api";
 import { useApi } from "@/lib/useApi";
 import { datum } from "@/lib/utils";
 import { AktionKarte } from "./AktionKarte";
 import { KampagnenwegBrett } from "./Kampagnenweg";
-import { Ladezustand } from "./ui/zustaende";
+import { Button } from "./ui/button";
+import { Abschnitt } from "./ui/misc";
 
 function useStartseite() {
   return useApi<StartseitenDaten>("/api/oeffentlich");
 }
 
+// Beispielaktionen gibt es nur im Demo-Modus (DEMO_DATEN=true). Im Betrieb liefert die API keine – dann erscheint der Abschnitt gar nicht.
 export function BeispielAktionen() {
-  const { daten, laedt, fehler } = useStartseite();
-  if (laedt) return <div className="grid gap-5 md:grid-cols-2"><Ladezustand /><Ladezustand /></div>;
-  if (fehler || !daten?.beispiele.length) {
-    return <p className="text-ink-muted">Beispielaktionen gibt es nur im Demo-Modus. Legt einfach selbst eine Aktion an – das dauert fünf Minuten.</p>;
-  }
+  const { daten } = useStartseite();
+  if (!daten?.beispiele.length) return null;
   return (
-    <div className="grid gap-5 md:grid-cols-2">
-      {daten.beispiele.map((b) => <AktionKarte key={b.aktion.code} {...b} />)}
-    </div>
+    <Abschnitt eyebrow="Live-Beispiele" titel="So sieht eine laufende Aktion aus" className="bg-surface" intro="Zwei Demo-Aktionen – klickt euch durch Dashboard und Sammel-Link.">
+      <div className="grid gap-5 md:grid-cols-2">
+        {daten.beispiele.map((b) => <AktionKarte key={b.aktion.code} {...b} />)}
+      </div>
+    </Abschnitt>
+  );
+}
+
+export function BeispielSammelLink() {
+  const { daten } = useStartseite();
+  const beispiel = daten?.beispiele[0];
+  if (!beispiel) return null;
+  return (
+    <Button asChild size="lg" className="mt-8 bg-white text-ink hover:bg-sand">
+      <Link href={`/s/${beispiel.aktion.code}`}>Beispiel-Sammel-Link ansehen <ArrowRight /></Link>
+    </Button>
   );
 }
 

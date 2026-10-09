@@ -32,6 +32,8 @@ function zuAktion(r: AktionRow, tn: Teilnehmer[]): Aktion {
     wegWahl: r.wegWahl ?? {},
     volljaehrigBestaetigtAm: r.volljaehrigBestaetigtAm?.toISOString() ?? null,
     schulleitungBestaetigtAm: r.schulleitungBestaetigtAm?.toISOString() ?? null,
+    abgeschlossenAm: r.abgeschlossenAm?.toISOString() ?? null,
+    anonymisiertAm: r.anonymisiertAm?.toISOString() ?? null,
   };
 }
 
@@ -526,10 +528,17 @@ export async function wegWaehlen(code: string, abArtikeln: number, spur: Spur) {
   });
 }
 
+// „abgeschlossen“ startet die Löschfrist (src/server/loeschen.ts). Anonymisierte Aktionen lassen sich nicht wieder öffnen.
 export async function statusSetzen(code: string, status: AktionStatus) {
   const d = await db();
-  const [row] = await d.update(aktionen).set({ status }).where(eq(aktionen.code, code.toUpperCase())).returning({ code: aktionen.code });
-  if (!row) throw new Ablehnung(404, "Diese Aktion gibt es nicht.");
+  const [vorher] = await d.select({ status: aktionen.status, anonymisiertAm: aktionen.anonymisiertAm }).from(aktionen).where(eq(aktionen.code, code.toUpperCase()));
+  if (!vorher) throw new Ablehnung(404, "Diese Aktion gibt es nicht.");
+  if (vorher.anonymisiertAm) throw new Ablehnung(409, "Diese Aktion ist bereits anonymisiert und kann nicht wieder geöffnet werden.");
+  if (vorher.status === status) return;
+  await d
+    .update(aktionen)
+    .set({ status, abgeschlossenAm: status === "abgeschlossen" ? new Date() : null })
+    .where(eq(aktionen.code, code.toUpperCase()));
 }
 
 export async function kampagneSpeichern(k: Omit<Kampagne, "id"> & { id?: string }): Promise<Kampagne> {

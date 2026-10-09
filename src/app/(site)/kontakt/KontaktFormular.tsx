@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, Loader2 } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { useBotSchutz } from "@/components/BotSchutz";
 import { Button } from "@/components/ui/button";
@@ -73,6 +74,10 @@ export function KontaktFormular() {
                 <Textarea value={f.nachricht} onChange={(e) => set("nachricht", e.target.value)} />
               </Feld>
               {status === "fehler" && <Fehlerzustand titel="Nicht gespeichert" text="Bitte versucht es noch einmal." />}
+              <p className="text-sm text-ink-muted">
+                Wir nutzen eure Angaben nur, um zu antworten. Mehr dazu in der{" "}
+                <Link href="/datenschutz" className="font-semibold text-primary hover:underline">Datenschutzerklärung</Link>.
+              </p>
               <Button type="submit" size="lg" className="w-full sm:w-auto" disabled={status === "sendet"}>
                 {status === "sendet" ? <><Loader2 className="animate-spin" /> Wird gesendet …</> : "Nachricht senden"}
               </Button>

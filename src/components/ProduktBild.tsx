@@ -38,7 +38,7 @@ export function ProduktBild({ produkt, className }: { produkt: Produkt; classNam
     <svg
       viewBox="0 0 400 300"
       role="img"
-      aria-label={`Platzhalterbild: ${produkt.name}`}
+      aria-label={`Symbolbild: ${produkt.name}`}
       className={cn("block h-auto w-full", className)}
       preserveAspectRatio="xMidYMid slice"
     >
