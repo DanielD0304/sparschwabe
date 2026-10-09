@@ -207,7 +207,7 @@ describe("Rollen", () => {
     expect((await auskunftPost(json("/api/admin/auskunft", "POST", { email: "x@example.org" }))).status).toBe(200);
 
     const schreibend: [string, () => Promise<Response>][] = [
-      ["Status", () => statusPatch(json(`/api/admin/aktionen/${aktion.code}`, "PATCH", { status: "abgeschlossen" }), params({ code: aktion.code }))],
+      ["Status", () => statusPatch(json(`/api/admin/aktionen/${aktion.code}`, "PATCH", { status: "pausiert" }), params({ code: aktion.code }))],
       ["Aufräumen", () => aufraeumenPost()],
       ["Löschfrist", () => loeschenPost()],
       ["Löschung auf Anfrage", () => auskunftLoeschenPost(json("/api/admin/auskunft/loeschen", "POST", { email: "x@example.org" }))],
@@ -233,7 +233,7 @@ describe("Rollen", () => {
   it("team darf Aktionen bearbeiten, aber keine Nutzer, Kampagnen oder Löschfunktionen", async () => {
     const { aktion } = await neueAktion();
     await alsNutzer("team");
-    expect((await statusPatch(json(`/api/admin/aktionen/${aktion.code}`, "PATCH", { status: "abgeschlossen" }), params({ code: aktion.code }))).status).toBe(200);
+    expect((await statusPatch(json(`/api/admin/aktionen/${aktion.code}`, "PATCH", { status: "pausiert" }), params({ code: aktion.code }))).status).toBe(200);
     expect((await teamPost(json("/api/admin/team", "POST", { name: "Neu", email: "neu2@example.org", rolle: "team" }))).status).toBe(403);
     expect((await kampagneDelete(json("/api/admin/kampagnen/k", "DELETE"), params({ id: "k" }))).status).toBe(403);
     expect((await loeschenPost()).status).toBe(403);
@@ -260,15 +260,15 @@ describe("Protokoll", () => {
   it("jede Statusänderung erscheint mit Namen, filterbar nach Aktion und Nutzer", async () => {
     const { aktion } = await neueAktion();
     const { nutzer } = await alsNutzer("team", "Tina Team");
-    await statusPatch(json(`/api/admin/aktionen/${aktion.code}`, "PATCH", { status: "abgeschlossen" }), params({ code: aktion.code }));
-    await statusPatch(json(`/api/admin/aktionen/${aktion.code}`, "PATCH", { status: "abgeschlossen" }), params({ code: aktion.code })); // unverändert
+    await statusPatch(json(`/api/admin/aktionen/${aktion.code}`, "PATCH", { status: "pausiert" }), params({ code: aktion.code }));
+    await statusPatch(json(`/api/admin/aktionen/${aktion.code}`, "PATCH", { status: "pausiert" }), params({ code: aktion.code })); // unverändert
     await statusPatch(json(`/api/admin/aktionen/${aktion.code}`, "PATCH", { status: "laufend" }), params({ code: aktion.code }));
 
     const res = await protokollGet(json(`/api/admin/protokoll?aktion=status_geaendert&nutzer=${nutzer.id}`, "GET"));
     const { eintraege } = await res.json();
     expect(eintraege).toHaveLength(2);
-    expect(eintraege[0]).toMatchObject({ nutzerName: "Tina Team", nutzerId: nutzer.id, aktion: "status_geaendert", aktionCode: aktion.code, details: { von: "abgeschlossen", nach: "laufend" } });
-    expect(eintraege[1]).toMatchObject({ nutzerName: "Tina Team", details: { von: "laufend", nach: "abgeschlossen" } });
+    expect(eintraege[0]).toMatchObject({ nutzerName: "Tina Team", nutzerId: nutzer.id, aktion: "status_geaendert", aktionCode: aktion.code, details: { von: "pausiert", nach: "laufend" } });
+    expect(eintraege[1]).toMatchObject({ nutzerName: "Tina Team", details: { von: "laufend", nach: "pausiert" } });
 
     const andere = await protokollGet(json(`/api/admin/protokoll?aktion=kampagne_geloescht&nutzer=${nutzer.id}`, "GET"));
     expect((await andere.json()).eintraege).toEqual([]);

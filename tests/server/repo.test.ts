@@ -9,11 +9,11 @@ import {
   ladeAktion,
   ladeBestellungen,
   ladeKampagnen,
-  statusSetzen,
   teilnehmerEintragen,
   type NeueAktionDaten,
 } from "@/server/repo";
 import { TAG_MS } from "../hilfen/daten";
+import { abschliessen } from "../hilfen/status";
 
 vi.mock("@/server/db", () => import("../hilfen/testDb"));
 
@@ -132,7 +132,7 @@ describe("repo (PGlite)", () => {
     await expect(teilnehmerEintragen(spaeter.code, "Lea M.")).resolves.toMatchObject({ name: "Lea M." });
 
     const { aktion: fertig } = await aktionAnlegen(neueAktion());
-    await statusSetzen(fertig.code, "abgeschlossen");
+    await abschliessen(fertig.code);
     await ablehnung(bestellungSpeichern({ code: fertig.code, teilnehmerId: null, besteller, positionen, quelle: "haustuer" }), 409);
   });
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, CalendarCheck, Check, KeyRound, Link2, PartyPopper, ShoppingBag, Target, X } from "lucide-react";
+import { ArrowLeft, CalendarCheck, Check, KeyRound, Link2, Mail, PartyPopper, Phone, ShoppingBag, Target, Truck, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
@@ -12,8 +12,8 @@ import { MitmachenLinkBox, SammelLinkBox } from "@/components/SammelLinkBox";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, Container } from "@/components/ui/misc";
 import { Fehlerzustand, Ladezustand } from "@/components/ui/zustaende";
-import { AKTION_TYP_LABEL, type Aktion } from "@/data/types";
-import { aktionKennzahlen, aktionPhase, lieferDatum, wegStand, PHASE_LABEL, PHASE_TON, type AktionPhase } from "@/lib/berechnungen";
+import { AKTION_TYP_LABEL, type Aktion, type AktionStatus } from "@/data/types";
+import { aktionKennzahlen, aktionPhase, aktionStatus, lieferDatum, STATUS_LABEL, STATUS_TON, wegStand } from "@/lib/berechnungen";
 import { useSeitentitel } from "@/lib/useSeitentitel";
 import { cn, datum, euro, euroGanz, zahl } from "@/lib/utils";
 import type { DashboardDaten } from "@/data/api";
@@ -102,6 +102,7 @@ function Dashboard() {
     router.replace(`/aktion/${aktion.code}?k=${encodeURIComponent(neu)}`, { scroll: false });
   };
   const phase = aktionPhase(aktion);
+  const status = aktionStatus(aktion);
   const sammeln = phase === "sammeln" || phase === "vorbereitung";
 
   return (
@@ -113,7 +114,7 @@ function Dashboard() {
           </Link>
           <div className="mt-3 flex flex-wrap gap-2">
             <Badge>{AKTION_TYP_LABEL[aktion.typ]}</Badge>
-            <Badge ton={PHASE_TON[phase]}>{PHASE_LABEL[phase]}</Badge>
+            <Badge ton={STATUS_TON[status]}>{STATUS_LABEL[status]}</Badge>
           </div>
           <h1 className="mt-2 text-3xl font-bold sm:text-5xl">{aktion.gruppenname}</h1>
           <p className="mt-1 text-lg text-ink-muted">sammelt für: <span className="font-semibold text-ink">{aktion.projekt}</span></p>
@@ -175,7 +176,8 @@ function Dashboard() {
           </Card>
 
           <div className="flex min-w-0 flex-col gap-4">
-            <AblaufKarte aktion={aktion} phase={phase} artikel={k.artikel} />
+            <AblaufKarte aktion={aktion} status={status} artikel={k.artikel} />
+            {daten.ansprechpartner && <AnsprechpartnerKarte person={daten.ansprechpartner} />}
             {sammeln && <SammelLinkBox aktion={aktion} />}
           </div>
         </div>
@@ -184,7 +186,7 @@ function Dashboard() {
           <div className="mt-6">
             {/* Wählen geht bis zur Abrechnung; danach ist der Weg fest. */}
             {wahlFehler && <p role="alert" className="mb-3 rounded-xl bg-danger-soft p-3 text-sm font-medium text-danger">{wahlFehler}</p>}
-            <KampagnenwegKarte stand={weg} onWaehlen={phase !== "abgeschlossen" ? wegWaehlen : undefined} />
+            <KampagnenwegKarte stand={weg} onWaehlen={phase !== "abgeschlossen" && phase !== "storniert" ? wegWaehlen : undefined} />
           </div>
         )}
 
@@ -284,54 +286,93 @@ function Kennzahl({ icon: Icon, label, wert }: { icon: typeof ShoppingBag; label
   );
 }
 
-const ABLAUF: { phase: AktionPhase; titel: string }[] = [
-  { phase: "sammeln", titel: "Bestellungen sammeln" },
-  { phase: "lieferung", titel: "Wir packen & liefern" },
-  { phase: "abgeschlossen", titel: "Verteilen & abrechnen" },
-];
+// Schritte im Ablauf; Index je Status = aktueller Schritt (vorbereitung = vor dem ersten).
+const ABLAUF = ["Bestellungen sammeln", "Einkauf & Packen", "Lieferung an euch", "Verteilen & abrechnen"] as const;
+const SCHRITT: Record<AktionStatus, number> = {
+  vorbereitung: -1,
+  laufend: 0,
+  pausiert: 0,
+  bestellschluss: 1,
+  eingekauft: 2,
+  geliefert: 3,
+  bezahlt: 3,
+  abgeschlossen: 4,
+  storniert: -1,
+};
 
-// Zeigt, wo die Aktion im Ablauf steht: sammeln → Bestellschluss/Lieferung → verteilen & abrechnen.
-function AblaufKarte({ aktion, phase, artikel }: { aktion: Aktion; phase: AktionPhase; artikel: number }) {
-  const aktuell = phase === "vorbereitung" ? -1 : ABLAUF.findIndex((s) => s.phase === phase);
+// Zeigt, wo die Aktion steht: Countdown bis Bestellschluss, danach Liefertermin und Lieferstatus.
+function AblaufKarte({ aktion, status, artikel }: { aktion: Aktion; status: AktionStatus; artikel: number }) {
+  const aktuell = SCHRITT[status];
+  const termin = datum(lieferDatum(aktion));
   return (
     <Card>
       <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-ink-muted">
         <CalendarCheck className="size-4" aria-hidden />
-        {phase === "sammeln" ? "Bestellschluss in" : phase === "vorbereitung" ? "Start der Aktion" : "Ablauf"}
+        {status === "laufend" ? "Bestellschluss in" : status === "vorbereitung" ? "Start der Aktion" : "Ablauf"}
       </p>
-      {phase === "sammeln" && <Countdown ende={aktion.endDatum} className="mt-3" />}
-      {phase === "vorbereitung" && <p className="mt-2 text-[15px]">Am {datum(aktion.startDatum)} geht es los.</p>}
-      {phase === "lieferung" && (
+      {status === "laufend" && <Countdown ende={aktion.endDatum} className="mt-3" />}
+      {status === "vorbereitung" && <p className="mt-2 text-[15px]">Am {datum(aktion.startDatum)} geht es los.</p>}
+      {status === "pausiert" && <p className="mt-2 text-[15px]">Die Aktion ist gerade pausiert. Wir melden uns, sobald es weitergeht.</p>}
+      {status === "storniert" && <p className="mt-2 text-[15px]">Die Aktion wurde storniert. Es wird nichts geliefert und nichts berechnet.</p>}
+      {(status === "bestellschluss" || status === "eingekauft") && (
+        <div className="mt-3 rounded-xl bg-primary-soft p-4" role="status">
+          <p className="flex items-center gap-2 text-sm font-semibold text-primary-hover"><Truck className="size-4" aria-hidden /> {aktion.liefertermin ? "Liefertermin" : "Lieferung voraussichtlich"}</p>
+          <p className="mt-1 font-display text-3xl font-bold">{aktion.liefertermin ? termin : `bis ${termin}`}</p>
+          <p className="mt-1 text-[15px]">
+            {status === "eingekauft" ? "Die Ware ist eingekauft." : `Bestellschluss war am ${datum(aktion.endDatum)}. Wir kaufen jetzt genau die bestellte Menge ein.`} Wir liefern{" "}
+            <strong className="tabular">{zahl(artikel)} Artikel</strong> in einer Lieferung an {aktion.kontakt.name}, pro Person vorsortiert.
+          </p>
+        </div>
+      )}
+      {(status === "geliefert" || status === "bezahlt") && (
         <p className="mt-2 text-[15px]">
-          Bestellschluss war am {datum(aktion.endDatum)}. Wir packen <strong className="tabular">{zahl(artikel)} Artikel</strong>, vorsortiert pro
-          Person – Ankunft bei {aktion.kontakt.name} voraussichtlich bis <strong>{datum(lieferDatum(aktion))}</strong>.
+          Geliefert{aktion.liefertermin ? ` am ${termin}` : ""}. Jetzt verteilt ihr die Ware und kassiert bei der Übergabe.
+          {status === "bezahlt" ? " Eure Zahlung an uns ist eingegangen – danke!" : " Unsere Rechnung zahlst du bar oder per Überweisung."}
         </p>
       )}
-      {phase === "abgeschlossen" && (
-        <p className="mt-2 text-[15px]">Geliefert und verteilt. Euer Anteil wird innerhalb von 14 Tagen nach Abrechnung überwiesen.</p>
+      {status === "abgeschlossen" && <p className="mt-2 text-[15px]">Geliefert, verteilt und abgerechnet. Danke fürs Mitmachen!</p>}
+      {status !== "storniert" && (
+        <ol className="mt-4 space-y-2 border-t border-line pt-4">
+          {ABLAUF.map((titel, i) => {
+            const fertig = i < aktuell;
+            const jetzt = i === aktuell;
+            return (
+              <li key={titel} className="flex items-center gap-2.5 text-[15px]" aria-current={jetzt ? "step" : undefined}>
+                <span
+                  className={cn(
+                    "grid size-6 shrink-0 place-items-center rounded-full text-xs font-bold",
+                    fertig ? "bg-money text-white" : jetzt ? "bg-primary text-white" : "bg-sand text-ink-muted",
+                  )}
+                  aria-hidden
+                >
+                  {fertig ? <Check className="size-3.5" strokeWidth={3} /> : i + 1}
+                </span>
+                <span className={cn(jetzt ? "font-semibold" : "text-ink-muted")}>{titel}</span>
+                {i === 0 && <span className="tabular ml-auto text-sm text-ink-muted">bis {datum(aktion.endDatum)}</span>}
+                {i === 2 && <span className="tabular ml-auto text-sm text-ink-muted">{aktion.liefertermin ? termin : `~${termin}`}</span>}
+              </li>
+            );
+          })}
+        </ol>
       )}
-      <ol className="mt-4 space-y-2 border-t border-line pt-4">
-        {ABLAUF.map((s, i) => {
-          const fertig = i < aktuell || phase === "abgeschlossen";
-          const jetzt = i === aktuell && phase !== "abgeschlossen";
-          return (
-            <li key={s.phase} className="flex items-center gap-2.5 text-[15px]" aria-current={jetzt ? "step" : undefined}>
-              <span
-                className={cn(
-                  "grid size-6 shrink-0 place-items-center rounded-full text-xs font-bold",
-                  fertig ? "bg-money text-white" : jetzt ? "bg-primary text-white" : "bg-sand text-ink-muted",
-                )}
-                aria-hidden
-              >
-                {fertig ? <Check className="size-3.5" strokeWidth={3} /> : i + 1}
-              </span>
-              <span className={cn(jetzt ? "font-semibold" : fertig ? "text-ink-muted" : "text-ink-muted")}>{s.titel}</span>
-              {i === 0 && <span className="tabular ml-auto text-sm text-ink-muted">bis {datum(aktion.endDatum)}</span>}
-              {i === 1 && <span className="tabular ml-auto text-sm text-ink-muted">~{datum(lieferDatum(aktion))}</span>}
-            </li>
-          );
-        })}
-      </ol>
+    </Card>
+  );
+}
+
+// Zuständige Person im Team – erscheint, sobald das Team jemanden zugewiesen hat.
+function AnsprechpartnerKarte({ person }: { person: NonNullable<DashboardDaten["ansprechpartner"]> }) {
+  return (
+    <Card>
+      <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-ink-muted">
+        <UserRound className="size-4" aria-hidden /> Eure Ansprechperson
+      </p>
+      <p className="mt-2 text-lg font-bold">{person.name}</p>
+      <ul className="mt-1 space-y-1 text-[15px]">
+        {person.telefon && (
+          <li className="flex items-center gap-2"><Phone className="size-4 text-ink-muted" aria-hidden /><a className="text-primary hover:underline" href={`tel:${person.telefon}`}>{person.telefon}</a></li>
+        )}
+        <li className="flex items-center gap-2"><Mail className="size-4 text-ink-muted" aria-hidden /><a className="break-all text-primary hover:underline" href={`mailto:${person.email}`}>{person.email}</a></li>
+      </ul>
     </Card>
   );
 }

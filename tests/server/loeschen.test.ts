@@ -22,6 +22,7 @@ import {
 import { aktionen, bestellungen, kontaktanfragen, teilnehmer } from "@/server/schema";
 import { alsNutzer } from "../hilfen/adminSitzung";
 import { TAG_MS } from "../hilfen/daten";
+import { abschliessen } from "../hilfen/status";
 
 vi.mock("@/server/db", () => import("../hilfen/testDb"));
 vi.mock("next/headers", () => import("../hilfen/adminSitzung"));
@@ -95,9 +96,9 @@ describe("loeschfristTage", () => {
 describe("Abschließen startet die Frist", () => {
   it("setzt den Zeitpunkt beim Abschließen und entfernt ihn beim Wiederöffnen", async () => {
     const { aktion } = await aktionAnlegen(neueAktion());
-    await statusSetzen(aktion.code, "abgeschlossen");
+    await abschliessen(aktion.code);
     expect((await ladeAktion(aktion.code))!.aktion.abgeschlossenAm).toBeTruthy();
-    await statusSetzen(aktion.code, "laufend");
+    await statusSetzen(aktion.code, "bezahlt");
     expect((await ladeAktion(aktion.code))!.aktion.abgeschlossenAm).toBeNull();
   });
 });
@@ -105,7 +106,7 @@ describe("Abschließen startet die Frist", () => {
 describe("Löschfrist anwenden", () => {
   it("anonymisiert eine Aktion älter als die Löschfrist, Mengen und Beträge bleiben gleich", async () => {
     const code = await aktionMitBestellungen();
-    await statusSetzen(code, "abgeschlossen");
+    await abschliessen(code);
     const vorher = await kennzahlen(code);
     const { a: aVorher } = await zeile(code);
 
@@ -127,7 +128,7 @@ describe("Löschfrist anwenden", () => {
 
   it("lässt Aktionen innerhalb der Frist und laufende Aktionen unverändert", async () => {
     const jung = await aktionMitBestellungen();
-    await statusSetzen(jung, "abgeschlossen");
+    await abschliessen(jung);
     const laufend = await aktionMitBestellungen();
 
     await loeschfristAnwenden(nachTagen(89));
@@ -147,7 +148,7 @@ describe("Löschfrist anwenden", () => {
   it("richtet sich nach LOESCHFRIST_TAGE", async () => {
     vi.stubEnv("LOESCHFRIST_TAGE", "10");
     const code = await aktionMitBestellungen();
-    await statusSetzen(code, "abgeschlossen");
+    await abschliessen(code);
     await loeschfristAnwenden(nachTagen(9));
     expect((await zeile(code)).a.anonymisiertAm).toBeNull();
     await loeschfristAnwenden(nachTagen(11));
@@ -156,21 +157,21 @@ describe("Löschfrist anwenden", () => {
 
   it("ist wiederholbar und anonymisierte Aktionen lassen sich nicht wieder öffnen", async () => {
     const code = await aktionMitBestellungen();
-    await statusSetzen(code, "abgeschlossen");
+    await abschliessen(code);
     await loeschfristAnwenden(nachTagen(91));
     const erst = await zeile(code);
     await loeschfristAnwenden(nachTagen(200));
     const dann = await zeile(code);
     expect(dann.a.anonymisiertAm).toEqual(erst.a.anonymisiertAm);
     expect(dann.tn.map((t) => t.name)).toEqual(erst.tn.map((t) => t.name));
-    await expect(statusSetzen(code, "laufend")).rejects.toThrow(/anonymisiert/);
+    await expect(statusSetzen(code, "bezahlt")).rejects.toThrow(/anonymisiert/);
   });
 
   it("vergibt „Teilnehmer n“ auch, wenn jemand schon so heißt", async () => {
     const { aktion } = await aktionAnlegen(neueAktion());
     await teilnehmerEintragen(aktion.code, "Teilnehmer 2");
     await teilnehmerEintragen(aktion.code, "Mia K.");
-    await statusSetzen(aktion.code, "abgeschlossen");
+    await abschliessen(aktion.code);
     await loeschfristAnwenden(nachTagen(91));
     expect((await zeile(aktion.code)).tn.map((t) => t.name)).toEqual(["Teilnehmer 1", "Teilnehmer 2"]);
   });

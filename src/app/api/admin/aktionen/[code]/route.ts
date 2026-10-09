@@ -1,21 +1,101 @@
-// Status einer Aktion ändern, z. B. nach Lieferung und Abrechnung auf „abgeschlossen“. Rolle team.
-import type { AktionStatus } from "@/data/types";
-import { protokollieren } from "@/server/adminKonten";
+// Eine Aktion im internen Bereich (Paket 10). GET: Detailseite (alle Rollen). PATCH: genau eine Änderung je Aufruf (Rolle team):
+// { status } · { verlaengernTage } · { liefertermin: "YYYY-MM-DD" | null } · { ansprechpartnerId: string | null }.
+// Statuswechsel, Verlängerung und Liefertermin gehen per Mail an die Kontaktperson; alles landet im Protokoll.
+import { darf } from "@/data/admin";
+import type { AdminAktionDaten } from "@/data/api";
+import { AKTION_STATUS, type Aktion, type AktionStatus } from "@/data/types";
+import { protokollieren, protokollLaden, teamKurz } from "@/server/adminKonten";
 import { adminPruefen, jsonBody, ok, sicher } from "@/server/http";
-import { Ablehnung, statusSetzen } from "@/server/repo";
+import { aktionAblaufMail, sendeMailSicher, type AblaufAenderung } from "@/server/mail";
+import {
+  Ablehnung,
+  ansprechpartnerSetzen,
+  bestellschlussVerlaengern,
+  ladeAktion,
+  ladeAnsprechpartner,
+  ladeBestellungen,
+  ladeKampagnen,
+  ladeNotizen,
+  lieferterminSetzen,
+  statusSetzen,
+} from "@/server/repo";
 
 export const runtime = "nodejs";
 
-const ERLAUBT: AktionStatus[] = ["laufend", "abgeschlossen"];
+export async function GET(_req: Request, { params }: { params: Promise<{ code: string }> }) {
+  return sicher(async () => {
+    const nutzer = await adminPruefen("lesen");
+    const { code } = await params;
+    const geladen = await ladeAktion(code);
+    if (!geladen) throw new Ablehnung(404, "Diese Aktion gibt es nicht.");
+    const [bestellungen, kampagnen, notizen, protokoll, team] = await Promise.all([
+      ladeBestellungen(code),
+      ladeKampagnen(),
+      ladeNotizen(code),
+      protokollLaden({ aktionCode: geladen.aktion.code }),
+      teamKurz(),
+    ]);
+    // „nur_lesen“ bekommt keinen Verwaltungslink – damit ließe sich im Dashboard ändern
+    const verwaltungsToken = darf(nutzer.rolle, "team") ? geladen.token : "";
+    return ok<AdminAktionDaten>({ aktion: { ...geladen.aktion, verwaltungsToken }, bestellungen, kampagnen, notizen, protokoll: protokoll.eintraege, team });
+  });
+}
+
+// Welche Statuswechsel die Kontaktperson per Mail erfahren (Korrekturen zurück nicht).
+function mailZumStatus(vorher: AktionStatus, nachher: AktionStatus): AblaufAenderung | null {
+  if (nachher === "pausiert" || nachher === "storniert") return { art: nachher };
+  if (vorher === "pausiert") return { art: "fortgesetzt" };
+  if (vorher === "bestellschluss" && nachher === "eingekauft") return { art: "eingekauft" };
+  if (vorher === "eingekauft" && nachher === "geliefert") return { art: "geliefert" };
+  return null;
+}
+
+async function kontaktpersonInformieren(aktion: Aktion, token: string, aenderung: AblaufAenderung) {
+  if (!aktion.kontakt.email || aktion.anonymisiertAm) return;
+  await sendeMailSicher(aktionAblaufMail(aktion, token, aenderung, await ladeAnsprechpartner(aktion)));
+}
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ code: string }> }) {
   return sicher(async () => {
     const nutzer = await adminPruefen("team");
     const { code } = await params;
-    const { status } = await jsonBody(req);
-    if (!ERLAUBT.includes(status as AktionStatus)) throw new Ablehnung(400, "Ungültiger Status.");
-    const vorher = await statusSetzen(code, status as AktionStatus);
-    if (vorher !== status) await protokollieren(nutzer, "status_geaendert", { aktionCode: code, details: { von: vorher, nach: status } });
-    return ok({ ok: true });
+    const b = await jsonBody(req);
+
+    if ("status" in b) {
+      if (!AKTION_STATUS.includes(b.status as AktionStatus)) throw new Ablehnung(400, "Ungültiger Status.");
+      const { aktion, token, vorher, nachher } = await statusSetzen(code, b.status as AktionStatus);
+      if (vorher !== nachher) {
+        await protokollieren(nutzer, "status_geaendert", { aktionCode: aktion.code, details: { von: vorher, nach: nachher } });
+        const mail = mailZumStatus(vorher, nachher);
+        if (mail) await kontaktpersonInformieren(aktion, token, mail);
+      }
+      return ok({ ok: true });
+    }
+
+    if ("verlaengernTage" in b) {
+      const { aktion, token, vorher } = await bestellschlussVerlaengern(code, Number(b.verlaengernTage));
+      await protokollieren(nutzer, "bestellschluss_verlaengert", { aktionCode: aktion.code, details: { von: vorher, nach: aktion.endDatum, tage: Number(b.verlaengernTage) } });
+      await kontaktpersonInformieren(aktion, token, { art: "verlaengert", vorher });
+      return ok({ ok: true });
+    }
+
+    if ("liefertermin" in b) {
+      const termin = b.liefertermin === null || b.liefertermin === "" ? null : typeof b.liefertermin === "string" ? b.liefertermin : "";
+      const { aktion, token, vorher } = await lieferterminSetzen(code, termin);
+      if (vorher !== termin) {
+        await protokollieren(nutzer, "liefertermin_gesetzt", { aktionCode: aktion.code, details: { von: vorher, nach: termin } });
+        await kontaktpersonInformieren(aktion, token, { art: "liefertermin", vorher });
+      }
+      return ok({ ok: true });
+    }
+
+    if ("ansprechpartnerId" in b) {
+      const id = typeof b.ansprechpartnerId === "string" && b.ansprechpartnerId ? b.ansprechpartnerId : null;
+      const { aktion, vorher, name } = await ansprechpartnerSetzen(code, id);
+      if (vorher !== id) await protokollieren(nutzer, "ansprechpartner_gesetzt", { aktionCode: aktion.code, datensatz: id ?? undefined, details: { name } });
+      return ok({ ok: true });
+    }
+
+    throw new Ablehnung(400, "Ungültige Anfrage.");
   });
 }

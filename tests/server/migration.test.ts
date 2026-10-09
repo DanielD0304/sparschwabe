@@ -109,3 +109,31 @@ describe("Migration 0005_loeschkonzept", () => {
     await pg.close();
   });
 });
+
+describe("Migration 0007_aktionsstatus", () => {
+  it("behält bestehende Status und lässt danach nur bekannte Status zu", async () => {
+    const pg = new PGlite();
+    const vorher = ["0000_start", "0001_regeln_und_rate_limits", "0002_bestellbestaetigung", "0003_bestellaenderungen", "0004_datenschutz", "0005_loeschkonzept", "0006_admin_konten"];
+    for (const datei of vorher) for (const s of await anweisungen(`${datei}.sql`)) await pg.exec(s);
+    await pg.exec(`
+      insert into aktionen (code, verwaltungs_token, gruppenname, typ, plz, projekt, zielbetrag, status, start_datum, end_datum, kontakt) values
+        ('VORBER', 'tok_v', 'A', 'verein', '70173', 'P', 500, 'vorbereitung', now() + interval '2 days', now() + interval '23 days', '{}'),
+        ('LAEUFT', 'tok_l', 'B', 'verein', '70173', 'P', 500, 'laufend', now() - interval '30 days', now() - interval '9 days', '{}'),
+        ('FERTIG', 'tok_f', 'C', 'verein', '70173', 'P', 500, 'abgeschlossen', now() - interval '60 days', now() - interval '39 days', '{}');
+    `);
+
+    for (const s of await anweisungen("0007_aktionsstatus.sql")) await pg.exec(s);
+
+    const rows = await pg.query<{ code: string; status: string; liefertermin: string | null; ansprechpartner_id: string | null }>(
+      "select code, status, liefertermin, ansprechpartner_id from aktionen order by code",
+    );
+    expect(rows.rows).toEqual([
+      { code: "FERTIG", status: "abgeschlossen", liefertermin: null, ansprechpartner_id: null },
+      { code: "LAEUFT", status: "laufend", liefertermin: null, ansprechpartner_id: null }, // Bestellschluss ergibt sich aus dem Datum
+      { code: "VORBER", status: "vorbereitung", liefertermin: null, ansprechpartner_id: null },
+    ]);
+    await expect(pg.exec("update aktionen set status = 'geliefert' where code = 'LAEUFT'")).resolves.toBeDefined();
+    await expect(pg.exec("update aktionen set status = 'fertig' where code = 'LAEUFT'")).rejects.toThrow(/aktionen_status_check/);
+    await pg.close();
+  });
+});

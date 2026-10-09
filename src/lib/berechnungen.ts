@@ -1,6 +1,6 @@
 // Alle abgeleiteten Werte (Erlös, Provision, Stückzahlen) werden hier berechnet – nie gespeichert.
 import { getProdukt, imKatalog, PRODUKTE } from "@/data/produkte";
-import { SPUREN, type Aktion, type Bestellung, type Kampagne, type Produkt, type Spur, type WegStufe } from "@/data/types";
+import { SPUREN, type Aktion, type AktionStatus, type Bestellung, type Kampagne, type Produkt, type Spur, type WegStufe } from "@/data/types";
 import { BESTAETIGUNG_STUNDEN, KUCHENBASAR_ERLOES, LIEFERZEIT_TAGE, MARKT_ANTEIL } from "./brand";
 import { euro } from "./utils";
 
@@ -276,7 +276,7 @@ export function wegStand(aktion: Aktion, k: AktionKennzahlen, kampagnen: Kampagn
     bonusKasse: gewaehlteBelohnungen.reduce((sum, b) => sum + b.bonusKasse, 0) + (zielErreicht ? kampagne.ziel.bonusKasse : 0),
     kostenUns: gewaehlteBelohnungen.reduce((sum, b) => sum + b.kosten, 0) + (zielErreicht ? kampagne.ziel.kosten : 0) + bonusTop,
     topVerkaeufer: erster ? { teilnehmerId: erster.teilnehmerId!, name: erster.name, artikel: erster.artikel } : null,
-    topVerkaeuferEndgueltig: aktionPhase(aktion) !== "sammeln" && aktionPhase(aktion) !== "vorbereitung",
+    topVerkaeuferEndgueltig: ["lieferung", "abgeschlossen", "storniert"].includes(aktionPhase(aktion)),
     bonusTop,
   };
 }
@@ -292,31 +292,93 @@ export function kampagnenBudget(kampagne: Kampagne) {
 
 // ---------- Ablauf ----------
 
-// Abgeleitet aus Status und Datum – nie gespeichert.
-export type AktionPhase = "vorbereitung" | "sammeln" | "lieferung" | "abgeschlossen";
+// Tatsächlicher Status: Was das Team setzt, gilt; „vorbereitung“, „laufend“ und „bestellschluss“ ergeben sich aus dem Datum.
+// Bestellschluss wird so automatisch erreicht – ohne Cron und ohne gespeicherten Zwischenstand.
+export function aktionStatus(aktion: Pick<Aktion, "status" | "startDatum" | "endDatum">, jetzt = Date.now()): AktionStatus {
+  if (aktion.status !== "vorbereitung" && aktion.status !== "laufend") return aktion.status;
+  if (new Date(aktion.startDatum).getTime() > jetzt) return "vorbereitung";
+  return jetzt < new Date(aktion.endDatum).getTime() ? "laufend" : "bestellschluss";
+}
 
-export const PHASE_LABEL: Record<AktionPhase, string> = {
-  vorbereitung: "Startet bald",
-  sammeln: "Bestellungen sammeln",
-  lieferung: "Bestellschluss – in Lieferung",
-  abgeschlossen: "Abgeschlossen",
+// Erlaubte Wechsel, ausgehend vom tatsächlichen Status. Ein Schritt zurück ist zum Korrigieren möglich.
+// „laufend“ als Ziel heißt „fortsetzen“: gespeichert wird „laufend“, das Datum entscheidet dann über Vorbereitung/Bestellschluss.
+// „bestellschluss“ als Ziel gibt es nur als Korrektur von „eingekauft“; Verlängern läuft über bestellschlussVerlaengern.
+export const STATUS_UEBERGAENGE: Record<AktionStatus, readonly AktionStatus[]> = {
+  vorbereitung: ["pausiert", "storniert"],
+  laufend: ["pausiert", "storniert"],
+  bestellschluss: ["eingekauft", "pausiert", "storniert"],
+  pausiert: ["laufend", "storniert"],
+  eingekauft: ["geliefert", "bestellschluss"],
+  geliefert: ["bezahlt", "eingekauft"],
+  bezahlt: ["abgeschlossen", "geliefert"],
+  abgeschlossen: ["bezahlt"],
+  storniert: [],
 };
 
-export const PHASE_TON: Record<AktionPhase, "warning" | "primary" | "money" | "neutral"> = {
+export const statusUebergangErlaubt = (von: AktionStatus, nach: AktionStatus) => STATUS_UEBERGAENGE[von].includes(nach);
+
+export const STATUS_LABEL: Record<AktionStatus, string> = {
+  vorbereitung: "Startet bald",
+  laufend: "Bestellungen sammeln",
+  bestellschluss: "Bestellschluss",
+  eingekauft: "Eingekauft",
+  geliefert: "Geliefert",
+  bezahlt: "Bezahlt",
+  abgeschlossen: "Abgeschlossen",
+  storniert: "Storniert",
+  pausiert: "Pausiert",
+};
+
+export const STATUS_TON: Record<AktionStatus, "warning" | "primary" | "money" | "neutral" | "danger"> = {
   vorbereitung: "warning",
-  sammeln: "primary",
-  lieferung: "warning",
-  abgeschlossen: "money",
+  laufend: "primary",
+  bestellschluss: "warning",
+  eingekauft: "warning",
+  geliefert: "money",
+  bezahlt: "money",
+  abgeschlossen: "neutral",
+  storniert: "danger",
+  pausiert: "danger",
+};
+
+// Bestellschluss einmalig verlängern: höchstens so viele Tage, nur solange noch nicht eingekauft ist.
+export const VERLAENGERUNG_MAX_TAGE = 7;
+
+export function verlaengerbar(aktion: Pick<Aktion, "status" | "startDatum" | "endDatum" | "verlaengertAm">, jetzt = Date.now()): boolean {
+  const s = aktionStatus(aktion, jetzt);
+  return !aktion.verlaengertAm && (s === "laufend" || s === "bestellschluss");
+}
+
+// Grober Abschnitt für die Seiten (abgeleitet aus dem Status, nie gespeichert). Bestellungen gibt es nur in „sammeln“.
+// „lieferung“ = nach Bestellschluss bis zur Abrechnung (bestellschluss, eingekauft, geliefert, bezahlt).
+export type AktionPhase = "vorbereitung" | "sammeln" | "pausiert" | "lieferung" | "abgeschlossen" | "storniert";
+
+const PHASE_JE_STATUS: Record<AktionStatus, AktionPhase> = {
+  vorbereitung: "vorbereitung",
+  laufend: "sammeln",
+  pausiert: "pausiert",
+  bestellschluss: "lieferung",
+  eingekauft: "lieferung",
+  geliefert: "lieferung",
+  bezahlt: "lieferung",
+  abgeschlossen: "abgeschlossen",
+  storniert: "storniert",
 };
 
 export function aktionPhase(aktion: Pick<Aktion, "status" | "startDatum" | "endDatum">, jetzt = Date.now()): AktionPhase {
-  if (aktion.status === "abgeschlossen") return "abgeschlossen";
-  if (new Date(aktion.startDatum).getTime() > jetzt) return "vorbereitung";
-  if (jetzt < new Date(aktion.endDatum).getTime()) return "sammeln";
-  return "lieferung";
+  return PHASE_JE_STATUS[aktionStatus(aktion, jetzt)];
 }
 
-// Voraussichtliche Ankunft der Sammellieferung bei der Gruppe.
-export function lieferDatum(aktion: Pick<Aktion, "endDatum">): string {
+// Liefertermin: vom Team gesetzt, sonst geschätzt (Bestellschluss + Lieferzeit). Mittags UTC, damit das Datum überall gleich bleibt.
+export function lieferDatum(aktion: Pick<Aktion, "endDatum" | "liefertermin">): string {
+  if (aktion.liefertermin) return `${aktion.liefertermin}T12:00:00.000Z`;
   return new Date(new Date(aktion.endDatum).getTime() + LIEFERZEIT_TAGE * 86_400_000).toISOString();
+}
+
+// Vorläufiger Betrag an uns: Umsatz minus Gruppenanteil minus Geld-Boni aus dem Kampagnenweg. Nach „bezahlt“ (und bei
+// Storno) ist nichts mehr offen. Paket 12 ersetzt das durch die Rechnung mit Teilzahlungen.
+export function offenerBetrag(aktion: Pick<Aktion, "status" | "startDatum" | "endDatum">, k: Pick<AktionKennzahlen, "umsatz" | "gruppenanteil">, weg: Pick<WegStand, "bonusKasse" | "bonusTop"> | null): number {
+  const s = aktionStatus(aktion);
+  if (s === "bezahlt" || s === "abgeschlossen" || s === "storniert") return 0;
+  return cent(Math.max(0, k.umsatz - k.gruppenanteil - (weg?.bonusKasse ?? 0) - (weg?.bonusTop ?? 0)));
 }

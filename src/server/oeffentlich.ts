@@ -20,6 +20,7 @@ export function oeffentlicheAktion(aktion: Aktion, bestellungen: Bestellung[], k
       startDatum: aktion.startDatum,
       endDatum: aktion.endDatum,
       status: aktion.status,
+      liefertermin: aktion.liefertermin ?? null,
       teilnehmerAnzahl: aktion.teilnehmer.length,
     },
     kennzahlen: { gruppenanteil: k.gruppenanteil, artikel: k.artikel, bestellungen: k.bestellungen, fortschritt: k.fortschritt },

@@ -1,6 +1,24 @@
 import { describe, expect, it } from "vitest";
 import { getProdukt, PRODUKTE } from "@/data/produkte";
-import { aktionKennzahlen, aktionPhase, bestaetigungFrist, bestellungVerfallen, bestellungZaehlt, bestellWerte, kampagneFuerAktion, kampagnenBudget, rechne, wegStand } from "@/lib/berechnungen";
+import { AKTION_STATUS } from "@/data/types";
+import {
+  aktionKennzahlen,
+  aktionPhase,
+  aktionStatus,
+  bestaetigungFrist,
+  bestellungVerfallen,
+  bestellungZaehlt,
+  bestellWerte,
+  kampagneFuerAktion,
+  kampagnenBudget,
+  lieferDatum,
+  offenerBetrag,
+  rechne,
+  STATUS_UEBERGAENGE,
+  statusUebergangErlaubt,
+  verlaengerbar,
+  wegStand,
+} from "@/lib/berechnungen";
 import { KUCHENBASAR_ERLOES, MARKT_ANTEIL } from "@/lib/brand";
 import { aktion, bestellung, kampagne, TAG_MS } from "../hilfen/daten";
 
@@ -253,6 +271,71 @@ describe("aktionPhase", () => {
 
   it("richtet sich nach dem Datum, nicht nach dem gespeicherten Status vorbereitung", () => {
     expect(aktionPhase({ ...a, status: "vorbereitung" }, jetzt)).toBe("sammeln");
+  });
+});
+
+describe("aktionStatus und Übergänge (Paket 10)", () => {
+  const jetzt = Date.parse("2026-05-10T12:00:00Z");
+  const a = { status: "laufend" as const, startDatum: "2026-05-01T00:00:00Z", endDatum: "2026-05-22T00:00:00Z" };
+
+  it("erreicht Bestellschluss automatisch mit dem Datum", () => {
+    expect(aktionStatus(a, jetzt)).toBe("laufend");
+    expect(aktionStatus(a, Date.parse("2026-05-22T00:00:00Z"))).toBe("bestellschluss");
+    expect(aktionStatus({ ...a, status: "vorbereitung" }, Date.parse("2026-04-30T00:00:00Z"))).toBe("vorbereitung");
+    expect(aktionStatus({ ...a, status: "vorbereitung" }, jetzt)).toBe("laufend");
+  });
+
+  it("vom Team gesetzte Status gelten unabhängig vom Datum", () => {
+    for (const s of ["eingekauft", "geliefert", "bezahlt", "abgeschlossen", "storniert", "pausiert"] as const) {
+      expect(aktionStatus({ ...a, status: s }, jetzt)).toBe(s);
+    }
+    expect(aktionPhase({ ...a, status: "pausiert" }, jetzt)).toBe("pausiert");
+    expect(aktionPhase({ ...a, status: "storniert" }, jetzt)).toBe("storniert");
+    expect(aktionPhase({ ...a, status: "geliefert" }, jetzt)).toBe("lieferung");
+  });
+
+  it("lehnt unzulässige Übergänge ab, z. B. vorbereitung → bezahlt", () => {
+    expect(statusUebergangErlaubt("vorbereitung", "bezahlt")).toBe(false);
+    expect(statusUebergangErlaubt("laufend", "eingekauft")).toBe(false); // erst nach Bestellschluss
+    expect(statusUebergangErlaubt("laufend", "abgeschlossen")).toBe(false);
+    expect(statusUebergangErlaubt("eingekauft", "pausiert")).toBe(false);
+    expect(statusUebergangErlaubt("storniert", "laufend")).toBe(false);
+    expect(statusUebergangErlaubt("bestellschluss", "eingekauft")).toBe(true);
+    expect(statusUebergangErlaubt("pausiert", "laufend")).toBe(true);
+    expect(statusUebergangErlaubt("bezahlt", "abgeschlossen")).toBe(true);
+  });
+
+  it("der reguläre Weg ist vollständig erlaubt, Storno ist endgültig", () => {
+    const weg = ["bestellschluss", "eingekauft", "geliefert", "bezahlt", "abgeschlossen"] as const;
+    for (let i = 1; i < weg.length; i++) expect(statusUebergangErlaubt(weg[i - 1], weg[i]), `${weg[i - 1]} → ${weg[i]}`).toBe(true);
+    expect(STATUS_UEBERGAENGE.storniert).toEqual([]);
+    // jedes Ziel ist ein bekannter Status und nie der Status selbst
+    for (const von of AKTION_STATUS) for (const nach of STATUS_UEBERGAENGE[von]) {
+      expect(AKTION_STATUS).toContain(nach);
+      expect(nach).not.toBe(von);
+    }
+  });
+
+  it("verlängerbar nur einmal und nur laufend oder bei Bestellschluss", () => {
+    const ende = Date.parse("2026-05-23T00:00:00Z");
+    expect(verlaengerbar({ ...a, verlaengertAm: null }, jetzt)).toBe(true);
+    expect(verlaengerbar({ ...a, verlaengertAm: null }, ende)).toBe(true);
+    expect(verlaengerbar({ ...a, verlaengertAm: "2026-05-20T00:00:00Z" }, jetzt)).toBe(false);
+    expect(verlaengerbar({ ...a, status: "eingekauft", verlaengertAm: null }, ende)).toBe(false);
+    expect(verlaengerbar({ ...a, status: "pausiert", verlaengertAm: null }, jetzt)).toBe(false);
+  });
+
+  it("Liefertermin vom Team hat Vorrang vor der Schätzung", () => {
+    expect(lieferDatum({ endDatum: a.endDatum, liefertermin: "2026-06-03" })).toBe("2026-06-03T12:00:00.000Z");
+    expect(lieferDatum({ endDatum: a.endDatum, liefertermin: null })).toBe("2026-05-29T00:00:00.000Z");
+  });
+
+  it("offener Betrag: Umsatz minus Gruppenanteil minus Geld-Boni, nach „bezahlt“ null", () => {
+    const k = { umsatz: 200, gruppenanteil: 50 };
+    expect(offenerBetrag({ ...a, status: "geliefert" }, k, { bonusKasse: 20, bonusTop: 5 })).toBe(125);
+    expect(offenerBetrag({ ...a, status: "geliefert" }, k, null)).toBe(150);
+    expect(offenerBetrag({ ...a, status: "bezahlt" }, k, null)).toBe(0);
+    expect(offenerBetrag({ ...a, status: "storniert" }, k, null)).toBe(0);
   });
 });
 

@@ -5,47 +5,10 @@ import { useState } from "react";
 import { Feld, Select } from "@/components/ui/form";
 import { Badge } from "@/components/ui/misc";
 import { Fehlerzustand, Leerzustand, Ladezustand } from "@/components/ui/zustaende";
-import { PROTOKOLL_LABEL, type ProtokollAktion, type ProtokollDaten, type ProtokollEintrag, ROLLE_LABEL, type AdminRolle } from "@/data/admin";
+import { PROTOKOLL_LABEL, type ProtokollAktion, type ProtokollDaten } from "@/data/admin";
 import { useApi } from "@/lib/useApi";
 import { datumZeit } from "@/lib/utils";
-
-const STATUS_LABEL: Record<string, string> = { vorbereitung: "Vorbereitung", laufend: "laufend", abgeschlossen: "abgeschlossen" };
-
-// Kurzer, lesbarer Text zu den Details eines Eintrags; Unbekanntes als JSON.
-function detailText(e: ProtokollEintrag): string {
-  const d = e.details as Record<string, unknown>;
-  const wechsel = (v: unknown, label: (x: unknown) => string = String) => {
-    const w = v as { von: unknown; nach: unknown };
-    return `${label(w.von)} → ${label(w.nach)}`;
-  };
-  switch (e.aktion) {
-    case "status_geaendert":
-      return wechsel(d, (x) => STATUS_LABEL[String(x)] ?? String(x));
-    case "nutzer_angelegt":
-      return `${d.name} (${ROLLE_LABEL[d.rolle as AdminRolle] ?? d.rolle})`;
-    case "nutzer_geaendert": {
-      const teile = [String(d.name)];
-      if (d.rolle) teile.push(`Rolle ${wechsel(d.rolle, (x) => ROLLE_LABEL[x as AdminRolle] ?? String(x))}`);
-      if (d.aktiv) teile.push((d.aktiv as { nach: boolean }).nach ? "aktiviert" : "deaktiviert");
-      if (typeof d.name === "object" && d.name) teile[0] = `Name ${wechsel(d.name)}`;
-      return teile.join(" · ");
-    }
-    case "kampagne_gespeichert":
-    case "kampagne_geloescht":
-      return String(d.name ?? "");
-    case "kampagne_umgeschaltet":
-      return `${d.name} ${d.aktiv ? "aktiviert" : "pausiert"}`;
-    case "sitzungen_beendet":
-      return `${d.beendet} Sitzung(en)`;
-    case "bestellungen_aufgeraeumt":
-      return `${d.geloescht} gelöscht`;
-    case "angemeldet":
-    case "demo_zurueckgesetzt":
-      return "";
-    default:
-      return Object.keys(d).length ? Object.entries(d).map(([k, v]) => `${k}: ${typeof v === "object" ? JSON.stringify(v) : v}`).join(", ") : "";
-  }
-}
+import { detailText } from "../protokollText";
 
 export default function ProtokollPage() {
   const [aktion, setAktion] = useState("");

@@ -1,13 +1,39 @@
 // Datenzugriff: übersetzt zwischen Datenbankzeilen und den Domänentypen aus src/data/types.ts.
 import { randomBytes } from "node:crypto";
-import { and, asc, count, desc, eq, lt, lte, ne, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, lt, lte, ne, notInArray, or, sql } from "drizzle-orm";
 import { getProdukt, istBestellbar } from "@/data/produkte";
-import type { Aktion, AktionStatus, AktionTyp, BestellAenderung, Bestellposition, Bestellung, Kampagne, Kontaktanfrage, Spur, Teilnehmer } from "@/data/types";
-import { aktionKennzahlen, aktionPhase, bestellungAenderbar, bestellungVerfallen, wegStand } from "@/lib/berechnungen";
+import {
+  NOTIZ_TYPEN,
+  type Aktion,
+  type AktionNotiz,
+  type AktionStatus,
+  type AktionTyp,
+  type BestellAenderung,
+  type Bestellposition,
+  type Bestellung,
+  type Kampagne,
+  type Kontaktanfrage,
+  type NotizTyp,
+  type Spur,
+  type Teilnehmer,
+} from "@/data/types";
+import {
+  aktionKennzahlen,
+  aktionPhase,
+  aktionStatus,
+  bestellungAenderbar,
+  bestellungVerfallen,
+  STATUS_LABEL,
+  statusUebergangErlaubt,
+  verlaengerbar,
+  VERLAENGERUNG_MAX_TAGE,
+  wegStand,
+  type AktionPhase,
+} from "@/lib/berechnungen";
 import { AKTION_DAUER_TAGE, BESTAETIGUNG_STUNDEN } from "@/lib/brand";
 import { neueId, neuerCode } from "@/lib/utils";
 import { db, type DbOderTx, type Tx } from "./db";
-import { aktionen, bestellungen, kampagnen, kontaktanfragen, teilnehmer } from "./schema";
+import { adminNutzer, aktionen, aktionNotizen, bestellungen, kampagnen, kontaktanfragen, teilnehmer } from "./schema";
 
 const MAX_TEILNEHMER = 300;
 
@@ -34,6 +60,9 @@ function zuAktion(r: AktionRow, tn: Teilnehmer[]): Aktion {
     schulleitungBestaetigtAm: r.schulleitungBestaetigtAm?.toISOString() ?? null,
     abgeschlossenAm: r.abgeschlossenAm?.toISOString() ?? null,
     anonymisiertAm: r.anonymisiertAm?.toISOString() ?? null,
+    ansprechpartnerId: r.ansprechpartnerId ?? null,
+    liefertermin: r.liefertermin ?? null,
+    verlaengertAm: r.verlaengertAm?.toISOString() ?? null,
   };
 }
 
@@ -150,6 +179,13 @@ export async function aktionAnlegen(daten: NeueAktionDaten): Promise<{ aktion: A
   throw new Error("Konnte keinen freien Aktionscode finden.");
 }
 
+// Verständlicher Grund, warum gerade nichts angenommen wird (pausiert, abgesagt, Bestellschluss).
+function geschlossenText(phase: AktionPhase, was: string): string {
+  if (phase === "pausiert") return `Die Aktion ist gerade pausiert – ${was}. Bitte versuch es später noch einmal.`;
+  if (phase === "storniert") return `Diese Aktion wurde abgesagt – ${was}.`;
+  return `Der Bestellschluss ist vorbei – ${was}.`;
+}
+
 export class Ablehnung extends Error {
   constructor(public readonly status: number, message: string) {
     super(message);
@@ -165,7 +201,7 @@ export async function teilnehmerEintragen(code: string, name: string): Promise<T
     const [row] = await tx.select().from(aktionen).where(eq(aktionen.code, code.toUpperCase())).for("update");
     if (!row) throw new Ablehnung(404, "Diese Aktion gibt es nicht.");
     const phase = aktionPhase(zuAktion(row, []));
-    if (phase !== "sammeln" && phase !== "vorbereitung") throw new Ablehnung(409, "Der Bestellschluss ist vorbei – neue Teilnehmende sind nicht mehr möglich.");
+    if (phase !== "sammeln" && phase !== "vorbereitung") throw new Ablehnung(409, geschlossenText(phase, "neue Teilnehmende sind nicht mehr möglich"));
     // Gleicher Name (z. B. Doppelklick, zweites Gerät) → derselbe Eintrag statt einer Dublette
     const gleicherName = and(eq(teilnehmer.aktionCode, row.code), sql`lower(${teilnehmer.name}) = lower(${name})`);
     const [vorhanden] = await tx.select(TEILNEHMER_FELDER).from(teilnehmer).where(gleicherName);
@@ -201,7 +237,10 @@ export async function bestellungSpeichern(daten: {
   return d.transaction(async (tx) => {
     const geladen = await aktionLesen(tx, daten.code, "share");
     if (!geladen) throw new Ablehnung(404, "Diese Aktion gibt es nicht.");
-    if (aktionPhase(geladen.aktion) !== "sammeln") throw new Ablehnung(409, "Für diese Aktion werden keine Bestellungen mehr angenommen.");
+    const phase = aktionPhase(geladen.aktion);
+    if (phase !== "sammeln") {
+      throw new Ablehnung(409, phase === "vorbereitung" ? "Die Aktion hat noch nicht begonnen." : geschlossenText(phase, "Bestellungen sind nicht möglich"));
+    }
     if (daten.teilnehmerId && !geladen.aktion.teilnehmer.some((t) => t.id === daten.teilnehmerId)) {
       throw new Ablehnung(400, "Diese Person gehört nicht zur Aktion.");
     }
@@ -499,7 +538,7 @@ export async function verfalleneBestellungenLoeschen(): Promise<number> {
           sql`${bestellungen.aktionCode} in (${d
             .select({ code: aktionen.code })
             .from(aktionen)
-            .where(or(lte(aktionen.endDatum, sql`now()`), ne(aktionen.status, "laufend")))})`,
+            .where(or(lte(aktionen.endDatum, sql`now()`), notInArray(aktionen.status, ["vorbereitung", "laufend"])))})`,
         ),
       ),
     )
@@ -514,7 +553,9 @@ export async function wegWaehlen(code: string, abArtikeln: number, spur: Spur) {
   await d.transaction(async (tx) => {
     const geladen = await aktionLesen(tx, code, "update");
     if (!geladen) throw new Ablehnung(404, "Diese Aktion gibt es nicht.");
-    if (geladen.aktion.status === "abgeschlossen") throw new Ablehnung(409, "Die Aktion ist abgeschlossen.");
+    const phase = aktionPhase(geladen.aktion);
+    if (phase === "abgeschlossen") throw new Ablehnung(409, "Die Aktion ist abgeschlossen.");
+    if (phase === "storniert") throw new Ablehnung(409, "Diese Aktion wurde abgesagt.");
     const best = await ladeBestellungen(code, tx);
     const kamp = await ladeKampagnen(tx);
     const stand = wegStand(geladen.aktion, aktionKennzahlen(geladen.aktion, best), kamp);
@@ -528,19 +569,139 @@ export async function wegWaehlen(code: string, abArtikeln: number, spur: Spur) {
   });
 }
 
-// „abgeschlossen“ startet die Löschfrist (src/server/loeschen.ts). Anonymisierte Aktionen lassen sich nicht wieder öffnen.
-// Ergebnis: der bisherige Status (für das Protokoll); gleich dem neuen, wenn sich nichts geändert hat.
-export async function statusSetzen(code: string, status: AktionStatus): Promise<AktionStatus> {
+// ---------- Ablauf im internen Bereich (Paket 10) ----------
+
+// Lädt die Aktion gesperrt; anonymisierte Aktionen lassen sich nicht mehr ändern.
+async function aenderbareAktion(tx: Tx, code: string) {
+  const geladen = await aktionLesen(tx, code, "update");
+  if (!geladen) throw new Ablehnung(404, "Diese Aktion gibt es nicht.");
+  if (geladen.aktion.anonymisiertAm) throw new Ablehnung(409, "Diese Aktion ist bereits anonymisiert und kann nicht mehr geändert werden.");
+  return geladen;
+}
+
+export type StatusAenderung = { aktion: Aktion; token: string; vorher: AktionStatus; nachher: AktionStatus };
+
+// Status wechseln, nur entlang STATUS_UEBERGAENGE (ausgehend vom tatsächlichen Status, siehe aktionStatus).
+// „abgeschlossen“ und „storniert“ starten die Löschfrist (src/server/loeschen.ts). Gleicher Status = keine Änderung.
+export async function statusSetzen(code: string, nach: AktionStatus, jetzt = Date.now()): Promise<StatusAenderung> {
   const d = await db();
-  const [vorher] = await d.select({ status: aktionen.status, anonymisiertAm: aktionen.anonymisiertAm }).from(aktionen).where(eq(aktionen.code, code.toUpperCase()));
-  if (!vorher) throw new Ablehnung(404, "Diese Aktion gibt es nicht.");
-  if (vorher.anonymisiertAm) throw new Ablehnung(409, "Diese Aktion ist bereits anonymisiert und kann nicht wieder geöffnet werden.");
-  if (vorher.status === status) return vorher.status;
-  await d
-    .update(aktionen)
-    .set({ status, abgeschlossenAm: status === "abgeschlossen" ? new Date() : null })
-    .where(eq(aktionen.code, code.toUpperCase()));
-  return vorher.status;
+  return d.transaction(async (tx) => {
+    const { aktion, token } = await aenderbareAktion(tx, code);
+    const vorher = aktionStatus(aktion, jetzt);
+    if (vorher === nach) return { aktion, token, vorher, nachher: nach };
+    if (!statusUebergangErlaubt(vorher, nach)) {
+      throw new Ablehnung(409, `Von „${STATUS_LABEL[vorher]}“ geht es nicht direkt zu „${STATUS_LABEL[nach]}“.`);
+    }
+    const ende = nach === "abgeschlossen" || nach === "storniert";
+    const [row] = await tx
+      .update(aktionen)
+      .set({ status: nach, abgeschlossenAm: ende ? new Date(jetzt) : null })
+      .where(eq(aktionen.code, aktion.code))
+      .returning();
+    const neu = zuAktion(row, aktion.teilnehmer);
+    return { aktion: neu, token, vorher, nachher: aktionStatus(neu, jetzt) };
+  });
+}
+
+// Bestellschluss einmalig um 1–7 Tage verlängern (ab dem bisherigen Bestellschluss), solange noch nicht eingekauft ist.
+// Danach nimmt der Sammel-Link wieder Bestellungen an.
+export async function bestellschlussVerlaengern(code: string, tage: number, jetzt = Date.now()): Promise<{ aktion: Aktion; token: string; vorher: string }> {
+  if (!Number.isInteger(tage) || tage < 1 || tage > VERLAENGERUNG_MAX_TAGE) {
+    throw new Ablehnung(400, `Bitte zwischen 1 und ${VERLAENGERUNG_MAX_TAGE} Tagen wählen.`);
+  }
+  const d = await db();
+  return d.transaction(async (tx) => {
+    const { aktion, token } = await aenderbareAktion(tx, code);
+    if (aktion.verlaengertAm) throw new Ablehnung(409, "Der Bestellschluss wurde schon einmal verlängert.");
+    if (!verlaengerbar(aktion, jetzt)) throw new Ablehnung(409, "Verlängern geht nur, solange Bestellungen laufen oder gerade Bestellschluss ist.");
+    const neuesEnde = new Date(new Date(aktion.endDatum).getTime() + tage * 86_400_000);
+    if (neuesEnde.getTime() <= jetzt) throw new Ablehnung(409, "Der neue Bestellschluss läge in der Vergangenheit. Bitte mehr Tage wählen.");
+    const [row] = await tx
+      .update(aktionen)
+      .set({ endDatum: neuesEnde, verlaengertAm: new Date(jetzt), status: "laufend" })
+      .where(eq(aktionen.code, aktion.code))
+      .returning();
+    return { aktion: zuAktion(row, aktion.teilnehmer), token, vorher: aktion.endDatum };
+  });
+}
+
+const DATUM_FORMAT = /^\d{4}-\d{2}-\d{2}$/;
+
+// Liefertermin setzen oder entfernen (null). „vorher“ für Protokoll und Mail; gleich dem neuen, wenn sich nichts geändert hat.
+export async function lieferterminSetzen(code: string, termin: string | null): Promise<{ aktion: Aktion; token: string; vorher: string | null }> {
+  if (termin !== null && (!DATUM_FORMAT.test(termin) || Number.isNaN(Date.parse(`${termin}T12:00:00Z`)))) {
+    throw new Ablehnung(400, "Bitte ein gültiges Datum angeben.");
+  }
+  const d = await db();
+  return d.transaction(async (tx) => {
+    const { aktion, token } = await aenderbareAktion(tx, code);
+    const phase = aktionPhase(aktion);
+    if (phase === "abgeschlossen" || phase === "storniert") throw new Ablehnung(409, "Bei abgeschlossenen oder stornierten Aktionen lässt sich der Liefertermin nicht mehr ändern.");
+    if ((aktion.liefertermin ?? null) === termin) return { aktion, token, vorher: termin };
+    const [row] = await tx.update(aktionen).set({ liefertermin: termin }).where(eq(aktionen.code, aktion.code)).returning();
+    return { aktion: zuAktion(row, aktion.teilnehmer), token, vorher: aktion.liefertermin ?? null };
+  });
+}
+
+export type Ansprechpartner = { name: string; telefon: string; email: string };
+
+// Ansprechpartner im Team zuweisen (null = niemand). Nur aktive Konten mit Rolle team oder admin.
+export async function ansprechpartnerSetzen(code: string, nutzerId: string | null): Promise<{ aktion: Aktion; vorher: string | null; name: string | null }> {
+  const d = await db();
+  return d.transaction(async (tx) => {
+    const { aktion } = await aenderbareAktion(tx, code);
+    let name: string | null = null;
+    if (nutzerId) {
+      const [n] = await tx.select().from(adminNutzer).where(eq(adminNutzer.id, nutzerId));
+      if (!n || !n.aktiv || n.rolle === "nur_lesen") throw new Ablehnung(400, "Bitte ein aktives Teammitglied auswählen.");
+      name = n.name;
+    }
+    const [row] = await tx.update(aktionen).set({ ansprechpartnerId: nutzerId }).where(eq(aktionen.code, aktion.code)).returning();
+    return { aktion: zuAktion(row, aktion.teilnehmer), vorher: aktion.ansprechpartnerId ?? null, name };
+  });
+}
+
+// Für Dashboard und Mails an die Kontaktperson: nur aktive Konten (deaktivierte Personen sind nicht mehr erreichbar).
+export async function ladeAnsprechpartner(aktion: Pick<Aktion, "ansprechpartnerId">): Promise<Ansprechpartner | null> {
+  if (!aktion.ansprechpartnerId) return null;
+  const d = await db();
+  const [n] = await d
+    .select({ name: adminNutzer.name, telefon: adminNutzer.telefon, email: adminNutzer.email })
+    .from(adminNutzer)
+    .where(and(eq(adminNutzer.id, aktion.ansprechpartnerId), eq(adminNutzer.aktiv, true)));
+  return n ?? null;
+}
+
+// ---------- Notizen (nur intern) ----------
+
+const NOTIZ_MAX = 2000;
+
+const zuNotiz = (r: typeof aktionNotizen.$inferSelect): AktionNotiz => ({ id: r.id, typ: r.typ, text: r.text, zeitpunkt: r.zeitpunkt.toISOString(), autorName: r.autorName });
+
+export async function notizAnlegen(code: string, autor: { id: string; name: string }, typ: unknown, text: string): Promise<AktionNotiz> {
+  if (!NOTIZ_TYPEN.includes(typ as NotizTyp)) throw new Ablehnung(400, "Ungültiger Notiztyp.");
+  const inhalt = text.trim();
+  if (!inhalt) throw new Ablehnung(400, "Bitte einen Text eingeben.");
+  if (inhalt.length > NOTIZ_MAX) throw new Ablehnung(400, `Notizen dürfen höchstens ${NOTIZ_MAX} Zeichen lang sein.`);
+  const d = await db();
+  const [a] = await d.select({ code: aktionen.code, anonymisiertAm: aktionen.anonymisiertAm }).from(aktionen).where(eq(aktionen.code, code.toUpperCase()));
+  if (!a) throw new Ablehnung(404, "Diese Aktion gibt es nicht.");
+  if (a.anonymisiertAm) throw new Ablehnung(409, "Diese Aktion ist bereits anonymisiert.");
+  const [row] = await d
+    .insert(aktionNotizen)
+    .values({ id: neueId("n"), aktionCode: a.code, typ: typ as NotizTyp, text: inhalt, autorId: autor.id, autorName: autor.name })
+    .returning();
+  return zuNotiz(row);
+}
+
+export async function ladeNotizen(code: string): Promise<AktionNotiz[]> {
+  const d = await db();
+  const rows = await d
+    .select()
+    .from(aktionNotizen)
+    .where(eq(aktionNotizen.aktionCode, code.toUpperCase()))
+    .orderBy(desc(aktionNotizen.zeitpunkt), desc(aktionNotizen.id));
+  return rows.map(zuNotiz);
 }
 
 export async function kampagneSpeichern(k: Omit<Kampagne, "id"> & { id?: string }): Promise<Kampagne> {
