@@ -21,5 +21,49 @@ export const BESTAETIGUNG_STUNDEN = 48; // so lange gilt der Link in der Bestät
 // Prototyp-Modus: Hinweisband und „Demo-Bestellung“. Zum echten Betrieb NEXT_PUBLIC_PROTOTYP=false setzen.
 export const PROTOTYP = process.env.NEXT_PUBLIC_PROTOTYP !== "false";
 
+// ---------- Rechnung (Paket 12) ----------
+// Absender, Steuer- und Bankdaten kommen aus Umgebungsvariablen (siehe .env.example) und werden beim Stellen in die
+// Rechnung eingefroren. Nur auf dem Server aufrufen: ohne NEXT_PUBLIC_-Präfix sind die Werte im Browser leer.
+export const KLEINUNTERNEHMER_HINWEIS = "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.";
+
+export type RechnungsKonfig = {
+  absender: { name: string; anschrift: string[]; email: string; telefon: string };
+  steuernummer: string;
+  ustId: string;
+  bank: { inhaber: string; iban: string; bic: string; name: string };
+  zahlungszielTage: number;
+  nummernFormat: string; // Platzhalter {JAHR} und {NR} (vierstellig), z. B. „SW-{JAHR}-{NR}“ → SW-2026-0001
+  kleinunternehmer: boolean; // § 19 UStG: keine Steuer ausweisen, Pflichthinweis drucken
+};
+
+export function rechnungsKonfig(env: Record<string, string | undefined> = process.env): RechnungsKonfig {
+  const t = (name: string) => (env[name] ?? "").trim();
+  const ziel = Number(t("RECHNUNG_ZAHLUNGSZIEL_TAGE"));
+  const format = t("RECHNUNG_NUMMER_FORMAT");
+  return {
+    absender: {
+      name: t("RECHNUNG_ABSENDER_NAME") || BRAND,
+      anschrift: t("RECHNUNG_ABSENDER_ANSCHRIFT").split(/\s*[,\n]\s*/).filter(Boolean), // „Straße 1, 12345 Ort“
+      email: t("RECHNUNG_ABSENDER_EMAIL"),
+      telefon: t("RECHNUNG_ABSENDER_TELEFON"),
+    },
+    steuernummer: t("RECHNUNG_STEUERNUMMER"),
+    ustId: t("RECHNUNG_UST_ID"),
+    bank: { inhaber: t("RECHNUNG_KONTOINHABER") || t("RECHNUNG_ABSENDER_NAME") || BRAND, iban: t("RECHNUNG_IBAN").replace(/\s+/g, ""), bic: t("RECHNUNG_BIC"), name: t("RECHNUNG_BANK") },
+    zahlungszielTage: Number.isInteger(ziel) && ziel >= 1 && ziel <= 90 ? ziel : AUSZAHLUNG_TAGE,
+    nummernFormat: format.includes("{NR}") ? format : "SW-{JAHR}-{NR}",
+    kleinunternehmer: t("RECHNUNG_KLEINUNTERNEHMER") === "true",
+  };
+}
+
+// Was für eine vollständige Rechnung (§ 14 UStG) in der Konfiguration noch fehlt. Leer = alles da.
+export function rechnungsKonfigFehler(k: RechnungsKonfig): string[] {
+  const fehlt: string[] = [];
+  if (k.absender.anschrift.length < 2) fehlt.push("Anschrift des Absenders (RECHNUNG_ABSENDER_ANSCHRIFT)");
+  if (!k.steuernummer && !k.ustId) fehlt.push("Steuernummer oder USt-IdNr. (RECHNUNG_STEUERNUMMER / RECHNUNG_UST_ID)");
+  if (!k.bank.iban) fehlt.push("Bankverbindung (RECHNUNG_IBAN)");
+  return fehlt;
+}
+
 // Text des Bestell-Buttons auf dem Sammel-Link. Nach der Rechtsprüfung nur hier anpassen.
 export const BESTELL_BUTTON = "Verbindlich vorbestellen";

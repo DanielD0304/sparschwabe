@@ -1,10 +1,11 @@
 // Löschkonzept (Paket 08): personenbezogene Daten nach Ablauf der Frist anonymisieren, Auskunft und Löschung auf Anfrage.
 // Mengen und Beträge bleiben immer erhalten (Statistik, Rechnung) – gelöscht werden nur Namen, E-Mail-Adressen und Telefonnummern.
+// Gestellte Rechnungen (Paket 12) bleiben unverändert, auch ihr Empfänger: Für sie gilt die gesetzliche Aufbewahrungspflicht.
 import { randomBytes } from "node:crypto";
 import { and, asc, eq, inArray, isNotNull, isNull, lte, sql } from "drizzle-orm";
-import type { Lieferadresse } from "@/data/types";
+import type { Lieferadresse, Rechnungsempfaenger } from "@/data/types";
 import { db, type Tx } from "./db";
-import { aktionen, aktionNotizen, bestellungen, kontaktanfragen, teilnehmer } from "./schema";
+import { aktionen, aktionNotizen, bestellungen, kontaktanfragen, rechnungen, teilnehmer } from "./schema";
 import { verfalleneBestellungenLoeschen } from "./repo";
 
 export const LOESCHFRIST_STANDARD_TAGE = 90;
@@ -57,7 +58,7 @@ async function aktionAnonymisieren(tx: Tx, code: string, jetzt: Date) {
 
   // Notizen des Teams (Paket 10) enthalten Absprachen mit der Kontaktperson – mit der Aktion löschen
   await tx.delete(aktionNotizen).where(eq(aktionNotizen.aktionCode, code));
-  await tx.update(aktionen).set({ kontakt: ANONYM_KONTAKT, lieferadresse: null, verwaltungsToken: neuerToken(), anonymisiertAm: jetzt }).where(eq(aktionen.code, code));
+  await tx.update(aktionen).set({ kontakt: ANONYM_KONTAKT, lieferadresse: null, rechnungsempfaenger: null, verwaltungsToken: neuerToken(), anonymisiertAm: jetzt }).where(eq(aktionen.code, code));
 }
 
 // ---------- Auskunft und Löschung auf Anfrage (Admin) ----------
@@ -73,6 +74,8 @@ export type Auskunft = {
     erstellt: string;
     kontakt: { name: string; email: string; telefon: string };
     lieferadresse: Lieferadresse | null; // Paket 11
+    rechnungsempfaenger: Rechnungsempfaenger | null; // Paket 12
+    rechnungen: string[]; // Nummern gestellter Rechnungen – bleiben wegen der Aufbewahrungspflicht auch nach dem Löschen erhalten
   }[];
   bestellungen: {
     id: string;
@@ -106,13 +109,17 @@ export async function auskunft(email: string): Promise<Auskunft> {
       .orderBy(asc(bestellungen.datum)),
     d.select().from(kontaktanfragen).where(sql`lower(${kontaktanfragen.email}) = ${e}`).orderBy(asc(kontaktanfragen.datum)),
   ]);
-  const notizen = akt.length
-    ? await d.select().from(aktionNotizen).where(inArray(aktionNotizen.aktionCode, akt.map((a) => a.code))).orderBy(asc(aktionNotizen.zeitpunkt))
-    : [];
+  const codes = akt.map((a) => a.code);
+  const [notizen, rech] = codes.length
+    ? await Promise.all([
+        d.select().from(aktionNotizen).where(inArray(aktionNotizen.aktionCode, codes)).orderBy(asc(aktionNotizen.zeitpunkt)),
+        d.select({ aktionCode: rechnungen.aktionCode, nummer: rechnungen.nummer }).from(rechnungen).where(and(inArray(rechnungen.aktionCode, codes), isNotNull(rechnungen.nummer))).orderBy(asc(rechnungen.nummer)),
+      ])
+    : [[], []];
   return {
     email: e,
     erstellt: new Date().toISOString(),
-    aktionenAlsKontaktperson: akt.map((a) => ({ code: a.code, gruppenname: a.gruppenname, projekt: a.projekt, status: a.status, erstellt: a.erstellt.toISOString(), kontakt: a.kontakt, lieferadresse: a.lieferadresse ?? null })),
+    aktionenAlsKontaktperson: akt.map((a) => ({ code: a.code, gruppenname: a.gruppenname, projekt: a.projekt, status: a.status, erstellt: a.erstellt.toISOString(), kontakt: a.kontakt, lieferadresse: a.lieferadresse ?? null, rechnungsempfaenger: a.rechnungsempfaenger ?? null, rechnungen: rech.filter((r) => r.aktionCode === a.code).map((r) => r.nummer!) })),
     bestellungen: best.map(({ b, gruppenname }) => ({
       id: b.id,
       aktionCode: b.aktionCode,
@@ -138,7 +145,7 @@ export async function auskunftLoeschen(email: string): Promise<AuskunftLoeschErg
   const d = await db();
   return d.transaction(async (tx) => {
     const kontaktTreffer = sql`lower(${aktionen.kontakt}->>'email') = ${e}`;
-    const akt = await tx.update(aktionen).set({ kontakt: ANONYM_KONTAKT, lieferadresse: null }).where(kontaktTreffer).returning({ code: aktionen.code });
+    const akt = await tx.update(aktionen).set({ kontakt: ANONYM_KONTAKT, lieferadresse: null, rechnungsempfaenger: null }).where(kontaktTreffer).returning({ code: aktionen.code });
     if (akt.length) await tx.delete(aktionNotizen).where(inArray(aktionNotizen.aktionCode, akt.map((a) => a.code)));
     const bestellerTreffer = sql`lower(${bestellungen.besteller}->>'email') = ${e}`;
     const unbestaetigt = await tx.delete(bestellungen).where(and(bestellerTreffer, eq(bestellungen.status, "unbestaetigt"))).returning({ id: bestellungen.id });

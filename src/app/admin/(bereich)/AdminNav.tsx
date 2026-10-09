@@ -10,6 +10,7 @@ import { useAdminNutzer } from "./AdminNutzer";
 const LINKS = [
   { href: "/admin", label: "Übersicht" },
   { href: "/admin/einkauf", label: "Einkauf" },
+  { href: "/admin/abrechnung", label: "Offene Beträge" },
   { href: "/admin/kampagnen", label: "Kampagnenweg" },
   { href: "/admin/team", label: "Team" },
   { href: "/admin/protokoll", label: "Protokoll" },

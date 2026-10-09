@@ -1,0 +1,1397 @@
+{
+  "id": "03bf8a9d-4ad2-4c44-b4cd-70112751f7bc",
+  "prevId": "ffa91e9a-8857-4ade-8217-86beb80652f6",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.admin_anmeldelinks": {
+      "name": "admin_anmeldelinks",
+      "schema": "",
+      "columns": {
+        "hash": {
+          "name": "hash",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "nutzer_id": {
+          "name": "nutzer_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ablauf": {
+          "name": "ablauf",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "verwendet_am": {
+          "name": "verwendet_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "erstellt": {
+          "name": "erstellt",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "admin_anmeldelinks_ablauf_idx": {
+          "name": "admin_anmeldelinks_ablauf_idx",
+          "columns": [
+            {
+              "expression": "ablauf",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "admin_anmeldelinks_nutzer_id_admin_nutzer_id_fk": {
+          "name": "admin_anmeldelinks_nutzer_id_admin_nutzer_id_fk",
+          "tableFrom": "admin_anmeldelinks",
+          "tableTo": "admin_nutzer",
+          "columnsFrom": [
+            "nutzer_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.admin_nutzer": {
+      "name": "admin_nutzer",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rolle": {
+          "name": "rolle",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "telefon": {
+          "name": "telefon",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "aktiv": {
+          "name": "aktiv",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "erstellt": {
+          "name": "erstellt",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "admin_nutzer_email_uidx": {
+          "name": "admin_nutzer_email_uidx",
+          "columns": [
+            {
+              "expression": "lower(\"email\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.admin_sitzungen": {
+      "name": "admin_sitzungen",
+      "schema": "",
+      "columns": {
+        "hash": {
+          "name": "hash",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "nutzer_id": {
+          "name": "nutzer_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ablauf": {
+          "name": "ablauf",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "erstellt": {
+          "name": "erstellt",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "admin_sitzungen_nutzer_idx": {
+          "name": "admin_sitzungen_nutzer_idx",
+          "columns": [
+            {
+              "expression": "nutzer_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "admin_sitzungen_ablauf_idx": {
+          "name": "admin_sitzungen_ablauf_idx",
+          "columns": [
+            {
+              "expression": "ablauf",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "admin_sitzungen_nutzer_id_admin_nutzer_id_fk": {
+          "name": "admin_sitzungen_nutzer_id_admin_nutzer_id_fk",
+          "tableFrom": "admin_sitzungen",
+          "tableTo": "admin_nutzer",
+          "columnsFrom": [
+            "nutzer_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.aktion_notizen": {
+      "name": "aktion_notizen",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "aktion_code": {
+          "name": "aktion_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "typ": {
+          "name": "typ",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "text": {
+          "name": "text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "zeitpunkt": {
+          "name": "zeitpunkt",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "autor_id": {
+          "name": "autor_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "autor_name": {
+          "name": "autor_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "aktion_notizen_aktion_idx": {
+          "name": "aktion_notizen_aktion_idx",
+          "columns": [
+            {
+              "expression": "aktion_code",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "zeitpunkt",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "aktion_notizen_aktion_code_aktionen_code_fk": {
+          "name": "aktion_notizen_aktion_code_aktionen_code_fk",
+          "tableFrom": "aktion_notizen",
+          "tableTo": "aktionen",
+          "columnsFrom": [
+            "aktion_code"
+          ],
+          "columnsTo": [
+            "code"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "aktion_notizen_autor_id_admin_nutzer_id_fk": {
+          "name": "aktion_notizen_autor_id_admin_nutzer_id_fk",
+          "tableFrom": "aktion_notizen",
+          "tableTo": "admin_nutzer",
+          "columnsFrom": [
+            "autor_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.aktionen": {
+      "name": "aktionen",
+      "schema": "",
+      "columns": {
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "verwaltungs_token": {
+          "name": "verwaltungs_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "gruppenname": {
+          "name": "gruppenname",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "typ": {
+          "name": "typ",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "plz": {
+          "name": "plz",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "projekt": {
+          "name": "projekt",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "zielbetrag": {
+          "name": "zielbetrag",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "teilnehmer_geplant": {
+          "name": "teilnehmer_geplant",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "start_datum": {
+          "name": "start_datum",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "end_datum": {
+          "name": "end_datum",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kontakt": {
+          "name": "kontakt",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "weg_wahl": {
+          "name": "weg_wahl",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "volljaehrig_bestaetigt_am": {
+          "name": "volljaehrig_bestaetigt_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "schulleitung_bestaetigt_am": {
+          "name": "schulleitung_bestaetigt_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "abgeschlossen_am": {
+          "name": "abgeschlossen_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anonymisiert_am": {
+          "name": "anonymisiert_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ansprechpartner_id": {
+          "name": "ansprechpartner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "liefertermin": {
+          "name": "liefertermin",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "verlaengert_am": {
+          "name": "verlaengert_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "lieferadresse": {
+          "name": "lieferadresse",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "lieferadresse_erinnert_am": {
+          "name": "lieferadresse_erinnert_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rechnungsempfaenger": {
+          "name": "rechnungsempfaenger",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "erstellt": {
+          "name": "erstellt",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "aktionen_ansprechpartner_id_admin_nutzer_id_fk": {
+          "name": "aktionen_ansprechpartner_id_admin_nutzer_id_fk",
+          "tableFrom": "aktionen",
+          "tableTo": "admin_nutzer",
+          "columnsFrom": [
+            "ansprechpartner_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "aktionen_verwaltungs_token_unique": {
+          "name": "aktionen_verwaltungs_token_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "verwaltungs_token"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "aktionen_status_check": {
+          "name": "aktionen_status_check",
+          "value": "status in ('vorbereitung', 'laufend', 'bestellschluss', 'eingekauft', 'geliefert', 'bezahlt', 'abgeschlossen', 'storniert', 'pausiert')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.bestellungen": {
+      "name": "bestellungen",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "aktion_code": {
+          "name": "aktion_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "teilnehmer_id": {
+          "name": "teilnehmer_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "besteller": {
+          "name": "besteller",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "positionen": {
+          "name": "positionen",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "quelle": {
+          "name": "quelle",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "datum": {
+          "name": "datum",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bestaetigt_am": {
+          "name": "bestaetigt_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "zugriffs_token": {
+          "name": "zugriffs_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "aenderungen": {
+          "name": "aenderungen",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        }
+      },
+      "indexes": {
+        "bestellungen_aktion_idx": {
+          "name": "bestellungen_aktion_idx",
+          "columns": [
+            {
+              "expression": "aktion_code",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "bestellungen_aktion_code_aktionen_code_fk": {
+          "name": "bestellungen_aktion_code_aktionen_code_fk",
+          "tableFrom": "bestellungen",
+          "tableTo": "aktionen",
+          "columnsFrom": [
+            "aktion_code"
+          ],
+          "columnsTo": [
+            "code"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "bestellungen_teilnehmer_id_teilnehmer_id_fk": {
+          "name": "bestellungen_teilnehmer_id_teilnehmer_id_fk",
+          "tableFrom": "bestellungen",
+          "tableTo": "teilnehmer",
+          "columnsFrom": [
+            "teilnehmer_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "bestellungen_zugriffs_token_unique": {
+          "name": "bestellungen_zugriffs_token_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "zugriffs_token"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.kampagnen": {
+      "name": "kampagnen",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "beschreibung": {
+          "name": "beschreibung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "start": {
+          "name": "start",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ende": {
+          "name": "ende",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "aktiv": {
+          "name": "aktiv",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "stufen": {
+          "name": "stufen",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ziel": {
+          "name": "ziel",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "marge_pro_artikel": {
+          "name": "marge_pro_artikel",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "budget_anteil": {
+          "name": "budget_anteil",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "top_verkaeufer": {
+          "name": "top_verkaeufer",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.kontaktanfragen": {
+      "name": "kontaktanfragen",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "gruppe": {
+          "name": "gruppe",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "nachricht": {
+          "name": "nachricht",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "datum": {
+          "name": "datum",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.protokoll": {
+      "name": "protokoll",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "zeitpunkt": {
+          "name": "zeitpunkt",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "nutzer_id": {
+          "name": "nutzer_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "nutzer_name": {
+          "name": "nutzer_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "aktion": {
+          "name": "aktion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "aktion_code": {
+          "name": "aktion_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "datensatz": {
+          "name": "datensatz",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "details": {
+          "name": "details",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        }
+      },
+      "indexes": {
+        "protokoll_zeitpunkt_idx": {
+          "name": "protokoll_zeitpunkt_idx",
+          "columns": [
+            {
+              "expression": "zeitpunkt",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "protokoll_nutzer_idx": {
+          "name": "protokoll_nutzer_idx",
+          "columns": [
+            {
+              "expression": "nutzer_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "protokoll_aktion_idx": {
+          "name": "protokoll_aktion_idx",
+          "columns": [
+            {
+              "expression": "aktion",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "protokoll_nutzer_id_admin_nutzer_id_fk": {
+          "name": "protokoll_nutzer_id_admin_nutzer_id_fk",
+          "tableFrom": "protokoll",
+          "tableTo": "admin_nutzer",
+          "columnsFrom": [
+            "nutzer_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.rate_limits": {
+      "name": "rate_limits",
+      "schema": "",
+      "columns": {
+        "schluessel": {
+          "name": "schluessel",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "anzahl": {
+          "name": "anzahl",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bis": {
+          "name": "bis",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "rate_limits_bis_idx": {
+          "name": "rate_limits_bis_idx",
+          "columns": [
+            {
+              "expression": "bis",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.rechnungen": {
+      "name": "rechnungen",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "aktion_code": {
+          "name": "aktion_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "art": {
+          "name": "art",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nummer": {
+          "name": "nummer",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "datum": {
+          "name": "datum",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "leistungsdatum": {
+          "name": "leistungsdatum",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "faellig_am": {
+          "name": "faellig_am",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "betrag": {
+          "name": "betrag",
+          "type": "numeric(12, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "inhalt": {
+          "name": "inhalt",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "storno_von_id": {
+          "name": "storno_von_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "versendet_am": {
+          "name": "versendet_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "erstellt": {
+          "name": "erstellt",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "rechnungen_aktion_idx": {
+          "name": "rechnungen_aktion_idx",
+          "columns": [
+            {
+              "expression": "aktion_code",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "rechnungen_offen_uidx": {
+          "name": "rechnungen_offen_uidx",
+          "columns": [
+            {
+              "expression": "aktion_code",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"rechnungen\".\"art\" = 'rechnung' and \"rechnungen\".\"status\" in ('entwurf', 'gestellt')",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "rechnungen_aktion_code_aktionen_code_fk": {
+          "name": "rechnungen_aktion_code_aktionen_code_fk",
+          "tableFrom": "rechnungen",
+          "tableTo": "aktionen",
+          "columnsFrom": [
+            "aktion_code"
+          ],
+          "columnsTo": [
+            "code"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "rechnungen_storno_von_id_rechnungen_id_fk": {
+          "name": "rechnungen_storno_von_id_rechnungen_id_fk",
+          "tableFrom": "rechnungen",
+          "tableTo": "rechnungen",
+          "columnsFrom": [
+            "storno_von_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "rechnungen_nummer_unique": {
+          "name": "rechnungen_nummer_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "nummer"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "rechnungen_status_check": {
+          "name": "rechnungen_status_check",
+          "value": "\"rechnungen\".\"status\" in ('entwurf', 'gestellt', 'storniert')"
+        },
+        "rechnungen_art_check": {
+          "name": "rechnungen_art_check",
+          "value": "\"rechnungen\".\"art\" in ('rechnung', 'storno')"
+        },
+        "rechnungen_nummer_check": {
+          "name": "rechnungen_nummer_check",
+          "value": "\"rechnungen\".\"status\" = 'entwurf' or (\"rechnungen\".\"nummer\" is not null and \"rechnungen\".\"datum\" is not null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.rechnungs_zaehler": {
+      "name": "rechnungs_zaehler",
+      "schema": "",
+      "columns": {
+        "kreis": {
+          "name": "kreis",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "letzte": {
+          "name": "letzte",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.teilnehmer": {
+      "name": "teilnehmer",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "aktion_code": {
+          "name": "aktion_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "schluessel": {
+          "name": "schluessel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "erstellt": {
+          "name": "erstellt",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "teilnehmer_aktion_idx": {
+          "name": "teilnehmer_aktion_idx",
+          "columns": [
+            {
+              "expression": "aktion_code",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "teilnehmer_aktion_name_uidx": {
+          "name": "teilnehmer_aktion_name_uidx",
+          "columns": [
+            {
+              "expression": "aktion_code",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "lower(\"name\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "teilnehmer_aktion_code_aktionen_code_fk": {
+          "name": "teilnehmer_aktion_code_aktionen_code_fk",
+          "tableFrom": "teilnehmer",
+          "tableTo": "aktionen",
+          "columnsFrom": [
+            "aktion_code"
+          ],
+          "columnsTo": [
+            "code"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "teilnehmer_schluessel_unique": {
+          "name": "teilnehmer_schluessel_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "schluessel"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.zahlungen": {
+      "name": "zahlungen",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "aktion_code": {
+          "name": "aktion_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "betrag": {
+          "name": "betrag",
+          "type": "numeric(12, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "datum": {
+          "name": "datum",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "art": {
+          "name": "art",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "notiz": {
+          "name": "notiz",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "erfasst_von_id": {
+          "name": "erfasst_von_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "erfasst_von_name": {
+          "name": "erfasst_von_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "erstellt": {
+          "name": "erstellt",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "zahlungen_aktion_idx": {
+          "name": "zahlungen_aktion_idx",
+          "columns": [
+            {
+              "expression": "aktion_code",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "zahlungen_aktion_code_aktionen_code_fk": {
+          "name": "zahlungen_aktion_code_aktionen_code_fk",
+          "tableFrom": "zahlungen",
+          "tableTo": "aktionen",
+          "columnsFrom": [
+            "aktion_code"
+          ],
+          "columnsTo": [
+            "code"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "zahlungen_erfasst_von_id_admin_nutzer_id_fk": {
+          "name": "zahlungen_erfasst_von_id_admin_nutzer_id_fk",
+          "tableFrom": "zahlungen",
+          "tableTo": "admin_nutzer",
+          "columnsFrom": [
+            "erfasst_von_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "zahlungen_betrag_check": {
+          "name": "zahlungen_betrag_check",
+          "value": "\"zahlungen\".\"betrag\" > 0"
+        },
+        "zahlungen_art_check": {
+          "name": "zahlungen_art_check",
+          "value": "\"zahlungen\".\"art\" in ('ueberweisung', 'bar')"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

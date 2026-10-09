@@ -20,6 +20,7 @@ import { useSeitentitel } from "@/lib/useSeitentitel";
 import { cn, datum, euro, euroGanz, zahl } from "@/lib/utils";
 import type { DashboardDaten } from "@/data/api";
 import { ablage, apiSenden, useApi } from "@/lib/useApi";
+import { Abrechnung } from "./Abrechnung";
 import { BestellTabelle } from "./BestellTabelle";
 import { HaustuerErfassung } from "./HaustuerErfassung";
 import { TeamListe } from "./TeamListe";
@@ -204,6 +205,12 @@ function Dashboard() {
             {/* Wählen geht bis zur Abrechnung; danach ist der Weg fest. */}
             {wahlFehler && <p role="alert" className="mb-3 rounded-xl bg-danger-soft p-3 text-sm font-medium text-danger">{wahlFehler}</p>}
             <KampagnenwegKarte stand={weg} onWaehlen={phase !== "abgeschlossen" && phase !== "storniert" ? wegWaehlen : undefined} />
+          </div>
+        )}
+
+        {status !== "storniert" && status !== "vorbereitung" && (
+          <div className="mt-6">
+            <Abrechnung aktion={aktion} status={status} abrechnung={daten.abrechnung} rechnungen={daten.rechnungen} token={token ?? null} />
           </div>
         )}
 

@@ -1,9 +1,26 @@
 // Datenbankschema (PostgreSQL). Lokal läuft dasselbe Schema in PGlite (eingebettetes Postgres).
 // Änderungen: Schema anpassen → `npm run db:generate` → Migration wird beim nächsten Start angewendet.
 import { sql } from "drizzle-orm";
-import { type AnyPgColumn, boolean, check, date, index, integer, jsonb, pgTable, real, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { type AnyPgColumn, boolean, check, date, index, integer, jsonb, numeric, pgTable, real, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 import type { AdminRolle, ProtokollAktion } from "@/data/admin";
-import { AKTION_STATUS, type AktionStatus, type AktionTyp, type Belohnung, type BestellAenderung, type BestellStatus, type Bestellposition, type Lieferadresse, type NotizTyp, type Spur, type WegStufe } from "@/data/types";
+import type { RechnungInhalt } from "@/data/rechnung";
+import {
+  AKTION_STATUS,
+  type AktionStatus,
+  type AktionTyp,
+  type Belohnung,
+  type BestellAenderung,
+  type BestellStatus,
+  type Bestellposition,
+  type Lieferadresse,
+  type NotizTyp,
+  type RechnungArt,
+  type Rechnungsempfaenger,
+  type RechnungStatus,
+  type Spur,
+  type WegStufe,
+  type ZahlungsArt,
+} from "@/data/types";
 
 export const aktionen = pgTable(
   "aktionen",
@@ -36,6 +53,8 @@ export const aktionen = pgTable(
   // Paket 11: Lieferadresse der Kontaktperson; Zeitpunkt der Erinnerungsmail, falls sie kurz vor Bestellschluss noch fehlt
   lieferadresse: jsonb("lieferadresse").$type<Lieferadresse>(),
   lieferadresseErinnertAm: timestamp("lieferadresse_erinnert_am", { withTimezone: true }),
+  // Paket 12: abweichender Rechnungsempfänger (sonst Gruppe, Kontaktperson, Lieferadresse). Wird mit der Aktion anonymisiert.
+  rechnungsempfaenger: jsonb("rechnungsempfaenger").$type<Rechnungsempfaenger>(),
   erstellt: timestamp("erstellt", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [check("aktionen_status_check", sql.raw(`${"status"} in (${AKTION_STATUS.map((s) => `'${s}'`).join(", ")})`))],
@@ -188,4 +207,61 @@ export const aktionNotizen = pgTable(
     autorName: text("autor_name").notNull(),
   },
   (t) => [index("aktion_notizen_aktion_idx").on(t.aktionCode, t.zeitpunkt)],
+);
+
+// ---------- Rechnung und Zahlung (Paket 12) ----------
+
+// Rechnungen an die Gruppe. Inhalt (Positionen, Summen, Empfänger, Absender, Bankdaten) wird eingefroren und nie mehr
+// geändert, auch nicht beim Anonymisieren der Aktion (Aufbewahrungspflicht). Keine Löschweitergabe von der Aktion.
+// Höchstens eine Rechnung je Aktion ist offen (Entwurf oder gestellt); Korrektur = Stornorechnung + neue Rechnung.
+export const rechnungen = pgTable(
+  "rechnungen",
+  {
+    id: text("id").primaryKey(),
+    aktionCode: text("aktion_code").notNull().references(() => aktionen.code),
+    art: text("art").$type<RechnungArt>().notNull(),
+    status: text("status").$type<RechnungStatus>().notNull(),
+    // Erst beim Stellen vergeben (lückenlos über rechnungs_zaehler)
+    nummer: text("nummer").unique(),
+    datum: date("datum", { mode: "string" }),
+    leistungsdatum: date("leistungsdatum", { mode: "string" }).notNull(),
+    faelligAm: date("faellig_am", { mode: "string" }),
+    betrag: numeric("betrag", { precision: 12, scale: 2, mode: "number" }).notNull(),
+    inhalt: jsonb("inhalt").$type<RechnungInhalt>().notNull(),
+    stornoVonId: text("storno_von_id").references((): AnyPgColumn => rechnungen.id),
+    versendetAm: timestamp("versendet_am", { withTimezone: true }),
+    erstellt: timestamp("erstellt", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("rechnungen_aktion_idx").on(t.aktionCode),
+    uniqueIndex("rechnungen_offen_uidx").on(t.aktionCode).where(sql`${t.art} = 'rechnung' and ${t.status} in ('entwurf', 'gestellt')`),
+    check("rechnungen_status_check", sql`${t.status} in ('entwurf', 'gestellt', 'storniert')`),
+    check("rechnungen_art_check", sql`${t.art} in ('rechnung', 'storno')`),
+    check("rechnungen_nummer_check", sql`${t.status} = 'entwurf' or (${t.nummer} is not null and ${t.datum} is not null)`),
+  ],
+);
+
+// Zähler für lückenlose Rechnungsnummern, je Nummernkreis (Jahr, bzw. „alle“ ohne {JAHR} im Format).
+// Bewusst keine Postgres-Sequenz: deren Werte gehen bei abgebrochenen Transaktionen verloren (Lücken). Der Zähler wird
+// in derselben Transaktion erhöht, in der die Rechnung gestellt wird – die Zeilensperre hält gleichzeitige Rechnungen in Reihe.
+export const rechnungsZaehler = pgTable("rechnungs_zaehler", {
+  kreis: text("kreis").primaryKey(),
+  letzte: integer("letzte").notNull(),
+});
+
+// Zahlungseingänge je Aktion (bar oder Überweisung, außerhalb der Website), vom Team vermerkt. Teilzahlungen möglich.
+export const zahlungen = pgTable(
+  "zahlungen",
+  {
+    id: text("id").primaryKey(),
+    aktionCode: text("aktion_code").notNull().references(() => aktionen.code),
+    betrag: numeric("betrag", { precision: 12, scale: 2, mode: "number" }).notNull(),
+    datum: date("datum", { mode: "string" }).notNull(),
+    art: text("art").$type<ZahlungsArt>().notNull(),
+    notiz: text("notiz").notNull().default(""),
+    erfasstVonId: text("erfasst_von_id").references(() => adminNutzer.id, { onDelete: "set null" }),
+    erfasstVonName: text("erfasst_von_name").notNull(),
+    erstellt: timestamp("erstellt", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("zahlungen_aktion_idx").on(t.aktionCode), check("zahlungen_betrag_check", sql`${t.betrag} > 0`), check("zahlungen_art_check", sql`${t.art} in ('ueberweisung', 'bar')`)],
 );

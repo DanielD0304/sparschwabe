@@ -1,7 +1,8 @@
 // Antwortformate der API-Routen – geteilt zwischen Server und Client.
 import type { BestellWerte } from "@/lib/berechnungen";
 import type { ProtokollEintrag } from "./admin";
-import type { Aktion, AktionNotiz, Bestellung, Kampagne, Kontaktanfrage } from "./types";
+import type { Abrechnung, RechnungKurz } from "./rechnung";
+import type { Aktion, AktionNotiz, Bestellung, Kampagne, Kontaktanfrage, Zahlung } from "./types";
 
 // Öffentlich (Sammel-Link, Mitmachen-Seite): keine Bestellerdaten, nur Summen. Keine Teilnehmer-IDs, -Schlüssel oder -Namensliste,
 // nur die Anzahl. „persoenlich“ ist der (gekürzte) Name zum Schlüssel aus dem persönlichen Link (?t=…), sonst null.
@@ -40,6 +41,9 @@ export type DashboardDaten = {
   weitereBestellungen: Bestellung[];
   kampagnen: Kampagne[];
   ansprechpartner: { name: string; telefon: string; email: string } | null;
+  // Paket 12: Abrechnung (vom Server berechnet) und gestellte Rechnungen inkl. Storno zum Herunterladen (keine Entwürfe)
+  abrechnung: Abrechnung;
+  rechnungen: RechnungKurz[];
 };
 
 // Teammitglieder zur Anzeige und Auswahl als Ansprechpartner (Paket 10).
@@ -54,7 +58,11 @@ export type AdminDaten = {
   demo: boolean;
   loeschfristTage: number; // LOESCHFRIST_TAGE (Paket 08)
   team: TeamKurz[];
+  abrechnungen: Record<string, AbrechnungKurz>; // je Aktionscode (Paket 12)
 };
+
+// Offener Betrag je Aktion für Übersicht und „Offene Beträge“ (Paket 12)
+export type AbrechnungKurz = Pick<Abrechnung, "vorlaeufig" | "stand" | "faelligAm"> & { nummer: string | null };
 
 // Detailseite einer Aktion im internen Bereich (Paket 10): Ablauf, Notizen und Protokoll dieser Aktion.
 export type AdminAktionDaten = {
@@ -64,6 +72,11 @@ export type AdminAktionDaten = {
   notizen: AktionNotiz[];
   protokoll: ProtokollEintrag[];
   team: TeamKurz[];
+  // Paket 12
+  abrechnung: Abrechnung;
+  rechnungen: RechnungKurz[]; // alle, auch Entwürfe und Stornorechnungen, neueste zuerst
+  zahlungen: Zahlung[];
+  rechnungKonfigFehler: string[]; // was in der Konfiguration für eine vollständige Rechnung fehlt
 };
 
 export type StartseitenDaten = {

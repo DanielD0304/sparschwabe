@@ -1,10 +1,11 @@
 // Alle abgeleiteten Werte (Erlös, Provision, Stückzahlen) werden hier berechnet – nie gespeichert.
 import { getProdukt, imKatalog, PRODUKTE } from "@/data/produkte";
-import { SPUREN, type Aktion, type AktionStatus, type Bestellung, type Kampagne, type Produkt, type Spur, type WegStufe } from "@/data/types";
+import { SPUREN, type Aktion, type AktionStatus, type Bestellung, type Kampagne, type Produkt, type Spur, type WegStufe, type Zahlung } from "@/data/types";
 import { BESTAETIGUNG_STUNDEN, KUCHENBASAR_ERLOES, LIEFERZEIT_TAGE, MARKT_ANTEIL } from "./brand";
 import { euro } from "./utils";
 
-const cent = (n: number) => Math.round(n * 100) / 100;
+// Kaufmännisch auf Cent runden (halbe Cent vom Betrag weg); die kleine Zugabe gleicht Gleitkommafehler aus (1,005 → 1,01).
+export const cent = (n: number) => (Math.sign(n) * Math.round(Math.abs(n) * 100 + 1e-6)) / 100 || 0;
 
 export type BestellWerte = {
   artikel: number;
@@ -375,14 +376,6 @@ export function lieferDatum(aktion: Pick<Aktion, "endDatum" | "liefertermin">): 
   return new Date(new Date(aktion.endDatum).getTime() + LIEFERZEIT_TAGE * 86_400_000).toISOString();
 }
 
-// Vorläufiger Betrag an uns: Umsatz minus Gruppenanteil minus Geld-Boni aus dem Kampagnenweg. Nach „bezahlt“ (und bei
-// Storno) ist nichts mehr offen. Paket 12 ersetzt das durch die Rechnung mit Teilzahlungen.
-export function offenerBetrag(aktion: Pick<Aktion, "status" | "startDatum" | "endDatum">, k: Pick<AktionKennzahlen, "umsatz" | "gruppenanteil">, weg: Pick<WegStand, "bonusKasse" | "bonusTop"> | null): number {
-  const s = aktionStatus(aktion);
-  if (s === "bezahlt" || s === "abgeschlossen" || s === "storniert") return 0;
-  return cent(Math.max(0, k.umsatz - k.gruppenanteil - (weg?.bonusKasse ?? 0) - (weg?.bonusTop ?? 0)));
-}
-
 // ---------- Einkauf und Packen (Paket 11) ----------
 // Grundlage sind nur bestätigte, nicht stornierte Bestellungen (bestellungZaehlt). Produkte in Sortimentsreihenfolge.
 
@@ -488,6 +481,114 @@ export function fuerEinkauf(
 ): boolean {
   const s = aktionStatus(aktion, jetzt);
   if (s !== "bestellschluss" && !(filter.mitEingekauft && s === "eingekauft")) return false;
-  const tag = new Date(aktion.endDatum).toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" }); // YYYY-MM-DD
+  const tag = berlinTag(new Date(aktion.endDatum).getTime());
   return (!filter.von || tag >= filter.von) && (!filter.bis || tag <= filter.bis);
+}
+
+// Kalendertag (YYYY-MM-DD) in Deutschland – für Rechnungsdatum, Fälligkeit und Zeiträume.
+export const berlinTag = (ms = Date.now()) => new Date(ms).toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
+
+// ---------- Rechnung an die Gruppe (Paket 12) ----------
+// Eine Berechnung für alles: Rechnung (PDF), Abrechnung im Dashboard, offene Beträge im internen Bereich.
+// Wir berechnen der Gruppe je Artikel Verkaufspreis minus Gruppenanteil (brutto); den Rest behält die Gruppe.
+
+export type RechnungsPosition = {
+  produktId: string;
+  name: string;
+  menge: number;
+  vk: number; // Verkaufspreis brutto
+  gruppenanteil: number; // je Stück, bleibt bei der Gruppe
+  einzelpreis: number; // vk − gruppenanteil, brutto
+  mwstSatz: 7 | 19;
+  betrag: number; // einzelpreis × menge, brutto
+};
+export type SteuerZeile = { satz: 7 | 19; brutto: number; netto: number; steuer: number };
+export type Gutschrift = { titel: string; betrag: number }; // Betrag positiv, wird abgezogen
+
+export type RechnungsBerechnung = {
+  positionen: RechnungsPosition[]; // Sortimentsreihenfolge, nur bestellte Produkte (auch solche außerhalb des Katalogs)
+  steuern: SteuerZeile[]; // je Steuersatz; leer bei Kleinunternehmerregelung
+  summeBrutto: number;
+  summeNetto: number;
+  summeSteuer: number;
+  gutschriften: Gutschrift[]; // Geld-Boni vom Kampagnenweg; Sachleistungen erscheinen hier nicht
+  rechnungsbetrag: number; // zu zahlen: summeBrutto − Gutschriften, nie unter 0
+  kleinunternehmer: boolean;
+  // zur Information (nicht Teil der Rechnungssumme)
+  artikel: number;
+  umsatzGruppe: number; // was die Bestellenden insgesamt bezahlen
+  gruppenanteil: number; // was davon bei der Gruppe bleibt
+};
+
+// Basis: bestätigte, nicht stornierte Bestellungen der Aktion. Gerundet wird je Steuersatz auf Cent, nicht je Position:
+// Positionsbeträge sind brutto und centgenau, Netto und Steuer ergeben sich erst aus der Summe je Satz.
+// Die Gutschrift mindert den Zahlbetrag, nicht die Steuer (Verrechnung des Bonus mit der Rechnung).
+export function rechnungFuerAktion(aktion: Aktion, bestellungen: Bestellung[], kampagnen: Kampagne[], optionen: { kleinunternehmer?: boolean } = {}): RechnungsBerechnung {
+  const k = aktionKennzahlen(aktion, bestellungen);
+  const weg = wegStand(aktion, k, kampagnen);
+  const mengen = new Map<string, number>();
+  for (const b of bestellungen) if (b.aktionCode === aktion.code && bestellungZaehlt(b)) mengenAddieren(mengen, b.positionen);
+
+  const positionen: RechnungsPosition[] = mengenZeilen(mengen).map(({ produkt: p, menge }) => {
+    const einzelpreis = cent(p.vk - p.gruppenanteil);
+    return { produktId: p.id, name: p.name, menge, vk: p.vk, gruppenanteil: p.gruppenanteil, einzelpreis, mwstSatz: p.mwstSatz, betrag: cent(einzelpreis * menge) };
+  });
+
+  const kleinunternehmer = !!optionen.kleinunternehmer;
+  const saetze = [...new Set(positionen.map((p) => p.mwstSatz))].sort((a, b) => a - b);
+  const steuern: SteuerZeile[] = kleinunternehmer
+    ? []
+    : saetze.map((satz) => {
+        const brutto = cent(positionen.filter((p) => p.mwstSatz === satz).reduce((s, p) => s + p.betrag, 0));
+        const netto = cent(brutto / (1 + satz / 100));
+        return { satz, brutto, netto, steuer: cent(brutto - netto) };
+      });
+  const summeBrutto = cent(positionen.reduce((s, p) => s + p.betrag, 0));
+  const summeSteuer = cent(steuern.reduce((s, z) => s + z.steuer, 0));
+
+  const gutschriften: Gutschrift[] = [];
+  if (weg && weg.bonusKasse > 0) gutschriften.push({ titel: "Gutschrift Kampagnenweg: Bonus für eure Kasse", betrag: cent(weg.bonusKasse) });
+  if (weg && weg.bonusTop > 0) gutschriften.push({ titel: "Gutschrift Kampagnenweg: Extra für Platz 1", betrag: cent(weg.bonusTop) });
+  const abzug = gutschriften.reduce((s, g) => s + g.betrag, 0);
+
+  return {
+    positionen,
+    steuern,
+    summeBrutto,
+    summeNetto: cent(summeBrutto - summeSteuer),
+    summeSteuer,
+    gutschriften,
+    rechnungsbetrag: cent(Math.max(0, summeBrutto - abzug)),
+    kleinunternehmer,
+    artikel: k.artikel,
+    umsatzGruppe: k.umsatz,
+    gruppenanteil: k.gruppenanteil,
+  };
+}
+
+// Fälligkeit: Rechnungsdatum (YYYY-MM-DD) plus Zahlungsziel in Tagen.
+export function faelligkeit(rechnungsdatum: string, tage: number): string {
+  return new Date(Date.parse(`${rechnungsdatum}T12:00:00Z`) + tage * 86_400_000).toISOString().slice(0, 10);
+}
+
+export type ZahlungsStand = {
+  betrag: number; // Rechnungsbetrag (vorläufig oder laut gestellter Rechnung)
+  bezahlt: number; // Summe der vermerkten Zahlungen
+  offen: number;
+  gedeckt: boolean; // Zahlungen decken den Betrag → Vorschlag: Status „bezahlt“
+  ueberfaellig: boolean;
+};
+
+// Offener Betrag: Rechnungsbetrag minus Zahlungen. Nach „bezahlt“ (vom Team bestätigt) und bei Storno ist nichts mehr offen.
+export function zahlungsStand(
+  aktion: Pick<Aktion, "status" | "startDatum" | "endDatum">,
+  betrag: number,
+  zahlungen: Pick<Zahlung, "betrag">[],
+  faelligAm: string | null,
+  jetzt = Date.now(),
+): ZahlungsStand {
+  const s = aktionStatus(aktion, jetzt);
+  const bezahlt = cent(zahlungen.reduce((sum, z) => sum + z.betrag, 0));
+  const offen = s === "bezahlt" || s === "abgeschlossen" || s === "storniert" ? 0 : cent(Math.max(0, betrag - bezahlt));
+  return { betrag, bezahlt, offen, gedeckt: bezahlt >= betrag, ueberfaellig: offen > 0 && !!faelligAm && berlinTag(jetzt) > faelligAm };
 }

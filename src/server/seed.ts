@@ -5,7 +5,7 @@ import { count, eq, like } from "drizzle-orm";
 import { erzeugeDemoDaten, erzeugeDemoKampagnen } from "@/data/demo";
 import type { DB, DbOderTx } from "./db";
 import { neueId } from "@/lib/utils";
-import { adminNutzer, aktionen, bestellungen, kampagnen, kontaktanfragen, teilnehmer } from "./schema";
+import { adminNutzer, aktionen, bestellungen, kampagnen, kontaktanfragen, rechnungen, rechnungsZaehler, teilnehmer, zahlungen } from "./schema";
 
 export const demoAktiv = () => process.env.DEMO_DATEN === "true";
 
@@ -99,6 +99,9 @@ async function demoAnlegen(d: DbOderTx) {
 export async function demoZuruecksetzen(d: DB) {
   if (!demoAktiv()) throw new Error("Zurücksetzen ist nur im Demo-Modus erlaubt.");
   await d.transaction(async (tx) => {
+    await tx.delete(zahlungen);
+    await tx.delete(rechnungen);
+    await tx.delete(rechnungsZaehler);
     await tx.delete(bestellungen);
     await tx.delete(teilnehmer);
     await tx.delete(aktionen);

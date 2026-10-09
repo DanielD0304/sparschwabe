@@ -64,6 +64,13 @@
       "when": 1791577199744,
       "tag": "0008_lieferadresse",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1791579292713,
+      "tag": "0009_rechnung_zahlung",
+      "breakpoints": true
     }
   ]
 }

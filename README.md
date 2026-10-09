@@ -51,9 +51,9 @@ Dann http://localhost:3000 öffnen. Ohne `DATABASE_URL` speichert die App in ein
    Kontaktperson, pro Person vorsortiert (Sammel-Einkaufsliste und Packliste im internen Bereich, siehe „Einkauf und
    Packlisten“; Packliste auch im Dashboard). **Versand übernehmen wir.** Liefertermin, Lieferstatus und die Ansprechperson im Team
    stehen im Dashboard der Kontaktperson (siehe „Aktionsstatus“).
-5. **Verteilen, bar kassieren, abrechnen** – 5 € pro Artikel behält die Gruppe. Den Rechnungsbetrag zahlt die
-   Kontaktperson bar oder per Überweisung, außerhalb der Website (keine Online-Zahlung). Geld-Belohnungen vom
-   Kampagnenweg mindern den Rechnungsbetrag.
+5. **Verteilen, bar kassieren, abrechnen** – 5 € pro Artikel behält die Gruppe. Nach der Lieferung stellt das Team die
+   Rechnung (PDF, per Mail und im Dashboard); die Kontaktperson zahlt bar oder per Überweisung, außerhalb der Website
+   (keine Online-Zahlung). Geld-Belohnungen vom Kampagnenweg mindern den Rechnungsbetrag. Siehe „Rechnung und Zahlung“.
 6. **Admin „Abschließen“** (Seite der Aktion unter `/admin/aktionen/CODE`), sobald bezahlt ist – danach keine
    Bestellungen/Wahlen mehr. Ab hier läuft die Löschfrist (siehe „Löschkonzept“).
 
@@ -65,8 +65,7 @@ Dann http://localhost:3000 öffnen. Ohne `DATABASE_URL` speichert die App in ein
 Erlaubte Wechsel stehen zentral in `STATUS_UEBERGAENGE` (ein Schritt zurück ist zum Korrigieren möglich, Storno ist endgültig).
 
 - **Übersicht** (`/admin`): Pipeline mit Filter je Status und Anzahl („In Arbeit“ = alles außer abgeschlossen/storniert),
-  je Aktion Gruppe, Kontaktperson, Bestellschluss, Artikel, vorläufig offener Betrag (Umsatz − Gruppenanteil − Geld-Boni,
-  bis Paket 12 die Rechnung bringt) und Ansprechpartner.
+  je Aktion Gruppe, Kontaktperson, Bestellschluss, Artikel, offener Betrag (siehe „Rechnung und Zahlung“) und Ansprechpartner.
 - **Seite einer Aktion** (`/admin/aktionen/CODE`): Status wechseln, Bestellschluss **einmalig um 1–7 Tage** verlängern
   (solange laufend oder Bestellschluss, ab dem bisherigen Bestellschluss), pausieren, stornieren, Liefertermin setzen,
   Ansprechpartner zuweisen (aktive Konten mit Rolle Team oder Admin), Notizen (Anruf, Mail, Absprache, Sonstiges) und
@@ -173,6 +172,45 @@ Impressum (`/impressum`), Datenschutzerklärung (`/datenschutz`), Nutzungsbeding
   Datenschutz und Hinweisen für Bestellende; „Aktion starten“ verlinkt Nutzungsbedingungen und Datenschutz, die
   Bestätigungsmail die Hinweise für Bestellende, die Mail an die Kontaktperson die Nutzungsbedingungen.
 
+## Rechnung und Zahlung
+
+Eine Berechnung für alles: `rechnungFuerAktion` in `src/lib/berechnungen.ts`. Basis sind die bestätigten, nicht
+stornierten Bestellungen. Je Produkt: Menge × (Verkaufspreis − Gruppenanteil), brutto. Summen getrennt nach
+Steuersatz (7 % / 19 % aus `src/data/produkte.ts`), Netto und Steuer je Satz auf Cent gerundet (nicht je Position).
+Geld-Boni vom Kampagnenweg (`bonusKasse`, Extra für Platz 1) stehen als Gutschrift darunter und mindern den Zahlbetrag,
+nicht die Steuer; Sachleistungen erscheinen nicht. Dashboard, Rechnung, Seite der Aktion, Übersicht und
+„Offene Beträge“ zeigen dieselben, auf dem Server berechneten Werte (`src/server/rechnungen.ts`).
+
+- **Rechnung** (Seite der Aktion, Karte „Rechnung & Zahlungen“, Rolle Team): ab Status „geliefert“ und mit Liefertermin
+  (= Leistungsdatum) einen **Entwurf** erstellen (ohne Nummer, PDF mit „ENTWURF“), prüfen, dann **stellen**. Erst dann
+  gibt es Nummer, Rechnungsdatum und Fälligkeit; der Inhalt (Positionen, Summen, Empfänger, Absender, Bankdaten) ist
+  eingefroren. Hat sich seit dem Entwurf etwas geändert, lehnt „Stellen“ ab – Entwurf neu berechnen. Eine gestellte
+  Rechnung wird nie geändert: **Korrektur = Stornieren** (Stornorechnung mit eigener Nummer und negativen Beträgen)
+  und neue Rechnung. Nach dem Stellen ist der Kampagnenweg der Gruppe fest.
+- **Rechnungsnummern** lückenlos und eindeutig, Format `RECHNUNG_NUMMER_FORMAT` (Standard `SW-{JAHR}-{NR}` →
+  `SW-2026-0001`, mit `{JAHR}` je Jahr neu ab 1). Der Zähler steht in der Tabelle `rechnungs_zaehler` und wird in
+  derselben Transaktion erhöht, in der die Rechnung gestellt wird – bewusst keine Postgres-Sequenz, deren Werte bei
+  abgebrochenen Transaktionen verloren gehen.
+- **Rechnungsempfänger:** ohne Angabe die Gruppe, z. Hd. der Kontaktperson, an die Lieferadresse. Abweichend (z. B.
+  Verein, Kassenwart:in) beim Anlegen optional oder auf der Seite der Aktion; wirkt nur auf künftige Rechnungen.
+- **PDF** serverseitig mit `pdf-lib` (`src/server/rechnungPdf.ts`; reines JavaScript, ein echtes PDF lässt sich als
+  Anhang mailen und unverändert archivieren). Download im internen Bereich und im Dashboard
+  (`/api/aktionen/CODE/rechnungen/ID?k=…`, Entwürfe nur intern), Versand an die Kontaktperson per Knopf
+  („Per Mail senden“, PDF im Anhang).
+- **Absender, Steuer- und Bankdaten** aus Umgebungsvariablen (`RECHNUNG_*`, siehe „Konfiguration“), Zahlungsziel
+  Standard 14 Tage. `RECHNUNG_KLEINUNTERNEHMER=true`: keine Steuer ausweisen, Hinweis nach § 19 UStG. Fehlt etwas für
+  eine vollständige Rechnung, warnt die Seite der Aktion; im Betriebsmodus (`NEXT_PUBLIC_PROTOTYP=false`) lässt sich
+  dann keine Rechnung stellen.
+- **Dashboard „Abrechnung“:** Umsatz der Gruppe, euer Anteil, Boni, Betrag an uns, Zahlungsziel, Bankverbindung und
+  Verwendungszweck (Rechnungsnummer, vorher Aktionscode). Vor der Rechnung „vorläufig“, danach mit PDF; „bezahlt“,
+  sobald das Team den Status gesetzt hat.
+- **Zahlungseingang** (Seite der Aktion): Betrag, Datum, bar/Überweisung, Notiz; Teilzahlungen möglich, versehentliche
+  Einträge lassen sich löschen. Offen = Rechnungsbetrag − Zahlungen (nach „bezahlt“ und bei Storno 0). Ist der Betrag
+  gedeckt, schlägt die Seite „Als bezahlt markieren“ vor – das Team bestätigt. **Offene Beträge** (`/admin/abrechnung`):
+  offene Rechnungen nach Fälligkeit, überfällige rot, darunter gelieferte Aktionen ohne Rechnung.
+- Protokoll: Entwurf, Stellen, Storno, Versand, Rechnungsempfänger, Zahlungen (ohne Notiztext und ohne Anschrift).
+- Nicht enthalten: Online-Zahlung, Bankabgleich, DATEV-Export.
+
 ## Löschkonzept
 
 - **Frist:** `LOESCHFRIST_TAGE` (Standard 90) nach „Abschließen“ oder „Stornieren“ einer Aktion (Zeitpunkt `abgeschlossen_am`; bei Aktionen,
@@ -180,7 +218,9 @@ Impressum (`/impressum`), Datenschutzerklärung (`/datenschutz`), Nutzungsbeding
   Name und E-Mail aller Bestellenden durch „Anonymisiert“ ersetzt, Teilnehmende in „Teilnehmer 1…n“ umbenannt
   (Reihenfolge der Anmeldung), unbestätigte Bestellungen gelöscht und alle Links (Verwaltung, Bestellung, persönliche
   Links) ungültig und interne Notizen zur Aktion gelöscht. Mengen, Beträge und die Zuordnung zu den (umbenannten) Teilnehmenden bleiben für Statistik und
-  Rechnung. Anonymisierte Aktionen lassen sich nicht wieder öffnen.
+  Rechnung. Anonymisierte Aktionen lassen sich nicht wieder öffnen. Ein abweichender Rechnungsempfänger an der Aktion wird
+  ebenfalls geleert; **gestellte Rechnungen bleiben unverändert** (gesetzliche Aufbewahrungspflicht, in der Regel 10 Jahre),
+  auch bei Löschung auf Anfrage. Die Auskunft nennt ihre Nummern.
 - **Kontaktanfragen** werden nach derselben Frist gelöscht, verfallene unbestätigte Bestellungen im selben Lauf.
 - **Ausführung** (`src/server/loeschen.ts`):
   - täglich über `GET /api/cron/loeschen` mit Kopfzeile `Authorization: Bearer <CRON_SECRET>` (mind. 16 Zeichen; ohne
@@ -225,7 +265,8 @@ Lokal (PGlite) werden Migrationen beim Start automatisch angewendet. `.daten/` l
 
 Die Tests liegen in `tests/`: Berechnungen (`src/lib/berechnungen.ts`), Prüfung der Bestellpositionen,
 Integrationstests für `src/server/repo.ts`, Datenbankregeln (Teilnehmende, Migrationen), Rate-Limits, Bot-Schutz, Sortiment (Pflichtangaben),
-Löschkonzept (`tests/server/loeschen.test.ts`), Einkauf und Packlisten (`tests/lib/einkauf.test.ts`, u. a. „Summe der
+Löschkonzept (`tests/server/loeschen.test.ts`), Rechnung und Zahlung (`tests/lib/rechnung.test.ts`,
+`tests/server/rechnung.test.ts`, u. a. „Dashboard = Rechnung = offener Betrag“, lückenlose Nummern, Pflichtangaben im PDF), Einkauf und Packlisten (`tests/lib/einkauf.test.ts`, u. a. „Summe der
 Einkaufsliste = Summe aller Packlisten“), Lieferadresse und Erinnerung (`tests/server/lieferadresse.test.ts`), Rechtstexte (`tests/lib/markdown.test.ts`) und Betriebsmodus
 (`tests/server/betriebsmodus.test.ts` rendert die öffentlichen Seiten mit `NEXT_PUBLIC_PROTOTYP=false`).
 Die Datenbank-Tests laufen gegen eine frische PGlite-Datenbank im Arbeitsspeicher
@@ -307,6 +348,13 @@ Pflichtangaben stoppen zusätzlich `npm run dev` und `npm run build` mit einer L
 | `DB_POOL_MAX` | Max. gleichzeitige DB-Verbindungen pro Server-Instanz (Standard 5) |
 | `LOESCHFRIST_TAGE` | Tage nach „Abschließen“/„Stornieren“ bis zur Anonymisierung; auch Frist für Kontaktanfragen (Standard 90). Steht in der Datenschutzerklärung – nach Änderung neu deployen |
 | `CRON_SECRET` | Geheimnis für `/api/cron/loeschen` und `/api/cron/erinnerungen` (mind. 16 Zeichen) |
+| `RECHNUNG_ABSENDER_NAME`, `RECHNUNG_ABSENDER_ANSCHRIFT` | Absender auf der Rechnung; Anschrift als „Straße 1, 12345 Ort“ (Standard Name: Markenname) |
+| `RECHNUNG_ABSENDER_EMAIL`, `RECHNUNG_ABSENDER_TELEFON` | Optional, im Kopf und Fuß der Rechnung |
+| `RECHNUNG_STEUERNUMMER`, `RECHNUNG_UST_ID` | Mindestens eins von beiden (§ 14 UStG) |
+| `RECHNUNG_KONTOINHABER`, `RECHNUNG_IBAN`, `RECHNUNG_BIC`, `RECHNUNG_BANK` | Bankverbindung für Rechnung und Dashboard (IBAN Pflicht) |
+| `RECHNUNG_ZAHLUNGSZIEL_TAGE` | Zahlungsziel in Tagen (Standard 14) |
+| `RECHNUNG_NUMMER_FORMAT` | Nummernformat mit `{NR}` und optional `{JAHR}` (Standard `SW-{JAHR}-{NR}`). Nur vor der ersten Rechnung eines Jahres ändern |
+| `RECHNUNG_KLEINUNTERNEHMER` | `true` = Kleinunternehmerregelung (§ 19 UStG): keine Steuer ausweisen, Pflichthinweis drucken |
 | `IP_KOPFZEILE` | Optional: Kopfzeile mit der Client-IP, wenn der Hoster eine eigene setzt (z. B. `cf-connecting-ip`). Siehe unten |
 
 `.env.local`, `.daten/` und `postausgang/` sind in `.gitignore` – nicht einchecken, nicht weitergeben.
@@ -325,6 +373,7 @@ Pflichtangaben stoppen zusätzlich `npm run dev` und `npm run build` mit einer L
 | Admin-Schutz, Konten, Rollen, Protokoll | `src/middleware.ts`, `src/lib/adminAuth.ts`, `src/server/adminKonten.ts`, `src/data/admin.ts`, `adminPruefen` in `src/server/http.ts` |
 | Rechtstexte (Markdown) | `src/content/recht/` |
 | Löschkonzept, Auskunft | `src/server/loeschen.ts`, `src/app/api/cron/loeschen/`, `src/app/api/admin/loeschen/`, `src/app/api/admin/auskunft/` |
+| Rechnung, Zahlungen, PDF, offene Beträge | `rechnungFuerAktion` in `src/lib/berechnungen.ts`, `src/server/rechnungen.ts`, `src/server/rechnungPdf.ts`, `src/data/rechnung.ts`, `src/app/admin/(bereich)/aktionen/[code]/AbrechnungKarte.tsx`, `src/app/admin/(bereich)/abrechnung/`, `src/app/(site)/aktion/[code]/Abrechnung.tsx` |
 | Einkauf, Packliste, Etiketten, Lieferadresse | `src/app/admin/(bereich)/einkauf/`, `src/app/admin/(bereich)/aktionen/[code]/packliste/`, `src/lib/lieferadresse.ts`, `src/app/api/cron/erinnerungen/`, Druck-CSS in `src/app/globals.css` |
 
 ## Sicherheit und Datenschutz

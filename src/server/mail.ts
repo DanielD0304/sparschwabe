@@ -16,7 +16,8 @@ const euro = (n: number) => new Intl.NumberFormat("de-DE", { style: "currency", 
 const zeitpunkt = (iso: string) => new Date(iso).toLocaleString("de-DE", { timeZone: "Europe/Berlin" });
 const datum = (iso: string) => new Date(iso).toLocaleDateString("de-DE", { timeZone: "Europe/Berlin" });
 
-type Mail = { an: string; betreff: string; text: string; html: string; antwortAn?: string };
+type Anhang = { dateiname: string; inhalt: Uint8Array; typ: string };
+type Mail = { an: string; betreff: string; text: string; html: string; antwortAn?: string; anhaenge?: Anhang[] };
 
 export async function sendeMail(m: Mail): Promise<"versendet" | "postausgang"> {
   const nachricht = {
@@ -26,6 +27,7 @@ export async function sendeMail(m: Mail): Promise<"versendet" | "postausgang"> {
     text: m.text,
     html: m.html,
     replyTo: m.antwortAn || undefined,
+    attachments: m.anhaenge?.map((a) => ({ filename: a.dateiname, content: Buffer.from(a.inhalt), contentType: a.typ })),
   };
   if (process.env.SMTP_HOST) {
     const port = Number(process.env.SMTP_PORT || 587);
@@ -466,5 +468,44 @@ export function aktionAblaufMail(aktion: Aktion, token: string, a: AblaufAenderu
       <p style="font-family:Arial,sans-serif">Alle Details in eurem Dashboard (nicht weiterleiten):<br><a href="${html(verwaltung)}">${html(verwaltung)}</a></p>
       ${kontakt ? `<p style="font-family:Arial,sans-serif">${html(kontakt)}</p>` : ""}
       <p style="font-family:Arial,sans-serif">${html(BRAND)}</p>`,
+  };
+}
+
+// ---------- Rechnung (Paket 12): an die Kontaktperson, PDF im Anhang ----------
+
+export function rechnungMail(
+  aktion: Aktion,
+  token: string,
+  r: { art: "rechnung" | "storno"; nummer: string; betrag: number; faelligAm: string | null; bank: { inhaber: string; iban: string } },
+  pdf: { dateiname: string; inhalt: Uint8Array },
+  ansprechpartner: Ansprechpartner | null,
+): Mail {
+  const verwaltung = `${SITE_URL}/aktion/${aktion.code}?k=${token}`;
+  const absaetze =
+    r.art === "storno"
+      ? [`anbei die Stornorechnung ${r.nummer}. Die ursprüngliche Rechnung ist damit aufgehoben; du bekommst von uns eine neue Rechnung.`]
+      : [
+          `anbei unsere Rechnung ${r.nummer} für eure Aktion über ${euro(r.betrag)}.`,
+          ...(r.betrag > 0
+            ? [
+                `Bitte zahl den Betrag${r.faelligAm ? ` bis zum ${datum(`${r.faelligAm}T12:00:00Z`)}` : ""} bar an unser Team oder per Überweisung` +
+                  (r.bank.iban ? ` an ${r.bank.inhaber}, IBAN ${r.bank.iban.replace(/(.{4})/g, "$1 ").trim()}, Verwendungszweck ${r.nummer}.` : "."),
+                `Eine Online-Zahlung gibt es nicht. Sobald dein Geld da ist, siehst du das im Dashboard.`,
+              ]
+            : []),
+        ];
+  const kontakt = ansprechpartner ? `Fragen? Deine Ansprechperson: ${ansprechpartner.name}${ansprechpartner.telefon ? `, Tel. ${ansprechpartner.telefon}` : ""}, ${ansprechpartner.email}` : null;
+  const text = [`Hallo ${aktion.kontakt.name},`, ``, ...absaetze.flatMap((x) => [x, ``]), `Die Abrechnung findest du auch in eurem Dashboard (nicht weiterleiten):`, verwaltung, ``, ...(kontakt ? [kontakt, ``] : []), `${BRAND}`].join("\n");
+  return {
+    an: aktion.kontakt.email,
+    antwortAn: ansprechpartner?.email || teamAdresse(),
+    betreff: `${r.art === "storno" ? "Stornorechnung" : "Rechnung"} ${r.nummer} – ${aktion.gruppenname} (${aktion.code})`,
+    text,
+    html: `<p style="font-family:Arial,sans-serif">Hallo ${html(aktion.kontakt.name)},</p>
+      ${absaetze.map((x) => `<p style="font-family:Arial,sans-serif">${html(x)}</p>`).join("\n      ")}
+      <p style="font-family:Arial,sans-serif">Die Abrechnung findest du auch in eurem Dashboard (nicht weiterleiten):<br><a href="${html(verwaltung)}">${html(verwaltung)}</a></p>
+      ${kontakt ? `<p style="font-family:Arial,sans-serif">${html(kontakt)}</p>` : ""}
+      <p style="font-family:Arial,sans-serif">${html(BRAND)}</p>`,
+    anhaenge: [{ dateiname: pdf.dateiname, inhalt: pdf.inhalt, typ: "application/pdf" }],
   };
 }

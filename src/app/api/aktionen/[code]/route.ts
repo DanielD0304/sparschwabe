@@ -1,6 +1,7 @@
 // Dashboard-Daten einer Aktion – nur mit Verwaltungslink (?k=…) oder Admin-Sitzung.
 import type { DashboardDaten } from "@/data/api";
 import { darfVerwalten, fehler, ok, sicher } from "@/server/http";
+import { abrechnungBerechnen, kurz, ladeRechnungen, ladeZahlungen } from "@/server/rechnungen";
 import { ladeAktion, ladeAnsprechpartner, ladeBestellungen, ladeKampagnen, ladeWeitereBestellungen } from "@/server/repo";
 
 export const runtime = "nodejs";
@@ -13,12 +14,23 @@ export async function GET(req: Request, { params }: { params: Promise<{ code: st
     if (!geladen || !(await darfVerwalten(new URL(req.url).searchParams.get("k"), geladen.token, "lesen"))) {
       return fehler(404, "Aktion nicht gefunden oder Verwaltungslink ungültig.");
     }
-    const [bestellungen, weitereBestellungen, kampagnen, ansprechpartner] = await Promise.all([
+    const [bestellungen, weitereBestellungen, kampagnen, ansprechpartner, rechnungen, zahlungen] = await Promise.all([
       ladeBestellungen(code),
       ladeWeitereBestellungen(geladen.aktion),
       ladeKampagnen(),
       ladeAnsprechpartner(geladen.aktion),
+      ladeRechnungen(code),
+      ladeZahlungen(code),
     ]);
-    return ok<DashboardDaten>({ aktion: geladen.aktion, bestellungen, weitereBestellungen, kampagnen, ansprechpartner });
+    return ok<DashboardDaten>({
+      aktion: geladen.aktion,
+      bestellungen,
+      weitereBestellungen,
+      kampagnen,
+      ansprechpartner,
+      // Paket 12: gleiche Berechnung wie Rechnung und interner Bereich; Entwürfe und einzelne Zahlungen bleiben intern
+      abrechnung: abrechnungBerechnen(geladen.aktion, bestellungen, kampagnen, rechnungen, zahlungen),
+      rechnungen: rechnungen.filter((r) => r.status !== "entwurf").map(kurz),
+    });
   });
 }

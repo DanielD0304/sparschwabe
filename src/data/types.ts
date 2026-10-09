@@ -49,10 +49,29 @@ export type Aktion = {
   verlaengertAm?: string | null;
   // Paket 11: Lieferadresse der Kontaktperson (beim Anlegen optional, vor Bestellschluss Pflicht). Nie öffentlich.
   lieferadresse?: Lieferadresse | null;
+  // Paket 12: abweichender Rechnungsempfänger. Ohne Angabe geht die Rechnung an Gruppenname, Kontaktperson und Lieferadresse.
+  rechnungsempfaenger?: Rechnungsempfaenger | null;
 };
 
 // Empfänger ist immer die Kontaktperson (kontakt.name); „zusatz“ z. B. „c/o Vereinsheim“ oder „Hinterhaus“ (optional).
 export type Lieferadresse = { strasse: string; zusatz: string; plz: string; ort: string };
+
+// ---------- Rechnung und Zahlung (Paket 12) ----------
+
+// „name“ = Gruppe bzw. Verein, „ansprechperson“ optional (z. B. Kassenwart:in).
+export type Rechnungsempfaenger = { name: string; ansprechperson: string; adresse: Lieferadresse };
+
+export const ZAHLUNGS_ARTEN = ["ueberweisung", "bar"] as const;
+export type ZahlungsArt = (typeof ZAHLUNGS_ARTEN)[number];
+export const ZAHLUNGS_ART_LABEL: Record<ZahlungsArt, string> = { ueberweisung: "Überweisung", bar: "Bar" };
+
+// Zahlungseingang, vom Team vermerkt. Teilzahlungen = mehrere Einträge. Bezahlt wird nie über die Website.
+export type Zahlung = { id: string; betrag: number; datum: string; art: ZahlungsArt; notiz: string; erfasstVon: string; erstellt: string };
+
+// „entwurf“ hat noch keine Nummer und kein Datum; „gestellt“ wird nie mehr geändert. Korrektur: stornieren (erzeugt eine
+// Stornorechnung mit eigener Nummer) und eine neue Rechnung erstellen.
+export type RechnungStatus = "entwurf" | "gestellt" | "storniert";
+export type RechnungArt = "rechnung" | "storno";
 
 export type Bestellposition = { produktId: string; menge: number };
 

@@ -16,6 +16,7 @@ import { AKTION_TYP_LABEL, type AktionTyp } from "@/data/types";
 import { rechne } from "@/lib/berechnungen";
 import { AKTION_DAUER_TAGE } from "@/lib/brand";
 import { adresseZeilen, lieferadressePruefen } from "@/lib/lieferadresse";
+import { empfaengerZeilen, rechnungsempfaengerPruefen } from "@/lib/rechnungsempfaenger";
 import { cn, datum, euro, euroGanz, zahl } from "@/lib/utils";
 import { PROTOTYP } from "@/lib/brand";
 import { ablage, apiSenden } from "@/lib/useApi";
@@ -40,6 +41,14 @@ type Entwurf = {
   lieferZusatz: string;
   lieferPlz: string;
   lieferOrt: string;
+  // Rechnungsempfänger (Paket 12): nur, wenn die Rechnung nicht an Gruppe, Kontaktperson und Lieferadresse gehen soll
+  rechnungAbweichend: boolean;
+  rechnungName: string;
+  rechnungPerson: string;
+  rechnungStrasse: string;
+  rechnungZusatz: string;
+  rechnungPlz: string;
+  rechnungOrt: string;
   // Pflichtbestätigungen (Schritt „Prüfen“); Schulleitung nur bei Schulklasse und Abschlussjahrgang
   volljaehrig: boolean;
   schulleitung: boolean;
@@ -50,6 +59,14 @@ type Fehler = Partial<Record<keyof Entwurf, string>>;
 const brauchtSchulleitung = (typ: Entwurf["typ"]) => typ === "schulklasse" || typ === "abschlussjahrgang";
 
 const lieferadresse = (e: Entwurf) => lieferadressePruefen({ strasse: e.lieferStrasse, zusatz: e.lieferZusatz, plz: e.lieferPlz, ort: e.lieferOrt });
+const rechnungsempfaenger = (e: Entwurf) =>
+  e.rechnungAbweichend
+    ? rechnungsempfaengerPruefen({
+        name: e.rechnungName,
+        ansprechperson: e.rechnungPerson,
+        adresse: { strasse: e.rechnungStrasse, zusatz: e.rechnungZusatz, plz: e.rechnungPlz, ort: e.rechnungOrt },
+      })
+    : { empfaenger: null, fehler: null };
 
 const heuteIso = () => {
   const d = new Date();
@@ -79,6 +96,9 @@ function pruefe(schritt: number, e: Entwurf): Fehler {
     if (e.kontaktTelefon.replace(/\D/g, "").length < 6) f.kontaktTelefon = "Bitte eine Telefonnummer, unter der wir euch erreichen.";
     const adresse = lieferadresse(e);
     if (adresse.fehler) f.lieferStrasse = adresse.fehler;
+    const rechnung = rechnungsempfaenger(e);
+    if (rechnung.fehler) f.rechnungName = rechnung.fehler;
+    else if (e.rechnungAbweichend && !rechnung.empfaenger) f.rechnungName = "Bitte Name und Anschrift für die Rechnung angeben – oder das Häkchen entfernen.";
   }
   if (schritt === 3) {
     if (!e.volljaehrig) f.volljaehrig = "Bitte bestätige das, sonst können wir die Aktion nicht anlegen.";
@@ -109,6 +129,13 @@ export function AktionStartenFlow() {
     lieferZusatz: "",
     lieferPlz: "",
     lieferOrt: "",
+    rechnungAbweichend: false,
+    rechnungName: "",
+    rechnungPerson: "",
+    rechnungStrasse: "",
+    rechnungZusatz: "",
+    rechnungPlz: "",
+    rechnungOrt: "",
     volljaehrig: false,
     schulleitung: false,
   });
@@ -164,6 +191,7 @@ export function AktionStartenFlow() {
         startDatum: start.toISOString(),
         kontakt: { name: e.kontaktName.trim(), email: e.kontaktEmail.trim(), telefon: e.kontaktTelefon.trim() },
         lieferadresse: lieferadresse(e).adresse,
+        rechnungsempfaenger: rechnungsempfaenger(e).empfaenger,
         volljaehrig: e.volljaehrig,
         schulleitung: brauchtSchulleitung(e.typ) && e.schulleitung,
         ...bot.felder(),
@@ -333,6 +361,40 @@ export function AktionStartenFlow() {
                   </Feld>
                 </div>
               </fieldset>
+              <div className="space-y-4">
+                <Bestaetigung
+                  id="rechnung-abweichend"
+                  checked={e.rechnungAbweichend}
+                  onChange={(v) => set("rechnungAbweichend", v)}
+                  text="Unsere Rechnung soll an jemand anderen gehen, z. B. an den Verein oder die Kasse (optional)."
+                />
+                {e.rechnungAbweichend && (
+                  <fieldset className="space-y-4 rounded-xl border border-line p-4">
+                    <legend className="px-1 font-semibold">Rechnung an</legend>
+                    <p className="-mt-1 text-sm text-ink-muted">Ohne Angabe geht die Rechnung an eure Gruppe, z. Hd. der Kontaktperson, an die Lieferadresse.</p>
+                    <Feld id="rname" label="Gruppe bzw. Verein" fehler={fehler.rechnungName}>
+                      <Input value={e.rechnungName} onChange={(x) => set("rechnungName", x.target.value)} autoComplete="organization" maxLength={160} />
+                    </Feld>
+                    <Feld id="rperson" label="Ansprechperson" optional hinweis="z. B. Kassenwart:in">
+                      <Input value={e.rechnungPerson} onChange={(x) => set("rechnungPerson", x.target.value)} maxLength={120} />
+                    </Feld>
+                    <Feld id="rstrasse" label="Straße und Hausnummer">
+                      <Input value={e.rechnungStrasse} onChange={(x) => set("rechnungStrasse", x.target.value)} autoComplete="billing street-address" maxLength={120} />
+                    </Feld>
+                    <Feld id="rzusatz" label="Adresszusatz" optional>
+                      <Input value={e.rechnungZusatz} onChange={(x) => set("rechnungZusatz", x.target.value)} maxLength={120} />
+                    </Feld>
+                    <div className="grid gap-4 sm:grid-cols-[8rem_1fr]">
+                      <Feld id="rplz" label="PLZ">
+                        <Input value={e.rechnungPlz} onChange={(x) => set("rechnungPlz", x.target.value.replace(/\D/g, "").slice(0, 5))} inputMode="numeric" autoComplete="billing postal-code" />
+                      </Feld>
+                      <Feld id="rort" label="Ort">
+                        <Input value={e.rechnungOrt} onChange={(x) => set("rechnungOrt", x.target.value)} autoComplete="billing address-level2" maxLength={80} />
+                      </Feld>
+                    </div>
+                  </fieldset>
+                )}
+              </div>
             </fieldset>
           )}
 
@@ -349,6 +411,7 @@ export function AktionStartenFlow() {
                   ["Produkte", `Alle ${KATALOG.length} Produkte – eure Unterstützer:innen wählen selbst`, -1],
                   ["Kontakt", `${e.kontaktName} · ${e.kontaktEmail} · ${e.kontaktTelefon}`, 2],
                   ["Lieferadresse", lieferadresse(e).adresse ? adresseZeilen(lieferadresse(e).adresse!).join(", ") : "trägst du später im Dashboard ein", 2],
+                  ...(rechnungsempfaenger(e).empfaenger ? [["Rechnung an", empfaengerZeilen(rechnungsempfaenger(e).empfaenger!).join(", "), 2]] : []),
                 ].map(([k, v, s]) => (
                   <div key={k as string} className="flex flex-col gap-1 p-4 sm:flex-row sm:gap-4">
                     <dt className="w-32 shrink-0 text-sm font-semibold text-ink-muted">{k}</dt>

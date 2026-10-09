@@ -12,12 +12,12 @@ import {
   kampagneFuerAktion,
   kampagnenBudget,
   lieferDatum,
-  offenerBetrag,
   rechne,
   STATUS_UEBERGAENGE,
   statusUebergangErlaubt,
   verlaengerbar,
   wegStand,
+  zahlungsStand,
 } from "@/lib/berechnungen";
 import { KUCHENBASAR_ERLOES, MARKT_ANTEIL } from "@/lib/brand";
 import { aktion, bestellung, kampagne, TAG_MS } from "../hilfen/daten";
@@ -330,12 +330,11 @@ describe("aktionStatus und Übergänge (Paket 10)", () => {
     expect(lieferDatum({ endDatum: a.endDatum, liefertermin: null })).toBe("2026-05-29T00:00:00.000Z");
   });
 
-  it("offener Betrag: Umsatz minus Gruppenanteil minus Geld-Boni, nach „bezahlt“ null", () => {
-    const k = { umsatz: 200, gruppenanteil: 50 };
-    expect(offenerBetrag({ ...a, status: "geliefert" }, k, { bonusKasse: 20, bonusTop: 5 })).toBe(125);
-    expect(offenerBetrag({ ...a, status: "geliefert" }, k, null)).toBe(150);
-    expect(offenerBetrag({ ...a, status: "bezahlt" }, k, null)).toBe(0);
-    expect(offenerBetrag({ ...a, status: "storniert" }, k, null)).toBe(0);
+  it("offener Betrag: Rechnungsbetrag minus Zahlungen, nach „bezahlt“ und bei Storno null", () => {
+    expect(zahlungsStand({ ...a, status: "geliefert" }, 125, [], null).offen).toBe(125);
+    expect(zahlungsStand({ ...a, status: "geliefert" }, 125, [{ betrag: 100 }, { betrag: 0.1 }], null).offen).toBe(24.9);
+    expect(zahlungsStand({ ...a, status: "bezahlt" }, 125, [], null).offen).toBe(0);
+    expect(zahlungsStand({ ...a, status: "storniert" }, 125, [], null).offen).toBe(0);
   });
 });
 

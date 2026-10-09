@@ -16,13 +16,11 @@ import {
   aktionKennzahlen,
   aktionStatus,
   lieferDatum,
-  offenerBetrag,
   STATUS_LABEL,
   STATUS_TON,
   STATUS_UEBERGAENGE,
   verlaengerbar,
   VERLAENGERUNG_MAX_TAGE,
-  wegStand,
 } from "@/lib/berechnungen";
 import { adresseZeilen } from "@/lib/lieferadresse";
 import { apiSenden, useApi } from "@/lib/useApi";
@@ -30,6 +28,7 @@ import { useSeitentitel } from "@/lib/useSeitentitel";
 import { datum, datumZeit, euro, zahl } from "@/lib/utils";
 import { useDarf } from "../../AdminNutzer";
 import { detailText } from "../../protokollText";
+import { AbrechnungKarte } from "./AbrechnungKarte";
 
 // Beschriftung der Knöpfe je Zielstatus; Schritte zurück heißen „Zurück auf …“.
 const AKTION_TEXT: Partial<Record<AktionStatus, string>> = {
@@ -65,8 +64,8 @@ export default function AdminAktionPage() {
   const { aktion } = daten;
   const status = aktionStatus(aktion);
   const k = aktionKennzahlen(aktion, daten.bestellungen);
-  const weg = wegStand(aktion, k, daten.kampagnen);
-  const offen = offenerBetrag(aktion, k, weg);
+  // Offener Betrag vom Server (Paket 12): Rechnungsbetrag minus Zahlungen, vor der Rechnung vorläufig
+  const { stand, vorlaeufig } = daten.abrechnung;
   const gesperrt = !darfTeam || !!aktion.anonymisiertAm;
 
   // Eine Änderung senden, Meldung zeigen, neu laden. Ergebnis: geklappt?
@@ -123,7 +122,7 @@ export default function AdminAktionPage() {
         <Zahl label="Artikel" wert={zahl(k.artikel)} />
         <Zahl label="Umsatz der Gruppe" wert={euro(k.umsatz)} />
         <Zahl label="Erlös der Gruppe" wert={euro(k.gruppenanteil)} />
-        <Zahl label="Offen (vorläufig, an uns)" wert={offen > 0 ? euro(offen) : "–"} />
+        <Zahl label={vorlaeufig ? "Offen (vorläufig, an uns)" : "Offen (laut Rechnung)"} wert={stand.offen > 0 ? euro(stand.offen) : "–"} />
       </dl>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
@@ -219,6 +218,14 @@ export default function AdminAktionPage() {
           </div>
         </Card>
       </div>
+
+      <AbrechnungKarte
+        daten={daten}
+        status={status}
+        gesperrt={gesperrt}
+        neuLaden={neuLaden}
+        statusSetzen={(nach) => aendern({ status: nach }, `Status ist jetzt „${STATUS_LABEL[nach]}“.`)}
+      />
 
       <Notizen code={aktion.code} notizen={daten.notizen} darf={!gesperrt} onNeu={neuLaden} />
 
