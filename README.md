@@ -48,12 +48,37 @@ Dann http://localhost:3000 öffnen. Ohne `DATABASE_URL` speichert die App in ein
      Angaben stimmen …“), sie verrät nicht, ob ein Code existiert. Begrenzt auf 5 Anfragen pro Stunde je Adresse und
      3 neue Links pro Stunde je Aktion.
 4. **Bestellschluss → wir liefern** genau das Bestellte in einer Lieferung an die Kontaktperson, pro Person vorsortiert
-   (Packliste im Dashboard). **Versand übernehmen wir.**
+   (Packliste im Dashboard). **Versand übernehmen wir.** Liefertermin, Lieferstatus und die Ansprechperson im Team
+   stehen im Dashboard der Kontaktperson (siehe „Aktionsstatus“).
 5. **Verteilen, bar kassieren, abrechnen** – 5 € pro Artikel behält die Gruppe. Den Rechnungsbetrag zahlt die
    Kontaktperson bar oder per Überweisung, außerhalb der Website (keine Online-Zahlung). Geld-Belohnungen vom
    Kampagnenweg mindern den Rechnungsbetrag.
-6. **Admin „Abschließen“** (`/admin`), sobald geliefert und abgerechnet ist – danach keine Bestellungen/Wahlen mehr.
-   Ab hier läuft die Löschfrist (siehe „Löschkonzept“).
+6. **Admin „Abschließen“** (Seite der Aktion unter `/admin/aktionen/CODE`), sobald bezahlt ist – danach keine
+   Bestellungen/Wahlen mehr. Ab hier läuft die Löschfrist (siehe „Löschkonzept“).
+
+## Aktionsstatus, Notizen, Liefertermin
+
+`vorbereitung → laufend → bestellschluss → eingekauft → geliefert → bezahlt → abgeschlossen`, daneben `pausiert` und
+`storniert`. Vorbereitung, laufend und Bestellschluss ergeben sich aus Start- und Enddatum (`aktionStatus` in
+`src/lib/berechnungen.ts`) – Bestellschluss wird also automatisch erreicht. Alle späteren Status setzt das Team.
+Erlaubte Wechsel stehen zentral in `STATUS_UEBERGAENGE` (ein Schritt zurück ist zum Korrigieren möglich, Storno ist endgültig).
+
+- **Übersicht** (`/admin`): Pipeline mit Filter je Status und Anzahl („In Arbeit“ = alles außer abgeschlossen/storniert),
+  je Aktion Gruppe, Kontaktperson, Bestellschluss, Artikel, vorläufig offener Betrag (Umsatz − Gruppenanteil − Geld-Boni,
+  bis Paket 12 die Rechnung bringt) und Ansprechpartner.
+- **Seite einer Aktion** (`/admin/aktionen/CODE`): Status wechseln, Bestellschluss **einmalig um 1–7 Tage** verlängern
+  (solange laufend oder Bestellschluss, ab dem bisherigen Bestellschluss), pausieren, stornieren, Liefertermin setzen,
+  Ansprechpartner zuweisen (aktive Konten mit Rolle Team oder Admin), Notizen (Anruf, Mail, Absprache, Sonstiges) und
+  das Protokoll dieser Aktion.
+- **Mails an die Kontaktperson** bei Verlängerung, Pause, Fortsetzen, Storno, „eingekauft“, „geliefert“ und geändertem
+  Liefertermin – mit Dashboard-Link und Ansprechperson; Antworten gehen an die Ansprechperson. Korrekturen zurück lösen
+  keine Mail aus.
+- **Dashboard der Kontaktperson:** Lieferstatus und Liefertermin (sonst Schätzung: Bestellschluss + 7 Tage) in der
+  Ablauf-Karte, Name, Telefon und E-Mail der Ansprechperson (Telefon pflegt ein Admin auf der Seite „Team“).
+- **Pausiert:** Sammel-Link, Haustür-Erfassung und Mitmachen-Link nehmen nichts an; unbestätigte Sammel-Link-Bestellungen
+  verfallen wie nach Bestellschluss. **Storniert:** startet wie „abgeschlossen“ die Löschfrist.
+- Notizen sind nur intern sichtbar, erscheinen in der Auskunft für die Kontaktperson und werden beim Anonymisieren
+  bzw. bei Löschung auf Anfrage gelöscht. Im Protokoll steht nur der Typ, nicht der Text.
 
 Kampagnenweg (wie im Finanzplan): drei Spuren, Stufen 10–130 Artikel, Ziel 140 (50 € in die Abikasse); Wahl im
 Dashboard, Bearbeitung und Budgetprüfung unter `/admin/kampagnen`.
@@ -91,7 +116,7 @@ Jedes Teammitglied hat ein eigenes Konto (Tabelle `admin_nutzer`). Ein Passwort 
 | Rolle | Darf |
 |---|---|
 | Nur lesen | alles sehen (ohne Verwaltungslinks der Gruppen), nichts ändern – schreibende APIs antworten mit 403 |
-| Team | zusätzlich Aktionen bearbeiten (Status, später Zahlungen und Notizen) |
+| Team | zusätzlich Aktionen bearbeiten (Status, Bestellschluss verlängern, Liefertermin, Ansprechpartner, Notizen; später Zahlungen) |
 | Admin | zusätzlich Seite „Team“ (Konten anlegen, Rolle ändern, deaktivieren, Sitzungen beenden), Kampagnen, Löschfunktionen (Löschfrist, Löschung auf Anfrage, verfallene Bestellungen, Demo-Reset) |
 
 - **Team** (`/admin/team`): Konten werden nie gelöscht, nur deaktiviert – das beendet sofort alle Sitzungen der Person,
@@ -128,11 +153,11 @@ Impressum (`/impressum`), Datenschutzerklärung (`/datenschutz`), Nutzungsbeding
 
 ## Löschkonzept
 
-- **Frist:** `LOESCHFRIST_TAGE` (Standard 90) nach „Abschließen“ einer Aktion (Zeitpunkt `abgeschlossen_am`; bei Aktionen,
+- **Frist:** `LOESCHFRIST_TAGE` (Standard 90) nach „Abschließen“ oder „Stornieren“ einer Aktion (Zeitpunkt `abgeschlossen_am`; bei Aktionen,
   die vor dieser Version schon abgeschlossen waren, ab der Migration). Dann werden die Kontaktdaten der Aktion geleert,
   Name und E-Mail aller Bestellenden durch „Anonymisiert“ ersetzt, Teilnehmende in „Teilnehmer 1…n“ umbenannt
   (Reihenfolge der Anmeldung), unbestätigte Bestellungen gelöscht und alle Links (Verwaltung, Bestellung, persönliche
-  Links) ungültig. Mengen, Beträge und die Zuordnung zu den (umbenannten) Teilnehmenden bleiben für Statistik und
+  Links) ungültig und interne Notizen zur Aktion gelöscht. Mengen, Beträge und die Zuordnung zu den (umbenannten) Teilnehmenden bleiben für Statistik und
   Rechnung. Anonymisierte Aktionen lassen sich nicht wieder öffnen.
 - **Kontaktanfragen** werden nach derselben Frist gelöscht, verfallene unbestätigte Bestellungen im selben Lauf.
 - **Ausführung** (`src/server/loeschen.ts`):
@@ -257,7 +282,7 @@ Pflichtangaben stoppen zusätzlich `npm run dev` und `npm run build` mit einer L
 | `NEXT_PUBLIC_INDEXIERUNG` | `true` = Google darf indexieren |
 | `DEMO_DATEN` | `true` = Demo-Aktionen anlegen und „Demo zurücksetzen“ im Admin erlauben – im Betrieb `false` |
 | `DB_POOL_MAX` | Max. gleichzeitige DB-Verbindungen pro Server-Instanz (Standard 5) |
-| `LOESCHFRIST_TAGE` | Tage nach „Abschließen“ bis zur Anonymisierung; auch Frist für Kontaktanfragen (Standard 90). Steht in der Datenschutzerklärung – nach Änderung neu deployen |
+| `LOESCHFRIST_TAGE` | Tage nach „Abschließen“/„Stornieren“ bis zur Anonymisierung; auch Frist für Kontaktanfragen (Standard 90). Steht in der Datenschutzerklärung – nach Änderung neu deployen |
 | `CRON_SECRET` | Geheimnis für `/api/cron/loeschen` (mind. 16 Zeichen) |
 | `IP_KOPFZEILE` | Optional: Kopfzeile mit der Client-IP, wenn der Hoster eine eigene setzt (z. B. `cf-connecting-ip`). Siehe unten |
 

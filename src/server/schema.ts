@@ -1,11 +1,13 @@
 // Datenbankschema (PostgreSQL). Lokal läuft dasselbe Schema in PGlite (eingebettetes Postgres).
 // Änderungen: Schema anpassen → `npm run db:generate` → Migration wird beim nächsten Start angewendet.
 import { sql } from "drizzle-orm";
-import { boolean, index, integer, jsonb, pgTable, real, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { type AnyPgColumn, boolean, check, date, index, integer, jsonb, pgTable, real, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 import type { AdminRolle, ProtokollAktion } from "@/data/admin";
-import type { AktionStatus, AktionTyp, Belohnung, BestellAenderung, BestellStatus, Bestellposition, Spur, WegStufe } from "@/data/types";
+import { AKTION_STATUS, type AktionStatus, type AktionTyp, type Belohnung, type BestellAenderung, type BestellStatus, type Bestellposition, type NotizTyp, type Spur, type WegStufe } from "@/data/types";
 
-export const aktionen = pgTable("aktionen", {
+export const aktionen = pgTable(
+  "aktionen",
+  {
   code: text("code").primaryKey(),
   // Geheimer Schlüssel für das Dashboard der Gruppe (steht im Verwaltungslink, nie öffentlich)
   verwaltungsToken: text("verwaltungs_token").notNull().unique(),
@@ -27,8 +29,14 @@ export const aktionen = pgTable("aktionen", {
   // Löschkonzept (Paket 08): Zeitpunkt des Abschlusses startet die Löschfrist; danach sind die Personendaten anonymisiert.
   abgeschlossenAm: timestamp("abgeschlossen_am", { withTimezone: true }),
   anonymisiertAm: timestamp("anonymisiert_am", { withTimezone: true }),
+  // Paket 10: zuständiges Teammitglied (Kontaktperson sieht Name, Telefon, E-Mail), Liefertermin, einmalige Verlängerung
+  ansprechpartnerId: text("ansprechpartner_id").references((): AnyPgColumn => adminNutzer.id, { onDelete: "set null" }),
+  liefertermin: date("liefertermin", { mode: "string" }),
+  verlaengertAm: timestamp("verlaengert_am", { withTimezone: true }),
   erstellt: timestamp("erstellt", { withTimezone: true }).notNull().defaultNow(),
-});
+  },
+  (t) => [check("aktionen_status_check", sql.raw(`${"status"} in (${AKTION_STATUS.map((s) => `'${s}'`).join(", ")})`))],
+);
 
 export const teilnehmer = pgTable(
   "teilnehmer",
@@ -114,6 +122,8 @@ export const adminNutzer = pgTable(
     name: text("name").notNull(),
     email: text("email").notNull(),
     rolle: text("rolle").$type<AdminRolle>().notNull(),
+    // Paket 10: sieht die Kontaktperson, wenn die Person Ansprechpartner einer Aktion ist
+    telefon: text("telefon").notNull().default(""),
     aktiv: boolean("aktiv").notNull().default(true),
     erstellt: timestamp("erstellt", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -160,4 +170,19 @@ export const protokoll = pgTable(
     details: jsonb("details").$type<Record<string, unknown>>().notNull().default({}),
   },
   (t) => [index("protokoll_zeitpunkt_idx").on(t.zeitpunkt), index("protokoll_nutzer_idx").on(t.nutzerId), index("protokoll_aktion_idx").on(t.aktion)],
+);
+
+// Notizen je Aktion (Paket 10): Absprachen mit der Kontaktperson. Nur intern; werden mit der Aktion anonymisiert (gelöscht).
+export const aktionNotizen = pgTable(
+  "aktion_notizen",
+  {
+    id: text("id").primaryKey(),
+    aktionCode: text("aktion_code").notNull().references(() => aktionen.code, { onDelete: "cascade" }),
+    typ: text("typ").$type<NotizTyp>().notNull(),
+    text: text("text").notNull(),
+    zeitpunkt: timestamp("zeitpunkt", { withTimezone: true }).notNull().defaultNow(),
+    autorId: text("autor_id").references(() => adminNutzer.id, { onDelete: "set null" }),
+    autorName: text("autor_name").notNull(),
+  },
+  (t) => [index("aktion_notizen_aktion_idx").on(t.aktionCode, t.zeitpunkt)],
 );

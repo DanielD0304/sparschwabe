@@ -43,7 +43,7 @@ function Loeschfrist({ fristTage, onGeaendert, darfLoeschen }: { fristTage: numb
   return (
     <div className="mt-4" aria-live="polite">
       <p className="text-[15px] text-ink-muted">
-        {fristTage} Tage nach „Abschließen“ werden Kontaktdaten, Namen und E-Mail-Adressen der Bestellenden anonymisiert und Teilnehmende in
+        {fristTage} Tage nach „Abschließen“ oder „Stornieren“ werden Kontaktdaten, Namen und E-Mail-Adressen der Bestellenden anonymisiert und Teilnehmende in
         „Teilnehmer 1…n“ umbenannt. Mengen und Beträge bleiben. Kontaktanfragen werden nach {fristTage} Tagen gelöscht. Das läuft täglich
         automatisch (Cron){darfLoeschen && "; hier lässt es sich sofort auslösen"}.
       </p>

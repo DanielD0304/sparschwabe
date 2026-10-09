@@ -11,19 +11,20 @@ import { Fehlerzustand, Leerzustand, Ladezustand } from "@/components/ui/zustaen
 import type { AdminDaten } from "@/data/api";
 import type { AktionStatus, Bestellposition, Bestellung } from "@/data/types";
 import { getProdukt, PRODUKTE } from "@/data/produkte";
-import { AKTION_TYP_LABEL } from "@/data/types";
-import { aktionKennzahlen, aktionPhase, bestellWerte, lieferDatum, wegStand, PHASE_LABEL, PHASE_TON } from "@/lib/berechnungen";
+import { AKTION_STATUS, AKTION_TYP_LABEL } from "@/data/types";
+import { aktionKennzahlen, aktionStatus, bestellWerte, lieferDatum, offenerBetrag, STATUS_LABEL, STATUS_TON, wegStand } from "@/lib/berechnungen";
 import { BESTAETIGUNG_STUNDEN } from "@/lib/brand";
-import { datum, datumZeit, euro, zahl } from "@/lib/utils";
+import { cn, datum, datumZeit, euro, zahl } from "@/lib/utils";
 import { apiSenden, useApi } from "@/lib/useApi";
 import { useDarf } from "./AdminNutzer";
 import { Datenschutz } from "./Datenschutz";
 
+// „In Arbeit“: alles, was noch nicht abgeschlossen oder storniert ist.
+const OFFEN: AktionStatus[] = ["vorbereitung", "laufend", "pausiert", "bestellschluss", "eingekauft", "geliefert", "bezahlt"];
+
 export default function AdminPage() {
   const { daten, fehler, laedt, neuLaden } = useApi<AdminDaten>("/api/admin/daten", { intervall: 15_000 });
-  const [frage, setFrage] = useState<{ code: string; status: AktionStatus } | null>(null);
-  const [aktionsFehler, setAktionsFehler] = useState<string | null>(null);
-  const darfTeam = useDarf("team");
+  const [filter, setFilter] = useState<"alle" | "offen" | AktionStatus>("offen");
   const darfAdmin = useDarf("admin");
 
   if (!daten) {
@@ -36,37 +37,36 @@ export default function AdminPage() {
   }
   const { aktionen, bestellungen, kampagnen, kontaktanfragen: anfragen } = daten;
 
-  // Status setzen, z. B. nach Lieferung und Abrechnung „abgeschlossen“ (mit Rückfrage)
-  const statusSetzen = async (code: string, status: AktionStatus) => {
-    setAktionsFehler(null);
-    try {
-      await apiSenden(`/api/admin/aktionen/${code}`, "PATCH", { status });
-      setFrage(null);
-      await neuLaden();
-    } catch (e) {
-      setAktionsFehler(e instanceof Error ? e.message : "Das hat nicht geklappt.");
-    }
-  };
-
   const zeilen = aktionen.map((a) => {
     const k = aktionKennzahlen(a, bestellungen.filter((b) => b.aktionCode === a.code));
     // Kosten der gewählten Belohnungen auf dem Kampagnenweg (inkl. Ziel und ggf. Platz 1)
-    return { a, k, boni: wegStand(a, k, kampagnen)?.kostenUns ?? 0 };
+    const weg = wegStand(a, k, kampagnen);
+    return { a, k, boni: weg?.kostenUns ?? 0, status: aktionStatus(a), offen: offenerBetrag(a, k, weg) };
   });
-  const summe = zeilen.reduce(
-    (s, { k, boni }) => ({
+  const anzahl = new Map<AktionStatus, number>();
+  for (const z of zeilen) anzahl.set(z.status, (anzahl.get(z.status) ?? 0) + 1);
+  const sichtbar = zeilen.filter((z) => filter === "alle" || (filter === "offen" ? OFFEN.includes(z.status) : z.status === filter));
+  const teamName = new Map(daten.team.map((t) => [t.id, t.name]));
+  const summe = sichtbar.reduce(
+    (s, { k, boni, offen }) => ({
       boni: s.boni + boni,
+      offen: s.offen + offen,
       bestellungen: s.bestellungen + k.bestellungen,
       artikel: s.artikel + k.artikel,
       umsatz: s.umsatz + k.umsatz,
       gruppe: s.gruppe + k.gruppenanteil,
       plattform: s.plattform + k.plattform,
     }),
-    { boni: 0, bestellungen: 0, artikel: 0, umsatz: 0, gruppe: 0, plattform: 0 },
+    { boni: 0, offen: 0, bestellungen: 0, artikel: 0, umsatz: 0, gruppe: 0, plattform: 0 },
   );
 
-  const oErloes = aktionen.length ? summe.gruppe / aktionen.length : 0;
-  const oBestellwert = summe.bestellungen ? summe.umsatz / summe.bestellungen : 0;
+  // Kennzahlen über alle Aktionen, unabhängig vom Filter
+  const gesamt = zeilen.reduce(
+    (s, { k }) => ({ gruppe: s.gruppe + k.gruppenanteil, umsatz: s.umsatz + k.umsatz, bestellungen: s.bestellungen + k.bestellungen }),
+    { gruppe: 0, umsatz: 0, bestellungen: 0 },
+  );
+  const oErloes = aktionen.length ? gesamt.gruppe / aktionen.length : 0;
+  const oBestellwert = gesamt.bestellungen ? gesamt.umsatz / gesamt.bestellungen : 0;
   const mengen = new Map<string, number>();
   let linkUmsatz = 0;
   for (const b of bestellungen) {
@@ -77,7 +77,7 @@ export default function AdminPage() {
     .filter((x) => x.menge > 0)
     .sort((a, b) => b.menge - a.menge);
   const top = topProdukte[0];
-  const linkAnteil = summe.umsatz ? linkUmsatz / summe.umsatz : 0;
+  const linkAnteil = gesamt.umsatz ? linkUmsatz / gesamt.umsatz : 0;
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
@@ -96,85 +96,99 @@ export default function AdminPage() {
         <Kachel label="Umsatzanteil Sammel-Link" wert={`${Math.round(linkAnteil * 100)} %`} unter="der wichtigste Unterschied zum Wettbewerb" />
       </div>
 
-      {/* Tabelle */}
+      {/* Pipeline: Filter je Status mit Anzahl */}
       <h2 className="mt-10 text-xl font-bold">Aktionen ({aktionen.length})</h2>
+      <div role="group" aria-label="Nach Status filtern" className="mt-3 flex flex-wrap gap-1.5">
+        {(["offen", "alle", ...AKTION_STATUS] as const).map((f) => {
+          const n = f === "alle" ? zeilen.length : f === "offen" ? zeilen.filter((z) => OFFEN.includes(z.status)).length : (anzahl.get(f) ?? 0);
+          if (n === 0 && f !== "alle" && f !== "offen") return null;
+          return (
+            <button
+              key={f}
+              type="button"
+              aria-pressed={filter === f}
+              onClick={() => setFilter(f)}
+              className={cn(
+                "rounded-full border px-3 py-1.5 text-sm font-semibold",
+                filter === f ? "border-ink bg-ink text-white" : "border-line bg-surface text-ink hover:bg-sand/60",
+              )}
+            >
+              {f === "alle" ? "Alle" : f === "offen" ? "In Arbeit" : STATUS_LABEL[f]} <span className="tabular opacity-70">{n}</span>
+            </button>
+          );
+        })}
+      </div>
       {aktionen.length === 0 ? (
         <Leerzustand className="mt-3" titel="Noch keine Aktionen" text="Sobald eine Gruppe eine Aktion anlegt, erscheint sie hier." />
+      ) : sichtbar.length === 0 ? (
+        <Leerzustand className="mt-3" titel="Keine Aktionen in diesem Status" />
       ) : (
         <div className="relative mt-3 overflow-x-auto rounded-xl border border-line bg-surface">
-          {aktionsFehler && <p role="alert" className="m-3 rounded-xl bg-danger-soft p-3 text-sm font-medium text-danger">{aktionsFehler}</p>}
-          <table className="w-full min-w-[74rem] text-left text-[15px]">
-            <caption className="sr-only">Alle Aktionen mit Erlös und Provision</caption>
+          <table className="w-full min-w-[80rem] text-left text-[15px]">
+            <caption className="sr-only">Aktionen mit Status, Bestellschluss, offenem Betrag und Ansprechpartner</caption>
             <thead className="border-b border-line bg-sand/60 text-sm">
               <tr>
-                <th scope="col" className="p-3">Aktion</th>
+                <th scope="col" className="p-3">Gruppe</th>
+                <th scope="col" className="p-3">Kontaktperson</th>
                 <th scope="col" className="p-3">Status</th>
                 <th scope="col" className="p-3">Bestellschluss</th>
-                <th scope="col" className="p-3 text-right">Bestell.</th>
                 <th scope="col" className="p-3 text-right">Artikel</th>
                 <th scope="col" className="p-3 text-right">Umsatz</th>
                 <th scope="col" className="p-3 text-right">Erlös Gruppe</th>
                 <th scope="col" className="p-3 text-right">
-                  Kampagne<span className="block text-xs font-normal text-ink-muted">gewählte Belohnungen</span>
-                </th>
-                <th scope="col" className="p-3 text-right">
                   Provision uns<span className="block text-xs font-normal text-ink-muted">nach Kampagne, vor Ware & Logistik</span>
                 </th>
-                <th scope="col" className="w-40 p-3">Ziel</th>
-                <th scope="col" className="p-3"><span className="sr-only">Aktionen</span></th>
+                <th scope="col" className="p-3 text-right">
+                  Offen<span className="block text-xs font-normal text-ink-muted">vorläufig, an uns</span>
+                </th>
+                <th scope="col" className="p-3">Ansprechpartner</th>
+                <th scope="col" className="w-32 p-3">Ziel</th>
               </tr>
             </thead>
             <tbody>
-              {zeilen.map(({ a, k, boni }) => (
+              {sichtbar.map(({ a, k, boni, status, offen }) => (
                 <tr key={a.code} className="border-b border-line hover:bg-sand/30">
                   <td className="p-3">
-                    <Link href={a.verwaltungsToken ? `/aktion/${a.code}?k=${encodeURIComponent(a.verwaltungsToken)}` : `/aktion/${a.code}`} className="font-semibold text-primary hover:underline">{a.gruppenname}</Link>
+                    <Link href={`/admin/aktionen/${a.code}`} className="font-semibold text-primary hover:underline">{a.gruppenname}</Link>
                     <div className="text-sm text-ink-muted"><span className="tabular">{a.code}</span> · {AKTION_TYP_LABEL[a.typ]} · {a.teilnehmer.length} TN</div>
                   </td>
+                  <td className="p-3 text-sm">
+                    {a.kontakt.name || <span className="text-ink-muted">–</span>}
+                    {a.kontakt.telefon && <div className="text-ink-muted">{a.kontakt.telefon}</div>}
+                  </td>
                   <td className="p-3">
-                    <Badge ton={PHASE_TON[aktionPhase(a)]}>{PHASE_LABEL[aktionPhase(a)]}</Badge>
+                    <Badge ton={STATUS_TON[status]}>{STATUS_LABEL[status]}</Badge>
                     {a.anonymisiertAm && <div className="mt-1 text-xs text-ink-muted">anonymisiert {datum(a.anonymisiertAm)}</div>}
                   </td>
-                  <td className="tabular whitespace-nowrap p-3 text-sm text-ink-muted">Schluss {datum(a.endDatum)}<br />Lieferung ~{datum(lieferDatum(a))}</td>
-                  <td className="tabular p-3 text-right">{zahl(k.bestellungen)}</td>
+                  <td className="tabular whitespace-nowrap p-3 text-sm text-ink-muted">
+                    {datum(a.endDatum)}
+                    {a.verlaengertAm && " (verlängert)"}
+                    <br />
+                    Lieferung {a.liefertermin ? "" : "~"}
+                    {datum(lieferDatum(a))}
+                  </td>
                   <td className="tabular p-3 text-right">{zahl(k.artikel)}</td>
                   <td className="tabular p-3 text-right">{euro(k.umsatz)}</td>
                   <td className="tabular p-3 text-right font-semibold text-money">{euro(k.gruppenanteil)}</td>
-                  <td className="tabular p-3 text-right text-primary">{boni > 0 ? `− ${euro(boni)}` : "–"}</td>
                   <td className="tabular p-3 text-right font-semibold">{euro(k.plattform - boni)}</td>
+                  <td className="tabular p-3 text-right font-semibold">{offen > 0 ? euro(offen) : "–"}</td>
+                  <td className="p-3 text-sm">{a.ansprechpartnerId ? (teamName.get(a.ansprechpartnerId) ?? "?") : <span className="text-ink-muted">niemand</span>}</td>
                   <td className="p-3">
                     <Fortschritt anteil={k.fortschritt} groesse="sm" label={`Ziel ${a.gruppenname}`} />
-                    <div className="tabular mt-1 text-xs text-ink-muted">{Math.round(k.fortschritt * 100)} % von {euro(a.zielbetrag)}</div>
-                  </td>
-                  <td className="p-3">
-                    {frage?.code === a.code ? (
-                      <div className="flex flex-col gap-1">
-                        <span className="text-xs font-semibold">{frage.status === "abgeschlossen" ? "Geliefert & abgerechnet?" : "Wieder öffnen?"}</span>
-                        <div className="flex gap-1">
-                          <Button size="sm" variant={frage.status === "abgeschlossen" ? "money" : "secondary"} onClick={() => statusSetzen(a.code, frage.status)}>Ja</Button>
-                          <Button size="sm" variant="ghost" onClick={() => setFrage(null)}>Nein</Button>
-                        </div>
-                      </div>
-                    ) : a.anonymisiertAm || !darfTeam ? null : a.status === "abgeschlossen" ? (
-                      <Button size="sm" variant="ghost" onClick={() => setFrage({ code: a.code, status: "laufend" })}>Wieder öffnen</Button>
-                    ) : (
-                      <Button size="sm" variant="secondary" onClick={() => setFrage({ code: a.code, status: "abgeschlossen" })}>Abschließen</Button>
-                    )}
+                    <div className="tabular mt-1 text-xs text-ink-muted">{Math.round(k.fortschritt * 100)} %</div>
                   </td>
                 </tr>
               ))}
             </tbody>
             <tfoot className="bg-sand/70 font-bold">
               <tr>
-                <th scope="row" className="p-3" colSpan={3}>Summe</th>
-                <td className="tabular p-3 text-right">{zahl(summe.bestellungen)}</td>
+                <th scope="row" className="p-3" colSpan={4}>Summe ({sichtbar.length})</th>
                 <td className="tabular p-3 text-right">{zahl(summe.artikel)}</td>
                 <td className="tabular p-3 text-right">{euro(summe.umsatz)}</td>
                 <td className="tabular p-3 text-right text-money">{euro(summe.gruppe)}</td>
-                <td className="tabular p-3 text-right text-primary">{summe.boni > 0 ? `− ${euro(summe.boni)}` : "–"}</td>
                 <td className="tabular p-3 text-right">{euro(summe.plattform - summe.boni)}</td>
-                <td className="p-3" />
-                <td className="p-3" />
+                <td className="tabular p-3 text-right">{euro(summe.offen)}</td>
+                <td className="p-3" colSpan={2} />
               </tr>
             </tfoot>
           </table>
@@ -182,7 +196,8 @@ export default function AdminPage() {
       )}
       <p className="mt-3 text-sm text-ink-muted">
         „Provision uns“ = Verkaufspreis minus Anteil der Gruppe minus Kosten der gewählten Belohnungen auf dem Kampagnenweg (während der Sammelphase: Stand heute). Davon gehen noch Wareneinsatz, Verpackung und Versand der Sammellieferung ab – das ist ausdrücklich kein Gewinn.
-        „Abschließen“, sobald geliefert und abgerechnet ist: Danach sind keine Bestellungen und keine Kampagnen-Wahlen mehr möglich, und die Löschfrist von {daten.loeschfristTage} Tagen beginnt.
+        „Offen“ = Umsatz minus Anteil der Gruppe minus Geld-Boni, bis die Aktion bezahlt ist. Status, Liefertermin, Ansprechpartner und Notizen pflegst du auf der Seite der Aktion (Klick auf den Namen).
+        Nach „Abgeschlossen“ oder „Storniert“ beginnt die Löschfrist von {daten.loeschfristTage} Tagen.
       </p>
 
       <div className="mt-10 grid gap-6 lg:grid-cols-2">

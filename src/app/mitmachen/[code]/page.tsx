@@ -93,7 +93,13 @@ export default function MitmachenPage() {
         <PersoenlicherLink aktion={aktion} ich={ich} onNeu={() => { ablage.loeschen(merkSchluessel(aktion.code)); setIch(null); setGemerkt(null); setName(""); }} />
       ) : !offen ? (
         <Card className="mt-6 text-center">
-          <p className="font-semibold">Der Bestellschluss ist vorbei – neue Teilnehmende sind nicht mehr möglich.</p>
+          <p className="font-semibold">
+            {phase === "pausiert"
+              ? "Die Aktion ist gerade pausiert – bitte versuch es später noch einmal."
+              : phase === "storniert"
+                ? "Diese Aktion wurde abgesagt."
+                : "Der Bestellschluss ist vorbei – neue Teilnehmende sind nicht mehr möglich."}
+          </p>
         </Card>
       ) : (
         <Card className="mt-6">

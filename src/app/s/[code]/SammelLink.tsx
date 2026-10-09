@@ -15,7 +15,7 @@ import { Feld, Input } from "@/components/ui/form";
 import { Fehlerzustand, Ladezustand } from "@/components/ui/zustaende";
 import { getProdukt, KATALOG } from "@/data/produkte";
 import type { OeffentlicheAktion, SammelBestellAntwort } from "@/data/api";
-import { bestellWerte, lieferDatum, restzeit } from "@/lib/berechnungen";
+import { aktionPhase, aktionStatus, bestellWerte, lieferDatum, restzeit } from "@/lib/berechnungen";
 import { BESTAETIGUNG_STUNDEN, BESTELL_BUTTON, PROTOTYP } from "@/lib/brand";
 import { apiSenden, useApi } from "@/lib/useApi";
 import { useSeitentitel } from "@/lib/useSeitentitel";
@@ -84,7 +84,10 @@ function SammelLinkInhalt() {
   const produkte = KATALOG; // alle Katalogprodukte sind immer bestellbar
   const tName = persoenlich?.name;
   const r = restzeit(aktion.endDatum);
-  const geschlossen = aktion.status === "abgeschlossen" || r.abgelaufen;
+  // Bestellen geht nur in der Sammelphase (vor dem Start lehnt der Server ab). Pausiert/storniert: eigener Hinweis.
+  const phaseJetzt = aktionPhase(aktion);
+  const geschlossen = phaseJetzt !== "sammeln" && phaseJetzt !== "vorbereitung";
+  const statusJetzt = aktionStatus(aktion);
 
   const aendern = (id: string, delta: number) => setKorb((k) => korbAendern(k, id, delta));
 
@@ -174,7 +177,7 @@ function SammelLinkInhalt() {
       <section aria-labelledby="sammel-titel" className="rounded-[var(--radius-card)] bg-ink p-5 text-white sm:p-7">
         <p className="text-sm font-semibold text-[#f7a58c]">
           <Heart className="mr-1 inline size-4 fill-current align-[-2px]" aria-hidden />
-          {geschlossen ? "Bestellschluss ist vorbei" : `Bestellschluss in ${r.tage} ${r.tage === 1 ? "Tag" : "Tagen"} (${datum(aktion.endDatum)})`}
+          {phaseJetzt === "pausiert" ? "Gerade pausiert" : phaseJetzt === "storniert" ? "Aktion abgesagt" : geschlossen ? "Bestellschluss ist vorbei" : `Bestellschluss in ${r.tage} ${r.tage === 1 ? "Tag" : "Tagen"} (${datum(aktion.endDatum)})`}
         </p>
         <h1 id="sammel-titel" className="mt-2 text-[1.75rem] font-bold leading-tight sm:text-4xl">
           {aktion.gruppenname} sammelt für {aktion.projekt}
@@ -191,12 +194,26 @@ function SammelLinkInhalt() {
 
       {geschlossen ? (
         <div className="mt-6 rounded-[var(--radius-card)] border border-line bg-surface p-6 text-center">
-          <p className="text-lg font-semibold">Bestellschluss war am {datum(aktion.endDatum)} – danke an alle, die mitgemacht haben!</p>
-          <p className="mt-2 text-ink-muted">
-            {aktion.status === "abgeschlossen"
-              ? "Die Ware ist geliefert und verteilt. Neue Bestellungen sind nicht mehr möglich."
-              : `Die Ware wird jetzt gepackt und gesammelt an die Gruppe geliefert (voraussichtlich bis ${datum(lieferDatum(aktion))}). Neue Bestellungen sind nicht mehr möglich.`}
-          </p>
+          {phaseJetzt === "pausiert" ? (
+            <>
+              <p className="text-lg font-semibold">Die Aktion ist gerade pausiert.</p>
+              <p className="mt-2 text-ink-muted">Im Moment sind keine Bestellungen möglich. Schau bitte später noch einmal vorbei.</p>
+            </>
+          ) : phaseJetzt === "storniert" ? (
+            <>
+              <p className="text-lg font-semibold">Diese Aktion wurde abgesagt.</p>
+              <p className="mt-2 text-ink-muted">Es sind keine Bestellungen mehr möglich, und es wird nichts geliefert.</p>
+            </>
+          ) : (
+            <>
+              <p className="text-lg font-semibold">Bestellschluss war am {datum(aktion.endDatum)} – danke an alle, die mitgemacht haben!</p>
+              <p className="mt-2 text-ink-muted">
+                {statusJetzt === "geliefert" || statusJetzt === "bezahlt" || statusJetzt === "abgeschlossen"
+                  ? "Die Ware ist geliefert und wird verteilt. Neue Bestellungen sind nicht mehr möglich."
+                  : `Die Ware wird jetzt gepackt und gesammelt an die Gruppe geliefert (${aktion.liefertermin ? "am" : "voraussichtlich bis"} ${datum(lieferDatum(aktion))}). Neue Bestellungen sind nicht mehr möglich.`}
+              </p>
+            </>
+          )}
           <Button asChild variant="secondary" className="mt-4"><Link href="/">Zur Startseite</Link></Button>
         </div>
       ) : phase === "auswahl" ? (

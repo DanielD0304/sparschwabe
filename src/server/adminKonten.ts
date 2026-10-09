@@ -3,6 +3,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { and, count, desc, eq, gt, isNull, lt, ne, sql } from "drizzle-orm";
 import { ADMIN_ROLLEN, type AdminNutzer, type AdminRolle, type ProtokollAktion, type ProtokollDaten, type TeamDaten } from "@/data/admin";
+import type { TeamKurz } from "@/data/api";
 import { ANMELDELINK_MINUTEN, SITZUNG_STUNDEN } from "@/lib/adminAuth";
 import { neueId } from "@/lib/utils";
 import { db } from "./db";
@@ -98,21 +99,21 @@ const rollePruefen = (rolle: unknown): AdminRolle => {
   return rolle as AdminRolle;
 };
 
-export async function nutzerAnlegen(daten: { name: string; email: string; rolle: unknown }): Promise<AdminNutzer> {
+export async function nutzerAnlegen(daten: { name: string; email: string; rolle: unknown; telefon?: string }): Promise<AdminNutzer> {
   const rolle = rollePruefen(daten.rolle);
   if (daten.name.length < 2) throw new Ablehnung(400, "Bitte einen Namen angeben.");
   const d = await db();
   const [row] = await d
     .insert(adminNutzer)
-    .values({ id: neueId("an"), name: daten.name, email: normal(daten.email), rolle })
+    .values({ id: neueId("an"), name: daten.name, email: normal(daten.email), telefon: daten.telefon ?? "", rolle })
     .onConflictDoNothing()
     .returning();
   if (!row) throw new Ablehnung(409, "Diese E-Mail-Adresse hat schon ein Konto.");
   return zuNutzer(row);
 }
 
-// Rolle, Name oder aktiv ändern. Deaktivieren beendet alle Sitzungen. Es bleibt immer mindestens ein aktiver Admin.
-export async function nutzerAendern(id: string, aenderung: { name?: string; rolle?: unknown; aktiv?: boolean }) {
+// Rolle, Name, Telefon oder aktiv ändern. Deaktivieren beendet alle Sitzungen. Es bleibt immer mindestens ein aktiver Admin.
+export async function nutzerAendern(id: string, aenderung: { name?: string; telefon?: string; rolle?: unknown; aktiv?: boolean }) {
   const rolle = aenderung.rolle === undefined ? undefined : rollePruefen(aenderung.rolle);
   if (aenderung.name !== undefined && aenderung.name.length < 2) throw new Ablehnung(400, "Bitte einen Namen angeben.");
   const d = await db();
@@ -121,7 +122,7 @@ export async function nutzerAendern(id: string, aenderung: { name?: string; roll
     await tx.select({ id: adminNutzer.id }).from(adminNutzer).where(eq(adminNutzer.rolle, "admin")).for("update");
     const [vorher] = await tx.select().from(adminNutzer).where(eq(adminNutzer.id, id)).for("update");
     if (!vorher) throw new Ablehnung(404, "Dieses Konto gibt es nicht.");
-    const nachher = { name: aenderung.name ?? vorher.name, rolle: rolle ?? vorher.rolle, aktiv: aenderung.aktiv ?? vorher.aktiv };
+    const nachher = { name: aenderung.name ?? vorher.name, telefon: aenderung.telefon ?? vorher.telefon, rolle: rolle ?? vorher.rolle, aktiv: aenderung.aktiv ?? vorher.aktiv };
     if (vorher.rolle === "admin" && vorher.aktiv && (nachher.rolle !== "admin" || !nachher.aktiv)) {
       const [{ n }] = await tx
         .select({ n: count() })
@@ -157,11 +158,12 @@ export async function protokollieren(
 
 const PROTOKOLL_MAX = 500;
 
-export async function protokollLaden(filter: { aktion?: string; nutzerId?: string } = {}): Promise<ProtokollDaten> {
+export async function protokollLaden(filter: { aktion?: string; nutzerId?: string; aktionCode?: string } = {}): Promise<ProtokollDaten> {
   const d = await db();
   const bedingungen = [
     filter.aktion ? eq(protokoll.aktion, filter.aktion as ProtokollAktion) : undefined,
     filter.nutzerId ? eq(protokoll.nutzerId, filter.nutzerId) : undefined,
+    filter.aktionCode ? eq(protokoll.aktionCode, filter.aktionCode.toUpperCase()) : undefined,
   ];
   const [rows, nutzer] = await Promise.all([
     d.select().from(protokoll).where(and(...bedingungen)).orderBy(desc(protokoll.zeitpunkt), desc(protokoll.id)).limit(PROTOKOLL_MAX + 1),
@@ -172,4 +174,11 @@ export async function protokollLaden(filter: { aktion?: string; nutzerId?: strin
     nutzer,
     begrenzt: rows.length > PROTOKOLL_MAX,
   };
+}
+
+// Teammitglieder für Anzeige und Auswahl als Ansprechpartner einer Aktion (Paket 10). Wählbar: aktiv, Rolle team oder admin.
+export async function teamKurz(): Promise<TeamKurz[]> {
+  const d = await db();
+  const rows = await d.select().from(adminNutzer).orderBy(desc(adminNutzer.aktiv), adminNutzer.name);
+  return rows.map((r) => ({ id: r.id, name: r.name, aktiv: r.aktiv, waehlbar: r.aktiv && r.rolle !== "nur_lesen" }));
 }

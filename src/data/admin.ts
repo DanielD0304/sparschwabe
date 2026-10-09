@@ -16,6 +16,10 @@ export const darf = (rolle: AdminRolle, b: Berechtigung) => RANG[rolle] >= NOETI
 export const PROTOKOLL_LABEL = {
   angemeldet: "Angemeldet",
   status_geaendert: "Status geändert",
+  bestellschluss_verlaengert: "Bestellschluss verlängert",
+  liefertermin_gesetzt: "Liefertermin gesetzt",
+  ansprechpartner_gesetzt: "Ansprechpartner zugewiesen",
+  notiz_angelegt: "Notiz angelegt",
   zahlung_vermerkt: "Zahlung vermerkt",
   rechnung_erstellt: "Rechnung erstellt",
   kampagne_gespeichert: "Kampagne gespeichert",
@@ -32,7 +36,7 @@ export const PROTOKOLL_LABEL = {
 } as const;
 export type ProtokollAktion = keyof typeof PROTOKOLL_LABEL;
 
-export type AdminNutzer = { id: string; name: string; email: string; rolle: AdminRolle; aktiv: boolean; erstellt: string };
+export type AdminNutzer = { id: string; name: string; email: string; telefon: string; rolle: AdminRolle; aktiv: boolean; erstellt: string };
 
 // Seite „Team“: Konten mit Zahl der laufenden Sitzungen.
 export type TeamDaten = { nutzer: (AdminNutzer & { sitzungen: number })[] };

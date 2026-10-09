@@ -1,5 +1,24 @@
 export type AktionTyp = "verein" | "schulklasse" | "abschlussjahrgang";
-export type AktionStatus = "vorbereitung" | "laufend" | "abgeschlossen";
+// Ablauf einer Aktion (Paket 10). Gespeichert wird, was das Team setzt; „vorbereitung“, „laufend“ und „bestellschluss“
+// ergeben sich aus Start- und Enddatum (siehe aktionStatus in src/lib/berechnungen.ts). Erlaubte Wechsel: STATUS_UEBERGAENGE.
+export const AKTION_STATUS = [
+  "vorbereitung",
+  "laufend",
+  "bestellschluss",
+  "eingekauft",
+  "geliefert",
+  "bezahlt",
+  "abgeschlossen",
+  "storniert",
+  "pausiert",
+] as const;
+export type AktionStatus = (typeof AKTION_STATUS)[number];
+
+// Absprachen mit der Kontaktperson (Paket 10). Nur im internen Bereich sichtbar.
+export const NOTIZ_TYPEN = ["anruf", "mail", "absprache", "sonstiges"] as const;
+export type NotizTyp = (typeof NOTIZ_TYPEN)[number];
+export const NOTIZ_TYP_LABEL: Record<NotizTyp, string> = { anruf: "Anruf", mail: "Mail", absprache: "Absprache", sonstiges: "Sonstiges" };
+export type AktionNotiz = { id: string; typ: NotizTyp; text: string; zeitpunkt: string; autorName: string };
 
 // „schluessel“ steht im persönlichen Bestell-Link (/s/CODE?t=…) und geht nur an Dashboard und Admin, nie an öffentliche Seiten.
 export type Teilnehmer = { id: string; name: string; schluessel: string };
@@ -24,6 +43,10 @@ export type Aktion = {
   // Löschkonzept (Paket 08): ab Abschluss läuft die Löschfrist, danach sind Kontakt-, Besteller- und Teilnehmernamen anonymisiert
   abgeschlossenAm?: string | null;
   anonymisiertAm?: string | null;
+  // Paket 10: zuständiges Teammitglied, Liefertermin (YYYY-MM-DD, vom Team gesetzt), einmalige Verlängerung des Bestellschlusses
+  ansprechpartnerId?: string | null;
+  liefertermin?: string | null;
+  verlaengertAm?: string | null;
 };
 
 export type Bestellposition = { produktId: string; menge: number };

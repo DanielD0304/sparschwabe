@@ -330,3 +330,99 @@ export function kontaktMail(k: { name: string; email: string; gruppe: string; na
   const text = `Kontaktanfrage von ${k.name} <${k.email}>${k.gruppe ? ` (${k.gruppe})` : ""}:\n\n${k.nachricht}`;
   return { an: teamAdresse(), antwortAn: k.email, betreff: `Kontaktanfrage: ${k.name}`, text, html: `<pre style="font-family:Arial,sans-serif;white-space:pre-wrap">${html(text)}</pre>` };
 }
+
+// ---------- Ablauf der Aktion (Paket 10): Mail an die Kontaktperson bei Verlängerung, Pause, Storno und Lieferung ----------
+
+export type AblaufAenderung =
+  | { art: "verlaengert"; vorher: string }
+  | { art: "pausiert" }
+  | { art: "fortgesetzt" }
+  | { art: "storniert" }
+  | { art: "eingekauft" }
+  | { art: "geliefert" }
+  | { art: "liefertermin"; vorher: string | null };
+
+type Ansprechpartner = { name: string; telefon: string; email: string };
+
+function ablaufText(aktion: Aktion, a: AblaufAenderung): { betreff: string; absaetze: string[] } {
+  const termin = aktion.liefertermin ? datum(`${aktion.liefertermin}T12:00:00Z`) : null;
+  const lieferung = termin ? `Liefertermin: ${termin}.` : "Den Liefertermin teilen wir dir mit, sobald er feststeht.";
+  switch (a.art) {
+    case "verlaengert":
+      return {
+        betreff: `Bestellschluss verlängert bis ${datum(aktion.endDatum)}`,
+        absaetze: [
+          `wir haben den Bestellschluss eurer Aktion von ${datum(a.vorher)} auf ${datum(aktion.endDatum)} verlängert.`,
+          `Bis dahin nehmen der Sammel-Link, die persönlichen Bestell-Links und die Haustür-Erfassung wieder Bestellungen an.`,
+        ],
+      };
+    case "pausiert":
+      return {
+        betreff: "Eure Aktion ist pausiert",
+        absaetze: [
+          `wir haben eure Aktion vorübergehend pausiert. Solange nimmt der Sammel-Link keine Bestellungen an; bestehende Bestellungen bleiben erhalten.`,
+          `Wir melden uns, sobald es weitergeht. Fragen? Antworte einfach auf diese Mail.`,
+        ],
+      };
+    case "fortgesetzt":
+      return {
+        betreff: "Eure Aktion geht weiter",
+        absaetze: [`eure Aktion ist nicht mehr pausiert. Bestellschluss ist am ${datum(aktion.endDatum)}.`],
+      };
+    case "storniert":
+      return {
+        betreff: "Eure Aktion wurde storniert",
+        absaetze: [
+          `eure Aktion wurde storniert. Es werden keine Bestellungen mehr angenommen und es wird nichts geliefert oder berechnet.`,
+          `Bitte gib deinen Teilnehmenden Bescheid, damit sie ihre Bestellenden informieren. Fragen? Antworte einfach auf diese Mail.`,
+        ],
+      };
+    case "eingekauft":
+      return { betreff: "Eure Ware ist eingekauft", absaetze: [`wir haben die bestellte Ware eingekauft und packen sie jetzt pro Person vorsortiert.`, lieferung] };
+    case "geliefert":
+      return {
+        betreff: "Eure Lieferung ist da",
+        absaetze: [`laut unseren Unterlagen ist eure Lieferung bei dir angekommen. Viel Spaß beim Verteilen!`, `Unsere Rechnung zahlst du danach bar oder per Überweisung – eine Online-Zahlung gibt es nicht.`],
+      };
+    case "liefertermin":
+      return {
+        betreff: termin ? `Liefertermin: ${termin}` : "Liefertermin wird neu abgestimmt",
+        absaetze: [
+          termin
+            ? a.vorher
+              ? `der Liefertermin eurer Aktion hat sich geändert: neu ist der ${termin} (bisher ${datum(`${a.vorher}T12:00:00Z`)}).`
+              : `wir liefern eure Bestellungen am ${termin} in einer Lieferung an dich, pro Person vorsortiert.`
+            : `der bisherige Liefertermin gilt nicht mehr. Wir melden uns mit einem neuen Termin.`,
+        ],
+      };
+  }
+}
+
+export function aktionAblaufMail(aktion: Aktion, token: string, a: AblaufAenderung, ansprechpartner: Ansprechpartner | null): Mail {
+  const verwaltung = `${SITE_URL}/aktion/${aktion.code}?k=${token}`;
+  const { betreff, absaetze } = ablaufText(aktion, a);
+  const kontakt = ansprechpartner
+    ? `Deine Ansprechperson bei uns: ${ansprechpartner.name}${ansprechpartner.telefon ? `, Tel. ${ansprechpartner.telefon}` : ""}, ${ansprechpartner.email}`
+    : null;
+  const text = [
+    `Hallo ${aktion.kontakt.name},`,
+    ``,
+    ...absaetze.flatMap((x) => [x, ``]),
+    `Alle Details in eurem Dashboard (nicht weiterleiten):`,
+    verwaltung,
+    ``,
+    ...(kontakt ? [kontakt, ``] : []),
+    `${BRAND}`,
+  ].join("\n");
+  return {
+    an: aktion.kontakt.email,
+    antwortAn: ansprechpartner?.email || teamAdresse(),
+    betreff: `${betreff} – ${aktion.gruppenname} (${aktion.code})`,
+    text,
+    html: `<p style="font-family:Arial,sans-serif">Hallo ${html(aktion.kontakt.name)},</p>
+      ${absaetze.map((x) => `<p style="font-family:Arial,sans-serif">${html(x)}</p>`).join("\n      ")}
+      <p style="font-family:Arial,sans-serif">Alle Details in eurem Dashboard (nicht weiterleiten):<br><a href="${html(verwaltung)}">${html(verwaltung)}</a></p>
+      ${kontakt ? `<p style="font-family:Arial,sans-serif">${html(kontakt)}</p>` : ""}
+      <p style="font-family:Arial,sans-serif">${html(BRAND)}</p>`,
+  };
+}
