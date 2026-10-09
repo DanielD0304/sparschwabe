@@ -13,7 +13,7 @@ import { SammelLinkBox } from "@/components/SammelLinkBox";
 import { Button } from "@/components/ui/button";
 import { Feld, Input } from "@/components/ui/form";
 import { Fehlerzustand, Ladezustand } from "@/components/ui/zustaende";
-import { getProdukt, PRODUKTE } from "@/data/produkte";
+import { getProdukt, KATALOG } from "@/data/produkte";
 import type { OeffentlicheAktion, SammelBestellAntwort } from "@/data/api";
 import { bestellWerte, lieferDatum, restzeit } from "@/lib/berechnungen";
 import { BESTAETIGUNG_STUNDEN, BESTELL_BUTTON, PROTOTYP } from "@/lib/brand";
@@ -81,7 +81,7 @@ function SammelLinkInhalt() {
   }
 
   const k = daten.kennzahlen;
-  const produkte = PRODUKTE; // alle Produkte sind immer bestellbar
+  const produkte = KATALOG; // alle Katalogprodukte sind immer bestellbar
   const tName = persoenlich?.name;
   const r = restzeit(aktion.endDatum);
   const geschlossen = aktion.status === "abgeschlossen" || r.abgelaufen;

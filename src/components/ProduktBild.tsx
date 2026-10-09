@@ -10,6 +10,7 @@ import {
   UtensilsCrossed,
   type LucideIcon,
 } from "lucide-react";
+import Image from "next/image";
 import type { Produkt, ProduktIcon } from "@/data/types";
 import { cn } from "@/lib/utils";
 
@@ -25,8 +26,12 @@ const ICONS: Record<ProduktIcon, LucideIcon> = {
   karten: Mail,
 };
 
-// Lokal generierter Platzhalter: Produktfarbe + Icon, keine Fotos, keine Hotlinks.
+// Erstes Foto aus produkt.bilder (liegt unter public/produkte/), sonst lokal generierter Platzhalter: Produktfarbe + Icon.
 export function ProduktBild({ produkt, className }: { produkt: Produkt; className?: string }) {
+  const foto = produkt.bilder?.[0];
+  if (foto) {
+    return <Image src={foto} alt={produkt.name} width={800} height={600} className={cn("block aspect-[4/3] h-auto w-full object-cover", className)} />;
+  }
   const Icon = ICONS[produkt.icon];
   const id = `pb-${produkt.id}`;
   return (

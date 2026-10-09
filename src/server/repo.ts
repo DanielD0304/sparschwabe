@@ -1,7 +1,7 @@
 // Datenzugriff: übersetzt zwischen Datenbankzeilen und den Domänentypen aus src/data/types.ts.
 import { randomBytes } from "node:crypto";
 import { and, asc, count, desc, eq, lt, lte, ne, or, sql } from "drizzle-orm";
-import { getProdukt } from "@/data/produkte";
+import { getProdukt, istBestellbar } from "@/data/produkte";
 import type { Aktion, AktionStatus, AktionTyp, BestellAenderung, Bestellposition, Bestellung, Kampagne, Kontaktanfrage, Spur, Teilnehmer } from "@/data/types";
 import { aktionKennzahlen, aktionPhase, bestellungAenderbar, bestellungVerfallen, wegStand } from "@/lib/berechnungen";
 import { AKTION_DAUER_TAGE, BESTAETIGUNG_STUNDEN } from "@/lib/brand";
@@ -207,6 +207,7 @@ export async function bestellungSpeichern(daten: {
       ? (geladen.aktion.teilnehmer.find((t) => t.schluessel === daten.teilnehmerSchluessel)?.id ?? null)
       : (daten.teilnehmerId ?? null);
     if (daten.positionen.some((p) => !getProdukt(p.produktId))) throw new Ablehnung(400, "Unbekanntes Produkt.");
+    sortimentPruefen(daten.positionen);
     // Haustür: die Kontaktperson hat die Bestellung selbst erfasst → sofort bestätigt. Sammel-Link: erst nach Mail-Bestätigung.
     const sofort = daten.quelle === "haustuer";
     const [row] = await tx
@@ -293,6 +294,16 @@ async function aenderbareBestellung(tx: Tx, token: string) {
   return { bestellung, aktion };
 }
 
+// Produkte außerhalb des Katalogs (imKatalog: false) sind nicht mehr bestellbar.
+// In einer bestehenden Bestellung darf ihre Menge bleiben oder sinken, aber nicht steigen.
+function sortimentPruefen(neu: Bestellposition[], bisher: Bestellposition[] = []) {
+  for (const p of neu) {
+    if (istBestellbar(p.produktId)) continue;
+    const vorher = bisher.find((b) => b.produktId === p.produktId)?.menge ?? 0;
+    if (p.menge > vorher) throw new Ablehnung(400, `„${getProdukt(p.produktId)?.name ?? p.produktId}“ gibt es nicht mehr im Sortiment.`);
+  }
+}
+
 const gleichePositionen = (a: Bestellposition[], b: Bestellposition[]) => {
   const schluessel = (p: Bestellposition[]) => JSON.stringify([...p].sort((x, y) => x.produktId.localeCompare(y.produktId)).map((x) => [x.produktId, x.menge]));
   return schluessel(a) === schluessel(b);
@@ -308,6 +319,7 @@ export async function bestellungAendern(
   return d.transaction(async (tx) => {
     const { bestellung, aktion } = await aenderbareBestellung(tx, token);
     if (gleichePositionen(bestellung.positionen, positionen)) return { bestellung, aktion, vorher: null };
+    sortimentPruefen(positionen, bestellung.positionen);
     const eintrag: BestellAenderung = { zeitpunkt: new Date().toISOString(), art: "geaendert", von: "bestellende", vorher: bestellung.positionen, nachher: positionen };
     const [row] = await tx
       .update(bestellungen)
@@ -383,6 +395,7 @@ export async function bestellungVerwaltenAendern(
     if (bestellung.status !== "bestaetigt") throw new Ablehnung(409, "Bitte bestätige die Bestellung zuerst.");
     if (neu.teilnehmerId && !aktion.teilnehmer.some((t) => t.id === neu.teilnehmerId)) throw new Ablehnung(400, "Diese Person gehört nicht zur Aktion.");
     if (!neu.teilnehmerId && bestellung.quelle === "haustuer") throw new Ablehnung(400, "Wer hat verkauft?");
+    sortimentPruefen(neu.positionen, bestellung.positionen);
 
     const kunde = bestellung.quelle === "haustuer" && neu.besteller ? neu.besteller : bestellung.besteller;
     const kundeGeaendert = kunde.name !== bestellung.besteller.name || kunde.email !== bestellung.besteller.email;

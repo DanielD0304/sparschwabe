@@ -66,18 +66,40 @@ export type ProduktIcon =
   | "flasche"
   | "karten";
 
+// Warenart bestimmt die Pflichtangaben (siehe PFLICHTFELDER in src/data/produktPruefung.ts).
+// Unabhängig von der Kategorie: Geschirrtücher stehen z. B. unter „Küche“, sind aber Textil.
+export type Warenart = "lebensmittel" | "kosmetik" | "textil" | "kerze" | "flasche" | "sonstiges";
+
+// Grundpreis (PAngV): aus Gesamtinhalt und Einheit berechnet (je kg bzw. l) oder als fertiger Text.
+export type GrundpreisAngabe = { menge: number; einheit: "g" | "ml" } | { text: string };
+
 export type Produkt = {
   id: string;
   name: string;
   kurzbeschreibung: string;
   beschreibung: string;
-  vk: number;
+  vk: number; // Bruttopreis
   gruppenanteil: number;
   kategorie: Kategorie;
   farbe: string; // Hex, für den SVG-Platzhalter
   icon: ProduktIcon;
   vereinsedition: boolean;
   herkunft: string;
+  imKatalog?: boolean; // Standard true; false = nicht mehr bestellbar, bleibt in alten Bestellungen lesbar. Nie löschen!
+  bilder?: string[]; // Pfade unter public/, z. B. "/produkte/honig-1.jpg"; ohne Bild das SVG-Icon
+
+  // Pflichtangaben für den Verkauf an Verbraucher
+  warenart: Warenart;
+  inhalt: string; // z. B. „2 Gläser à 250 g“
+  grundpreis?: GrundpreisAngabe; // Pflicht bei Lebensmitteln und Kosmetik
+  mwstSatz: 7 | 19;
+  hersteller: { name: string; anschrift: string }; // Hersteller bzw. Inverkehrbringer
+  zutaten?: string; // Lebensmittel
+  allergene?: string; // Lebensmittel; ohne Allergene ausdrücklich „Keine“
+  inhaltsstoffe?: string; // Kosmetik (INCI)
+  material?: string; // Textil
+  pflege?: string; // Textil
+  sicherheitshinweise?: string; // Kerzen, Flaschen
 };
 
 // ---------- Kampagnenweg (siehe Finanzplan, Tabs „Kampagnenweg“ und „Stufen“) ----------

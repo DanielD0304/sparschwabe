@@ -3,7 +3,7 @@
 import { ArrowRight, Cake } from "lucide-react";
 import Link from "next/link";
 import { useId, useState } from "react";
-import { PRODUKTE } from "@/data/produkte";
+import { KATALOG } from "@/data/produkte";
 import { rechne } from "@/lib/berechnungen";
 import { KUCHENBASAR_ERLOES, MARKT_ANTEIL } from "@/lib/brand";
 import { cn, euro, zahl } from "@/lib/utils";
@@ -12,7 +12,7 @@ import { Button } from "./ui/button";
 import { Checkbox, Slider } from "./ui/slider";
 
 // Alle Produkte sind in jeder Aktion bestellbar; abwählen = "verkauft sich bei uns eher nicht".
-const STANDARD_AUSWAHL = PRODUKTE.map((p) => p.id);
+const STANDARD_AUSWAHL = KATALOG.map((p) => p.id);
 
 // Zahlen im Rechenweg: auf 4 Nachkommastellen gekürzt anzeigen, aber nichts „glätten“.
 const genau = (n: number) =>
@@ -77,7 +77,7 @@ export function GewinnRechner({
             <legend className="font-semibold">Womit rechnet ihr?</legend>
             <p className="mt-1 text-sm text-ink-muted">Alle Produkte sind in jeder Aktion bestellbar. Wählt ab, was bei euch vermutlich kaum gekauft wird.</p>
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
-              {PRODUKTE.map((p) => {
+              {KATALOG.map((p) => {
                 const aktiv = auswahl.includes(p.id);
                 const fid = `${uid}-${p.id}`;
                 return (

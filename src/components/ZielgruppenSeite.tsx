@@ -1,6 +1,6 @@
 import { ArrowRight, Check, Quote } from "lucide-react";
 import Link from "next/link";
-import { getProdukt } from "@/data/produkte";
+import { getProdukt, imKatalog } from "@/data/produkte";
 import type { Produkt } from "@/data/types";
 import { rechne } from "@/lib/berechnungen";
 import { MARKT_ANTEIL } from "@/lib/brand";
@@ -23,7 +23,7 @@ export type ZielgruppenInhalt = {
 
 // Gleiche Struktur für Vereine und Schulklassen, andere Beispiele und Zahlen.
 export function ZielgruppenSeite({ inhalt }: { inhalt: ZielgruppenInhalt }) {
-  const produkte = inhalt.produktIds.map((id) => getProdukt(id)).filter((p): p is Produkt => !!p);
+  const produkte = inhalt.produktIds.map((id) => getProdukt(id)).filter((p): p is Produkt => !!p && imKatalog(p));
   return (
     <>
       <section className="border-b border-line bg-sand/60">

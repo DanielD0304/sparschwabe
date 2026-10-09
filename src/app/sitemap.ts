@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { PRODUKTE } from "@/data/produkte";
+import { KATALOG } from "@/data/produkte";
 import { SITE_URL } from "@/lib/seo";
 
 // Nur öffentliche, inhaltlich relevante Seiten. Dashboards, Sammel-Links und Admin bleiben draußen.
@@ -19,6 +19,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   ];
   return [
     ...seiten.map(([pfad, priority, changeFrequency]) => ({ url: `${SITE_URL}${pfad}`, lastModified: jetzt, changeFrequency, priority })),
-    ...PRODUKTE.map((p) => ({ url: `${SITE_URL}/produkte/${p.id}`, lastModified: jetzt, changeFrequency: "monthly" as const, priority: 0.6 })),
+    ...KATALOG.map((p) => ({ url: `${SITE_URL}/produkte/${p.id}`, lastModified: jetzt, changeFrequency: "monthly" as const, priority: 0.6 })),
   ];
 }

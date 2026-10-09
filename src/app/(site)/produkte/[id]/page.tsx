@@ -6,7 +6,9 @@ import { ProduktBild } from "@/components/ProduktBild";
 import { ProduktKarte } from "@/components/ProduktKarte";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, Container } from "@/components/ui/misc";
-import { getProdukt, PRODUKTE } from "@/data/produkte";
+import { getProdukt, imKatalog, KATALOG, PRODUKTE } from "@/data/produkte";
+import type { Produkt } from "@/data/types";
+import { grundpreisText } from "@/lib/berechnungen";
 import { MARKT_ANTEIL, VEREINSEDITION_MIN_MENGE } from "@/lib/brand";
 import { euro } from "@/lib/utils";
 import { JsonLd } from "@/components/JsonLd";
@@ -22,6 +24,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = getProdukt((await params).id);
   if (!p) return { title: "Produkt nicht gefunden", robots: { index: false } };
+  if (!imKatalog(p)) return { title: p.name, robots: { index: false } };
   return seite(
     `${p.name} – ${euro(p.gruppenanteil)} für eure Gruppe`,
     `${p.kurzbeschreibung} ${euro(p.vk)} Verkaufspreis, davon ${euro(p.gruppenanteil)} für euren Verein oder eure Klasse. ${p.herkunft}.`,
@@ -35,8 +38,9 @@ export default async function ProduktDetail({ params }: Props) {
 
   const plattform = produkt.vk - produkt.gruppenanteil;
   const anteilProzent = Math.round((produkt.gruppenanteil / produkt.vk) * 100);
-  const aehnlich = PRODUKTE.filter((p) => p.id !== produkt.id && p.kategorie === produkt.kategorie).slice(0, 3);
-  const weitere = aehnlich.length ? aehnlich : PRODUKTE.filter((p) => p.id !== produkt.id).slice(0, 3);
+  const grundpreis = grundpreisText(produkt);
+  const aehnlich = KATALOG.filter((p) => p.id !== produkt.id && p.kategorie === produkt.kategorie).slice(0, 3);
+  const weitere = aehnlich.length ? aehnlich : KATALOG.filter((p) => p.id !== produkt.id).slice(0, 3);
 
   return (
     <Container className="py-8 sm:py-12">
@@ -51,7 +55,9 @@ export default async function ProduktDetail({ params }: Props) {
               category: produkt.kategorie,
               brand: { "@type": "Brand", name: BRAND },
               image: `${SITE_URL}/opengraph-image`,
-              offers: { "@type": "Offer", price: produkt.vk.toFixed(2), priceCurrency: "EUR", url: `${SITE_URL}/produkte/${produkt.id}` },
+              ...(imKatalog(produkt) && {
+                offers: { "@type": "Offer", price: produkt.vk.toFixed(2), priceCurrency: "EUR", url: `${SITE_URL}/produkte/${produkt.id}` },
+              }),
             },
             {
               "@type": "BreadcrumbList",
@@ -81,6 +87,11 @@ export default async function ProduktDetail({ params }: Props) {
             )}
           </div>
           <h1 className="mt-3 text-4xl font-bold sm:text-5xl">{produkt.name}</h1>
+          {!imKatalog(produkt) && (
+            <p className="mt-3 rounded-xl border border-line bg-sand/60 px-4 py-3 text-[15px] font-semibold">
+              Dieses Produkt gibt es nicht mehr im Sortiment. Bestehende Bestellungen werden wie bestellt geliefert.
+            </p>
+          )}
           <p className="mt-3 text-lg text-ink-muted">{produkt.kurzbeschreibung}</p>
           <p className="mt-4 flex items-center gap-2 text-[15px] font-medium">
             <MapPin className="size-4 text-primary" aria-hidden /> {produkt.herkunft}
@@ -93,6 +104,7 @@ export default async function ProduktDetail({ params }: Props) {
               <div>
                 <div className="text-sm text-ink-muted">Verkaufspreis</div>
                 <div className="tabular font-display text-3xl font-bold">{euro(produkt.vk)}</div>
+                <div className="tabular text-sm text-ink-muted">inkl. {produkt.mwstSatz} % MwSt.{grundpreis && ` · ${grundpreis}`}</div>
               </div>
               <div>
                 <div className="text-sm text-ink-muted">Bleibt bei eurer Gruppe</div>
@@ -112,6 +124,8 @@ export default async function ProduktDetail({ params }: Props) {
           <div className="mt-6 space-y-3 text-[17px] leading-relaxed">
             <p>{produkt.beschreibung}</p>
           </div>
+
+          <ProduktDetails produkt={produkt} grundpreis={grundpreis} />
 
           {produkt.vereinsedition ? (
             <div className="mt-6 rounded-2xl border border-primary/30 bg-primary-soft p-5">
@@ -144,5 +158,37 @@ export default async function ProduktDetail({ params }: Props) {
         </div>
       </section>
     </Container>
+  );
+}
+
+// Pflichtangaben für den Verkauf an Verbraucher. Welche Felder je Warenart Pflicht sind: src/data/produktPruefung.ts.
+function ProduktDetails({ produkt, grundpreis }: { produkt: Produkt; grundpreis: string | null }) {
+  const zeilen: [string, string | null | undefined][] = [
+    ["Inhalt", produkt.inhalt],
+    ["Grundpreis", grundpreis],
+    ["Preis", `${euro(produkt.vk)} inkl. ${produkt.mwstSatz} % MwSt.`],
+    ["Zutaten", produkt.zutaten],
+    ["Allergene", produkt.allergene],
+    ["Inhaltsstoffe", produkt.inhaltsstoffe],
+    ["Material", produkt.material],
+    ["Pflege", produkt.pflege],
+    ["Sicherheitshinweise", produkt.sicherheitshinweise],
+    ["Herkunft", produkt.herkunft],
+    ["Hersteller", `${produkt.hersteller.name}, ${produkt.hersteller.anschrift}`],
+  ];
+  return (
+    <section className="mt-8" aria-labelledby="produktdetails">
+      <h2 id="produktdetails" className="text-xl font-bold">Produktdetails</h2>
+      <dl className="mt-3 divide-y divide-line rounded-2xl border border-line bg-surface text-[15px]">
+        {zeilen
+          .filter((z): z is [string, string] => !!z[1])
+          .map(([titel, wert]) => (
+            <div key={titel} className="grid gap-1 px-4 py-3 sm:grid-cols-[10rem_1fr] sm:gap-4">
+              <dt className="font-semibold">{titel}</dt>
+              <dd className="text-ink-muted">{wert}</dd>
+            </div>
+          ))}
+      </dl>
+    </section>
   );
 }

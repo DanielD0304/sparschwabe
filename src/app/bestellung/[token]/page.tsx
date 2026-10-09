@@ -90,7 +90,7 @@ export default function BestellungSeite() {
         <p className="mt-2 text-[15px] text-ink-muted">
           Pass die Mengen an und speichere. Das geht bis zum Bestellschluss am {datum(aktion.endDatum)}. Name und E-Mail lassen sich nicht ändern.
         </p>
-        <ProduktAuswahl korb={korb} onAendern={(id, delta) => setKorb((k) => korbAendern(k, id, delta))} />
+        <ProduktAuswahl korb={korb} bisher={korbAusPositionen(bestellung.positionen)} onAendern={(id, delta) => setKorb((k) => korbAendern(k, id, delta))} />
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_24px_rgba(0,0,0,0.08)] backdrop-blur">
           <div className="mx-auto flex max-w-2xl flex-wrap items-center gap-3">
             <div className="min-w-0 flex-1">

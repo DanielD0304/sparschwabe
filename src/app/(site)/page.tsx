@@ -6,7 +6,7 @@ import { ProduktKarte } from "@/components/ProduktKarte";
 import { Button } from "@/components/ui/button";
 import { Abschnitt, Card, Container, Eyebrow } from "@/components/ui/misc";
 import { FAQ } from "@/data/faq";
-import { PRODUKTE } from "@/data/produkte";
+import { KATALOG } from "@/data/produkte";
 import { JsonLd } from "@/components/JsonLd";
 import { BRAND, CLAIM, MARKT_ANTEIL } from "@/lib/brand";
 import type { Metadata } from "next";
@@ -170,7 +170,7 @@ export default function Startseite() {
         className="bg-surface"
       >
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {PRODUKTE.slice(0, 4).map((p) => (
+          {KATALOG.slice(0, 4).map((p) => (
             <ProduktKarte key={p.id} produkt={p} />
           ))}
         </div>
