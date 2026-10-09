@@ -15,6 +15,7 @@ export const AKTION_DAUER_TAGE = 21; // Sammelphase bis Bestellschluss
 export const LIEFERZEIT_TAGE = 7; // Packen + Versand nach Bestellschluss
 export const VEREINSEDITION_MIN_MENGE = 100;
 export const AUSZAHLUNG_TAGE = 14; // Abrechnung nach Lieferung
+export const BESTAETIGUNG_STUNDEN = 48; // so lange gilt der Link in der Bestätigungsmail (höchstens bis Bestellschluss)
 
 // Prototyp-Modus: Hinweisband und „Demo-Bestellung“. Zum echten Betrieb NEXT_PUBLIC_PROTOTYP=false setzen.
 export const PROTOTYP = process.env.NEXT_PUBLIC_PROTOTYP !== "false";

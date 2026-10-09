@@ -4,6 +4,7 @@ import { AKTION_DAUER_TAGE } from "@/lib/brand";
 import {
   Ablehnung,
   aktionAnlegen,
+  bestellungBestaetigen,
   bestellungSpeichern,
   ladeAktion,
   ladeBestellungen,
@@ -88,10 +89,14 @@ describe("repo (PGlite)", () => {
     const besteller = { name: "Oma Erna", email: "erna@example.org" };
 
     const persoenlich = await bestellungSpeichern({ code: aktion.code, teilnehmerId: lea.id, besteller, positionen: [{ produktId: "honig", menge: 2 }], quelle: "sammellink" });
-    await bestellungSpeichern({ code: aktion.code, teilnehmerId: null, besteller, positionen: [{ produktId: "duftkerze", menge: 1 }], quelle: "sammellink" });
+    const direkt = await bestellungSpeichern({ code: aktion.code, teilnehmerId: null, besteller, positionen: [{ produktId: "duftkerze", menge: 1 }], quelle: "sammellink" });
     await bestellungSpeichern({ code: aktion.code, teilnehmerId: lea.id, besteller, positionen: [{ produktId: "seife-set", menge: 1 }], quelle: "haustuer" });
 
     expect(persoenlich.bestellung).toMatchObject({ aktionCode: aktion.code, teilnehmerId: lea.id, besteller, positionen: [{ produktId: "honig", menge: 2 }] });
+    // Sammel-Link-Bestellungen zählen erst nach der Bestätigung per Mail (Paket 03)
+    expect(await ladeBestellungen(aktion.code)).toHaveLength(1);
+    await bestellungBestaetigen(persoenlich.zugriffsToken);
+    await bestellungBestaetigen(direkt.zugriffsToken);
     const alle = await ladeBestellungen(aktion.code);
     expect(alle).toHaveLength(3);
     expect(alle.map((b) => b.quelle)).toEqual(["sammellink", "sammellink", "haustuer"]);

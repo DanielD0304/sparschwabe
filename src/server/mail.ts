@@ -5,6 +5,7 @@ import path from "node:path";
 import nodemailer from "nodemailer";
 import { getProdukt } from "@/data/produkte";
 import type { Aktion, Bestellung } from "@/data/types";
+import { bestaetigungFrist } from "@/lib/berechnungen";
 import { BRAND } from "@/lib/brand";
 import { SITE_URL } from "@/lib/seo";
 
@@ -96,6 +97,49 @@ export function bestellMail(aktion: Aktion, b: Bestellung): Mail {
         <tr><td></td><td>Anteil Gruppe</td><td align="right">${euro(anteil)}</td></tr>
       </table>
       <p style="font-family:Arial,sans-serif;color:#777;font-size:12px">Bestell-ID ${html(b.id)}</p>`,
+  };
+}
+
+// An die bestellende Person (Sammel-Link): Aufstellung und Bestätigungslink. Erst nach dem Klick zählt die Bestellung.
+export function bestaetigungsMail(aktion: Aktion, b: Bestellung, zugriffsToken: string): Mail {
+  const zeilen = b.positionen.map((p) => {
+    const pr = getProdukt(p.produktId)!;
+    return { name: pr.name, menge: p.menge, summe: pr.vk * p.menge };
+  });
+  const summe = zeilen.reduce((s, z) => s + z.summe, 0);
+  const link = `${SITE_URL}/bestellung/${zugriffsToken}`;
+  const frist = zeitpunkt(bestaetigungFrist(b, aktion).toISOString());
+  return {
+    an: b.besteller.email,
+    antwortAn: teamAdresse(),
+    betreff: `Bitte bestätige deine Bestellung für ${aktion.gruppenname}`,
+    text: [
+      `Hallo ${b.besteller.name},`,
+      ``,
+      `danke für deine Bestellung bei ${aktion.gruppenname} für „${aktion.projekt}“:`,
+      ``,
+      ...zeilen.map((z) => `  ${z.menge}× ${z.name}  ${euro(z.summe)}`),
+      ``,
+      `Summe: ${euro(summe)}`,
+      `Bezahlt wird bei Übergabe an die Gruppe – nicht jetzt und nicht online.`,
+      ``,
+      `Bitte bestätige deine Bestellung bis ${frist} über diesen Link – erst dann zählt sie:`,
+      link,
+      ``,
+      `Du hast nichts bestellt? Dann ignoriere diese Mail einfach, die Bestellung verfällt von selbst.`,
+      ``,
+      `${BRAND}`,
+    ].join("\n"),
+    html: `<p style="font-family:Arial,sans-serif">Hallo ${html(b.besteller.name)},</p>
+      <p style="font-family:Arial,sans-serif">danke für deine Bestellung bei <strong>${html(aktion.gruppenname)}</strong> für „${html(aktion.projekt)}“:</p>
+      <table style="font-family:Arial,sans-serif;border-collapse:collapse" cellpadding="6">
+        ${zeilen.map((z) => `<tr><td>${z.menge}×</td><td>${html(z.name)}</td><td align="right">${euro(z.summe)}</td></tr>`).join("")}
+        <tr style="border-top:1px solid #ccc"><td></td><td><strong>Summe</strong></td><td align="right"><strong>${euro(summe)}</strong></td></tr>
+      </table>
+      <p style="font-family:Arial,sans-serif">Bezahlt wird bei Übergabe an die Gruppe – nicht jetzt und nicht online.</p>
+      <p style="font-family:Arial,sans-serif"><a href="${html(link)}" style="display:inline-block;background:#b53f1f;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold">Bestellung bestätigen</a></p>
+      <p style="font-family:Arial,sans-serif">Bitte bis ${html(frist)} bestätigen – erst dann zählt deine Bestellung. Falls der Knopf nicht geht: <a href="${html(link)}">${html(link)}</a></p>
+      <p style="font-family:Arial,sans-serif;color:#777;font-size:12px">Du hast nichts bestellt? Dann ignoriere diese Mail einfach, die Bestellung verfällt von selbst.</p>`,
   };
 }
 

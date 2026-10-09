@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getProdukt, PRODUKTE } from "@/data/produkte";
-import { aktionKennzahlen, aktionPhase, bestellWerte, kampagneFuerAktion, kampagnenBudget, rechne, wegStand } from "@/lib/berechnungen";
+import { aktionKennzahlen, aktionPhase, bestaetigungFrist, bestellungVerfallen, bestellungZaehlt, bestellWerte, kampagneFuerAktion, kampagnenBudget, rechne, wegStand } from "@/lib/berechnungen";
 import { KUCHENBASAR_ERLOES, MARKT_ANTEIL } from "@/lib/brand";
 import { aktion, bestellung, kampagne, TAG_MS } from "../hilfen/daten";
 
@@ -274,5 +274,33 @@ describe("rechne", () => {
     expect(r.durchschnittAnteil).toBe(0);
     expect(r.erloes).toBe(0);
     expect(r.artikelGesamt).toBe(30);
+  });
+});
+
+describe("Bestellbestätigung", () => {
+  const STUNDE = 3_600_000;
+  const jetzt = Date.now();
+  const offen = (vorStunden: number) => bestellung([{ produktId: "honig", menge: 1 }], { status: "unbestaetigt", bestaetigtAm: null, datum: new Date(jetzt - vorStunden * STUNDE).toISOString() });
+
+  it("nur bestätigte Bestellungen zählen", () => {
+    expect(bestellungZaehlt({ status: "bestaetigt" })).toBe(true);
+    expect(bestellungZaehlt({ status: "unbestaetigt" })).toBe(false);
+    expect(bestellungZaehlt({ status: "storniert" })).toBe(false);
+  });
+
+  it("unbestätigte Bestellungen verfallen nach 48 Stunden", () => {
+    const a = aktion();
+    expect(bestellungVerfallen(offen(47), a, jetzt)).toBe(false);
+    expect(bestellungVerfallen(offen(48), a, jetzt)).toBe(true);
+    // bestätigte verfallen nie
+    expect(bestellungVerfallen({ ...offen(100), status: "bestaetigt" }, a, jetzt)).toBe(false);
+  });
+
+  it("die Frist endet spätestens mit Bestellschluss", () => {
+    const a = aktion({ endDatum: new Date(jetzt + STUNDE).toISOString() });
+    expect(bestaetigungFrist(offen(0), a).getTime()).toBe(jetzt + STUNDE);
+    expect(bestellungVerfallen(offen(0), a, jetzt)).toBe(false);
+    expect(bestellungVerfallen(offen(0), a, jetzt + 2 * STUNDE)).toBe(true);
+    expect(bestellungVerfallen(offen(0), aktion({ status: "abgeschlossen" }), jetzt)).toBe(true);
   });
 });

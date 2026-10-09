@@ -53,7 +53,14 @@ async function demoAnlegen(d: DbOderTx) {
     .onConflictDoNothing();
   await d
     .insert(bestellungen)
-    .values(demo.bestellungen.map((b) => ({ ...b, datum: new Date(b.datum) })))
+    .values(
+      demo.bestellungen.map((b) => ({
+        ...b,
+        datum: new Date(b.datum),
+        bestaetigtAm: b.bestaetigtAm ? new Date(b.bestaetigtAm) : null,
+        zugriffsToken: `demo-${b.id.toLowerCase()}`,
+      })),
+    )
     .onConflictDoNothing();
 }
 

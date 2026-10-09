@@ -100,7 +100,7 @@ export function SammelLinkBox({ aktion, className, dunkel = false }: { aktion: A
       id={`link-${aktion.code}`}
       titel="Euer Sammel-Link"
       icon={Link2}
-      text="In die Familiengruppe schicken – jede Bestellung darüber zählt sofort für euer Ziel."
+      text="In die Familiengruppe schicken – jede bestätigte Bestellung darüber zählt für euer Ziel."
       pfad={`/s/${aktion.code}`}
       nachricht={(url) => whatsappText(aktion, url)}
       dunkel={dunkel}

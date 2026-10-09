@@ -21,6 +21,9 @@ export type Aktion = {
 
 export type Bestellposition = { produktId: string; menge: number };
 
+// Nur „bestaetigt“ zählt in Kennzahlen, Packliste und Rechnung (siehe bestellungZaehlt in src/lib/berechnungen.ts).
+export type BestellStatus = "unbestaetigt" | "bestaetigt" | "storniert";
+
 export type Bestellung = {
   id: string;
   aktionCode: string;
@@ -29,6 +32,8 @@ export type Bestellung = {
   positionen: Bestellposition[];
   quelle: "haustuer" | "sammellink";
   datum: string; // ISO
+  status: BestellStatus;
+  bestaetigtAm: string | null; // ISO
 };
 
 export type Kategorie = "Textil" | "Küche" | "Zuhause" | "Bad" | "Unterwegs" | "Papeterie";

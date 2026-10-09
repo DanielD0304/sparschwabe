@@ -122,11 +122,11 @@ export default function Startseite() {
             <h2 className="mt-2 text-3xl font-bold sm:text-4xl">Oma wohnt in Kiel? Kein Problem.</h2>
             <p className="mt-4 text-lg text-white/80">
               Jede Aktion bekommt einen eigenen <strong className="text-white">Sammel-Link</strong>. Einmal in die
-              Familiengruppe geschickt, bestellt die Verwandtschaft direkt am Handy – und jede Bestellung zählt sofort für
-              euer Ziel.
+              Familiengruppe geschickt, bestellt die Verwandtschaft direkt am Handy – ein Klick in der Bestätigungsmail, und die Bestellung zählt
+              für euer Ziel.
             </p>
             <ul className="mt-6 space-y-3">
-              {["Kein Zettelchaos: jede Bestellung landet sofort im Dashboard", "Kommt mit in die Sammellieferung – dem richtigen Kind zugeordnet", "Ihr seht jede Bestellung live im Dashboard"].map((t) => (
+              {["Kein Zettelchaos: jede bestätigte Bestellung landet direkt im Dashboard", "Kommt mit in die Sammellieferung – dem richtigen Kind zugeordnet", "Ihr seht jede Bestellung live im Dashboard"].map((t) => (
                 <li key={t} className="flex gap-3"><Check className="mt-0.5 size-5 shrink-0 text-[#8fe3b5]" aria-hidden />{t}</li>
               ))}
             </ul>

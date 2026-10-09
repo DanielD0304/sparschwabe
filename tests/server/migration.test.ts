@@ -35,3 +35,32 @@ describe("Migration 0001_regeln_und_rate_limits", () => {
     await pg.close();
   });
 });
+
+describe("Migration 0002_bestellbestaetigung", () => {
+  it("setzt bestehende Bestellungen auf bestätigt und vergibt eindeutige Zugriffsschlüssel", async () => {
+    const pg = new PGlite();
+    for (const datei of ["0000_start.sql", "0001_regeln_und_rate_limits.sql"]) for (const s of await anweisungen(datei)) await pg.exec(s);
+    await pg.exec(`
+      insert into aktionen (code, verwaltungs_token, gruppenname, typ, plz, projekt, zielbetrag, status, start_datum, end_datum, kontakt)
+        values ('ALT002', 'tok2', 'Alt', 'verein', '70173', 'P', 500, 'laufend', now(), now() + interval '21 days', '{}');
+      insert into bestellungen (id, aktion_code, besteller, positionen, quelle, datum) values
+        ('b_1', 'ALT002', '{}', '[]', 'sammellink', '2026-01-02T10:00:00Z'),
+        ('b_2', 'ALT002', '{}', '[]', 'haustuer', '2026-01-03T10:00:00Z');
+    `);
+
+    for (const s of await anweisungen("0002_bestellbestaetigung.sql")) await pg.exec(s);
+
+    const best = await pg.query<{ id: string; status: string; gleich: boolean; zugriffs_token: string }>(
+      "select id, status, bestaetigt_am = datum as gleich, zugriffs_token from bestellungen order by id",
+    );
+    expect(best.rows.map((r) => [r.id, r.status, r.gleich])).toEqual([
+      ["b_1", "bestaetigt", true],
+      ["b_2", "bestaetigt", true],
+    ]);
+    expect(best.rows[0].zugriffs_token).toMatch(/^[0-9a-f]{64}$/);
+    expect(best.rows[0].zugriffs_token).not.toBe(best.rows[1].zugriffs_token);
+    // neue Zeilen brauchen Status und Schlüssel ausdrücklich
+    await expect(pg.exec(`insert into bestellungen (id, aktion_code, besteller, positionen, quelle) values ('b_3', 'ALT002', '{}', '[]', 'haustuer')`)).rejects.toThrow();
+    await pg.close();
+  });
+});
