@@ -21,6 +21,7 @@ import { ablage, apiSenden, useApi } from "@/lib/useApi";
 import { BestellTabelle } from "./BestellTabelle";
 import { HaustuerErfassung } from "./HaustuerErfassung";
 import { TeamListe } from "./TeamListe";
+import { VerwaltungslinkErneuern } from "./VerwaltungslinkErneuern";
 import { ProduktUebersicht, Rangliste, Verlauf, Verteilung } from "./Auswertungen";
 
 const TABS = [
@@ -68,10 +69,15 @@ function Dashboard() {
           titel={fehler?.status === 404 ? "Kein Zugriff auf dieses Dashboard" : "Das Dashboard konnte nicht geladen werden"}
           text={
             fehler?.status === 404
-              ? "Das Dashboard öffnet sich nur über den Verwaltungslink aus der Bestätigungs-E-Mail. Bitte den Link aus der Mail verwenden."
+              ? "Das Dashboard öffnet sich nur über den Verwaltungslink aus der Bestätigungs-E-Mail. Wurde der Link erneuert, gilt nur noch der neueste."
               : fehler?.text
           }
-          aktion={<Button asChild variant="secondary"><Link href="/">Zur Startseite</Link></Button>}
+          aktion={
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button asChild><Link href={`/aktion/link-anfordern?code=${encodeURIComponent(code.toUpperCase())}`}>Link verloren? Neuen anfordern</Link></Button>
+              <Button asChild variant="secondary"><Link href="/">Zur Startseite</Link></Button>
+            </div>
+          }
         />
       </Container>
     );
@@ -88,6 +94,12 @@ function Dashboard() {
     } catch (e) {
       setWahlFehler(e instanceof Error ? e.message : "Das hat nicht geklappt.");
     }
+  };
+  // Neuer Verwaltungslink: merken und in der Adresszeile tauschen (der alte ist auf dem Server schon gesperrt).
+  const linkErneuert = (neu: string) => {
+    ablage.schreiben(merk, neu);
+    setToken(neu);
+    router.replace(`/aktion/${aktion.code}?k=${encodeURIComponent(neu)}`, { scroll: false });
   };
   const phase = aktionPhase(aktion);
   const sammeln = phase === "sammeln" || phase === "vorbereitung";
@@ -232,7 +244,14 @@ function Dashboard() {
           {tab === "bestellungen" && (
             <div className="space-y-6">
               {phase === "sammeln" && <HaustuerErfassung aktion={aktion} token={token ?? null} onGespeichert={neuLaden} />}
-              <BestellTabelle aktion={aktion} bestellungen={bestellungen} />
+              <BestellTabelle
+                aktion={aktion}
+                bestellungen={bestellungen}
+                weitere={daten.weitereBestellungen}
+                token={token ?? null}
+                verwaltbar={phase === "sammeln"}
+                onGeaendert={neuLaden}
+              />
             </div>
           )}
           {tab === "verteilung" && (
@@ -247,6 +266,8 @@ function Dashboard() {
             </div>
           )}
         </div>
+
+        <VerwaltungslinkErneuern aktion={aktion} token={token ?? null} onNeu={linkErneuert} />
       </Container>
     </>
   );

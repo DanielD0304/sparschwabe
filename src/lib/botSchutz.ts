@@ -14,6 +14,7 @@ export const MINDEST_DAUER = {
   aktion: 5000, // mehrstufiges Formular
   mitmachen: 1500, // nur ein Name
   sammellink: 3000,
+  verwaltungslink: 2000, // Aktionscode und E-Mail
 } as const;
 
 export type BotFormular = keyof typeof MINDEST_DAUER;

@@ -24,12 +24,16 @@ export type Bestellposition = { produktId: string; menge: number };
 // Nur „bestaetigt“ zählt in Kennzahlen, Packliste und Rechnung (siehe bestellungZaehlt in src/lib/berechnungen.ts).
 export type BestellStatus = "unbestaetigt" | "bestaetigt" | "storniert";
 
-// Änderungsprotokoll je Bestellung (Paket 04): Bestellende ändern oder stornieren selbst über ihren Link.
+// Änderungsprotokoll je Bestellung: Bestellende ändern oder stornieren selbst über ihren Link (Paket 04),
+// die Kontaktperson bearbeitet, storniert oder bestätigt im Dashboard (Paket 05).
 export type BestellAenderung = {
   zeitpunkt: string; // ISO
-  art: "geaendert" | "storniert";
+  art: "geaendert" | "storniert" | "bestaetigt";
+  von?: "bestellende" | "kontaktperson"; // fehlt bei Einträgen aus Paket 04 = bestellende
   vorher: Bestellposition[];
   nachher: Bestellposition[] | null; // null bei Storno
+  verkauftVon?: { vorher: string | null; nachher: string | null }; // Teilnehmer-IDs, nur wenn die Zuordnung geändert wurde
+  kundeGeaendert?: boolean; // Name/E-Mail einer Haustür-Bestellung korrigiert (alte Werte werden nicht gespeichert)
 };
 
 export type Bestellung = {

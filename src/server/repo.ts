@@ -282,7 +282,7 @@ export async function bestellungAendern(
   return d.transaction(async (tx) => {
     const { bestellung, aktion } = await aenderbareBestellung(tx, token);
     if (gleichePositionen(bestellung.positionen, positionen)) return { bestellung, aktion, vorher: null };
-    const eintrag: BestellAenderung = { zeitpunkt: new Date().toISOString(), art: "geaendert", vorher: bestellung.positionen, nachher: positionen };
+    const eintrag: BestellAenderung = { zeitpunkt: new Date().toISOString(), art: "geaendert", von: "bestellende", vorher: bestellung.positionen, nachher: positionen };
     const [row] = await tx
       .update(bestellungen)
       .set({ positionen, aenderungen: sql`${bestellungen.aenderungen} || ${JSON.stringify([eintrag])}::jsonb` })
@@ -297,7 +297,7 @@ export async function bestellungStornieren(token: string): Promise<{ bestellung:
   const d = await db();
   return d.transaction(async (tx) => {
     const { bestellung, aktion } = await aenderbareBestellung(tx, token);
-    const eintrag: BestellAenderung = { zeitpunkt: new Date().toISOString(), art: "storniert", vorher: bestellung.positionen, nachher: null };
+    const eintrag: BestellAenderung = { zeitpunkt: new Date().toISOString(), art: "storniert", von: "bestellende", vorher: bestellung.positionen, nachher: null };
     const [row] = await tx
       .update(bestellungen)
       .set({ status: "storniert", aenderungen: sql`${bestellungen.aenderungen} || ${JSON.stringify([eintrag])}::jsonb` })
@@ -305,6 +305,142 @@ export async function bestellungStornieren(token: string): Promise<{ bestellung:
       .returning();
     return { bestellung: zuBestellung(row), aktion };
   });
+}
+
+// ---------- Bestellverwaltung durch die Kontaktperson (Dashboard, bis Bestellschluss) ----------
+// Den Zugriff (Verwaltungslink oder Admin) prüft die API-Route; hier stehen Phase und Status.
+
+// Für die Bestelltabelle: unbestätigte (noch nicht verfallene) und stornierte Bestellungen. Sie zählen nirgends.
+export async function ladeWeitereBestellungen(aktion: Aktion): Promise<Bestellung[]> {
+  const d = await db();
+  const rows = await d
+    .select()
+    .from(bestellungen)
+    .where(and(eq(bestellungen.aktionCode, aktion.code), ne(bestellungen.status, "bestaetigt")))
+    .orderBy(asc(bestellungen.datum));
+  return rows.map(zuBestellung).filter((b) => !bestellungVerfallen(b, aktion));
+}
+
+// Sperrt die Bestellung (gleiche Reihenfolge wie bestellungPerToken: erst Bestellung, dann Aktion) und prüft den Bestellschluss.
+async function verwaltbareBestellung(tx: Tx, code: string, id: string) {
+  const [row] = await tx
+    .select()
+    .from(bestellungen)
+    .where(and(eq(bestellungen.id, id), eq(bestellungen.aktionCode, code.toUpperCase())))
+    .for("update");
+  if (!row) throw new Ablehnung(404, "Diese Bestellung haben wir nicht gefunden.");
+  const geladen = await aktionLesen(tx, row.aktionCode, "share");
+  if (!geladen) throw new Ablehnung(404, "Diese Bestellung haben wir nicht gefunden.");
+  if (aktionPhase(geladen.aktion) !== "sammeln") throw new Ablehnung(409, "Der Bestellschluss ist vorbei – Bestellungen lassen sich nicht mehr ändern.");
+  return { aktion: geladen.aktion, bestellung: zuBestellung(row), zugriffsToken: row.zugriffsToken };
+}
+
+const protokollieren = (eintrag: BestellAenderung) => sql`${bestellungen.aenderungen} || ${JSON.stringify([eintrag])}::jsonb`;
+
+export type VerwaltungsAenderung = {
+  positionen: Bestellposition[];
+  teilnehmerId: string | null;
+  besteller?: { name: string; email: string }; // wird nur bei Haustür-Bestellungen übernommen
+};
+
+// Bearbeiten: Positionen, zugeordnete Person und (Haustür) Name/E-Mail. „eintrag“ ist null, wenn sich nichts geändert hat.
+export async function bestellungVerwaltenAendern(
+  code: string,
+  id: string,
+  neu: VerwaltungsAenderung,
+): Promise<{ bestellung: Bestellung; aktion: Aktion; eintrag: BestellAenderung | null; zugriffsToken: string }> {
+  if (neu.positionen.length === 0 || neu.positionen.some((p) => !getProdukt(p.produktId))) throw new Ablehnung(400, "Bitte mindestens einen Artikel auswählen.");
+  const d = await db();
+  return d.transaction(async (tx) => {
+    const { aktion, bestellung, zugriffsToken } = await verwaltbareBestellung(tx, code, id);
+    if (bestellung.status === "storniert") throw new Ablehnung(409, "Diese Bestellung ist storniert.");
+    if (bestellung.status !== "bestaetigt") throw new Ablehnung(409, "Bitte bestätige die Bestellung zuerst.");
+    if (neu.teilnehmerId && !aktion.teilnehmer.some((t) => t.id === neu.teilnehmerId)) throw new Ablehnung(400, "Diese Person gehört nicht zur Aktion.");
+    if (!neu.teilnehmerId && bestellung.quelle === "haustuer") throw new Ablehnung(400, "Wer hat verkauft?");
+
+    const kunde = bestellung.quelle === "haustuer" && neu.besteller ? neu.besteller : bestellung.besteller;
+    const kundeGeaendert = kunde.name !== bestellung.besteller.name || kunde.email !== bestellung.besteller.email;
+    const personGeaendert = neu.teilnehmerId !== bestellung.teilnehmerId;
+    const positionenGeaendert = !gleichePositionen(bestellung.positionen, neu.positionen);
+    if (!kundeGeaendert && !personGeaendert && !positionenGeaendert) return { bestellung, aktion, eintrag: null, zugriffsToken };
+
+    const eintrag: BestellAenderung = {
+      zeitpunkt: new Date().toISOString(),
+      art: "geaendert",
+      von: "kontaktperson",
+      vorher: bestellung.positionen,
+      nachher: neu.positionen,
+      ...(personGeaendert && { verkauftVon: { vorher: bestellung.teilnehmerId, nachher: neu.teilnehmerId } }),
+      ...(kundeGeaendert && { kundeGeaendert: true }),
+    };
+    const [row] = await tx
+      .update(bestellungen)
+      .set({ positionen: neu.positionen, teilnehmerId: neu.teilnehmerId, besteller: kunde, aenderungen: protokollieren(eintrag) })
+      .where(eq(bestellungen.id, bestellung.id))
+      .returning();
+    return { bestellung: zuBestellung(row), aktion, eintrag, zugriffsToken };
+  });
+}
+
+// Stornieren durch die Kontaktperson: bestätigte und unbestätigte Bestellungen (z. B. Spaßbestellung). Nichts wird gelöscht.
+export async function bestellungVerwaltenStornieren(code: string, id: string): Promise<{ bestellung: Bestellung; aktion: Aktion; warBestaetigt: boolean }> {
+  const d = await db();
+  return d.transaction(async (tx) => {
+    const { aktion, bestellung } = await verwaltbareBestellung(tx, code, id);
+    if (bestellung.status === "storniert") throw new Ablehnung(409, "Diese Bestellung ist bereits storniert.");
+    if (bestellungVerfallen(bestellung, aktion)) throw new Ablehnung(410, "Diese Bestellung ist verfallen und zählt ohnehin nicht.");
+    const eintrag: BestellAenderung = { zeitpunkt: new Date().toISOString(), art: "storniert", von: "kontaktperson", vorher: bestellung.positionen, nachher: null };
+    const [row] = await tx
+      .update(bestellungen)
+      .set({ status: "storniert", aenderungen: protokollieren(eintrag) })
+      .where(eq(bestellungen.id, bestellung.id))
+      .returning();
+    return { bestellung: zuBestellung(row), aktion, warBestaetigt: bestellung.status === "bestaetigt" };
+  });
+}
+
+// Manuelle Bestätigung einer Sammel-Link-Bestellung (z. B. nach Rückruf). Vermerk im Protokoll: „von Kontaktperson bestätigt“.
+export async function bestellungVerwaltenBestaetigen(code: string, id: string): Promise<{ bestellung: Bestellung; aktion: Aktion }> {
+  const d = await db();
+  return d.transaction(async (tx) => {
+    const { aktion, bestellung } = await verwaltbareBestellung(tx, code, id);
+    if (bestellung.status === "bestaetigt") throw new Ablehnung(409, "Diese Bestellung ist bereits bestätigt.");
+    if (bestellung.status === "storniert") throw new Ablehnung(409, "Diese Bestellung ist storniert.");
+    if (bestellungVerfallen(bestellung, aktion)) throw new Ablehnung(410, "Diese Bestellung ist verfallen. Bitte trag sie neu als Haustür-Bestellung ein.");
+    const eintrag: BestellAenderung = { zeitpunkt: new Date().toISOString(), art: "bestaetigt", von: "kontaktperson", vorher: bestellung.positionen, nachher: bestellung.positionen };
+    const [row] = await tx
+      .update(bestellungen)
+      .set({ status: "bestaetigt", bestaetigtAm: new Date(), aenderungen: protokollieren(eintrag) })
+      .where(eq(bestellungen.id, bestellung.id))
+      .returning();
+    return { bestellung: zuBestellung(row), aktion };
+  });
+}
+
+// ---------- Verwaltungslink erneuern ----------
+
+// Neuer Token; der alte gilt ab sofort nicht mehr.
+export async function verwaltungsTokenErneuern(code: string): Promise<{ aktion: Aktion; token: string }> {
+  const d = await db();
+  const token = randomBytes(18).toString("base64url");
+  const [row] = await d.update(aktionen).set({ verwaltungsToken: token }).where(eq(aktionen.code, code.toUpperCase())).returning();
+  if (!row) throw new Ablehnung(404, "Diese Aktion gibt es nicht.");
+  return { aktion: zuAktion(row, []), token };
+}
+
+// „Link verloren?“: nur wenn Aktionscode und E-Mail der Kontaktperson zusammenpassen, sonst null.
+// Der Aufrufer antwortet in beiden Fällen gleich, damit niemand erfährt, ob ein Code existiert.
+// „darf“ (z. B. Rate-Limit je Aktion) wird nur gefragt, wenn die Angaben stimmen.
+export async function verwaltungslinkAnfordern(
+  code: string,
+  email: string,
+  darf: () => Promise<boolean> = async () => true,
+): Promise<{ aktion: Aktion; token: string } | null> {
+  if (!/^[A-Za-z0-9]{3,12}$/.test(code)) return null;
+  const geladen = await ladeAktion(code);
+  if (!geladen || geladen.aktion.kontakt.email.trim().toLowerCase() !== email.trim().toLowerCase()) return null;
+  if (!(await darf())) return null;
+  return verwaltungsTokenErneuern(geladen.aktion.code);
 }
 
 // Verfallene unbestätigte Bestellungen löschen (Datensparsamkeit). Gezählt werden sie ohnehin nie.

@@ -70,3 +70,26 @@ export function ProduktAuswahl({ korb, onAendern }: { korb: Korb; onAendern: (id
     </>
   );
 }
+
+// Kompakte Auswahl ohne Bilder für das Dashboard (Haustür-Erfassung, Bestellung bearbeiten).
+export function ProduktRaster({ korb, onAendern }: { korb: Korb; onAendern: (id: string, delta: number) => void }) {
+  return (
+    <ul className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      {PRODUKTE.map((p) => {
+        const m = korb[p.id] ?? 0;
+        return (
+          <li key={p.id} className={cn("flex items-center gap-2 rounded-xl border px-3 py-2", m > 0 ? "border-primary bg-primary-soft/40" : "border-line")}>
+            <span className="min-w-0 flex-1 text-[15px] leading-tight">{p.name}</span>
+            <button type="button" onClick={() => onAendern(p.id, -1)} disabled={m === 0} aria-label={`${p.name}: eins weniger`} className="grid size-9 place-items-center rounded-full border border-line bg-surface disabled:opacity-30">
+              <Minus className="size-4" />
+            </button>
+            <span className="tabular w-6 text-center font-bold" aria-live="polite">{m}</span>
+            <button type="button" onClick={() => onAendern(p.id, 1)} disabled={m >= MAX_MENGE} aria-label={`${p.name}: eins mehr`} className="grid size-9 place-items-center rounded-full bg-primary text-white disabled:opacity-30">
+              <Plus className="size-4" />
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

@@ -189,17 +189,27 @@ export function bestellungGeaendertMail(aktion: Aktion, b: Bestellung, zugriffsT
   };
 }
 
-// Kurzer Hinweis ans Team, wenn Bestellende selbst ändern oder stornieren.
-export function bestellAenderungTeamMail(aktion: Aktion, b: Bestellung, vorher: Bestellposition[], art: "geaendert" | "storniert"): Mail {
+// Kurzer Hinweis ans Team, wenn Bestellende (über ihren Link) oder die Kontaktperson (im Dashboard) ändern oder stornieren.
+export function bestellAenderungTeamMail(
+  aktion: Aktion,
+  b: Bestellung,
+  vorher: Bestellposition[],
+  art: "geaendert" | "storniert",
+  von: "bestellende" | "kontaktperson" = "bestellende",
+  verkauftVon?: { vorher: string | null; nachher: string | null },
+): Mail {
   const alt = aufstellung(vorher);
   const neu = aufstellung(b.positionen);
   const liste = (a: typeof alt) => a.zeilen.map((z) => `  ${z.menge}× ${z.name}  ${euro(z.summe)}`);
+  const wer = von === "kontaktperson" ? `von der Kontaktperson im Dashboard` : `von der bestellenden Person selbst`;
+  const person = (id: string | null) => (id ? (aktion.teilnehmer.find((t) => t.id === id)?.name ?? "?") : "Direkt (Sammel-Link)");
   const text = [
-    art === "storniert" ? `Bestellung storniert – von der bestellenden Person selbst` : `Bestellung geändert – von der bestellenden Person selbst`,
+    `${art === "storniert" ? "Bestellung storniert" : "Bestellung geändert"} – ${wer}`,
     ``,
     `Aktion:     ${aktion.gruppenname} (${aktion.code})`,
     `Besteller:  ${b.besteller.name}${b.besteller.email ? ` <${b.besteller.email}>` : ""}`,
     `Bestell-ID: ${b.id}`,
+    ...(verkauftVon ? [`Verkauft von: ${person(verkauftVon.vorher)} → ${person(verkauftVon.nachher)}`] : []),
     ``,
     `Vorher (${euro(alt.summe)}):`,
     ...liste(alt),
@@ -236,6 +246,8 @@ export function aktionAngelegtMail(aktion: Aktion, token: string): Mail {
       `Bestellschluss: ${datum(aktion.endDatum)}. Danach liefern wir alle Bestellungen in einer Lieferung an dich, pro Person vorsortiert.`,
       `Bezahlt wird bar bei der Übergabe. Den Versand übernehmen wir.`,
       ``,
+      `Link verloren oder versehentlich weitergeleitet? Hier bekommst du einen neuen: ${linkAnfordern()}`,
+      ``,
       `Viel Erfolg!`,
       `${BRAND}`,
     ].join("\n"),
@@ -244,7 +256,37 @@ export function aktionAngelegtMail(aktion: Aktion, token: string): Mail {
       <p style="font-family:Arial,sans-serif"><strong>1) Euer Dashboard</strong> (nur für euch – nicht weiterleiten):<br><a href="${html(verwaltung)}">${html(verwaltung)}</a></p>
       <p style="font-family:Arial,sans-serif"><strong>2) Link für alle Teilnehmenden</strong> – jede:r trägt sich mit Namen ein und bekommt den persönlichen Bestell-Link:<br><a href="${html(mitmachen)}">${html(mitmachen)}</a></p>
       <p style="font-family:Arial,sans-serif">Bestellschluss: ${html(datum(aktion.endDatum))}. Danach liefern wir alle Bestellungen in einer Lieferung an dich, pro Person vorsortiert. Bezahlt wird bar bei der Übergabe. Den Versand übernehmen wir.</p>
+      <p style="font-family:Arial,sans-serif">Link verloren oder versehentlich weitergeleitet? Hier bekommst du einen neuen: <a href="${html(linkAnfordern())}">${html(linkAnfordern())}</a></p>
       <p style="font-family:Arial,sans-serif">Viel Erfolg!<br>${html(BRAND)}</p>`,
+  };
+}
+
+const linkAnfordern = () => `${SITE_URL}/aktion/link-anfordern`;
+
+// An die Kontaktperson: neuer Verwaltungslink (angefordert über „Link verloren?“ oder im Dashboard erneuert).
+export function verwaltungslinkMail(aktion: Aktion, token: string): Mail {
+  const verwaltung = `${SITE_URL}/aktion/${aktion.code}?k=${token}`;
+  return {
+    an: aktion.kontakt.email,
+    antwortAn: teamAdresse(),
+    betreff: `Dein neuer Verwaltungslink für ${aktion.gruppenname} (${aktion.code})`,
+    text: [
+      `Hallo ${aktion.kontakt.name},`,
+      ``,
+      `hier ist dein neuer Verwaltungslink für die Aktion „${aktion.projekt}“ (${aktion.code}):`,
+      verwaltung,
+      ``,
+      `Der bisherige Link funktioniert ab sofort nicht mehr. Bitte gib den neuen nicht weiter – wer ihn hat, sieht alle Bestellungen.`,
+      ``,
+      `Du hast keinen neuen Link angefordert? Dann antworte einfach auf diese Mail.`,
+      ``,
+      `${BRAND}`,
+    ].join("\n"),
+    html: `<p style="font-family:Arial,sans-serif">Hallo ${html(aktion.kontakt.name)},</p>
+      <p style="font-family:Arial,sans-serif">hier ist dein neuer Verwaltungslink für die Aktion „${html(aktion.projekt)}“ (${html(aktion.code)}):<br><a href="${html(verwaltung)}">${html(verwaltung)}</a></p>
+      <p style="font-family:Arial,sans-serif">Der bisherige Link funktioniert ab sofort nicht mehr. Bitte gib den neuen nicht weiter – wer ihn hat, sieht alle Bestellungen.</p>
+      <p style="font-family:Arial,sans-serif">Du hast keinen neuen Link angefordert? Dann antworte einfach auf diese Mail.</p>
+      <p style="font-family:Arial,sans-serif">${html(BRAND)}</p>`,
   };
 }
 
