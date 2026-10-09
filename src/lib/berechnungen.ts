@@ -57,6 +57,15 @@ export function bestellungVerfallen(
   return b.status === "unbestaetigt" && (jetzt >= bestaetigungFrist(b, aktion).getTime() || aktionPhase(aktion, jetzt) !== "sammeln");
 }
 
+// Bestellende ändern oder stornieren selbst – nur bestätigte Bestellungen und nur bis Bestellschluss.
+export function bestellungAenderbar(
+  b: Pick<Bestellung, "status">,
+  aktion: Pick<Aktion, "status" | "startDatum" | "endDatum">,
+  jetzt = Date.now(),
+): boolean {
+  return b.status === "bestaetigt" && aktionPhase(aktion, jetzt) === "sammeln";
+}
+
 export function aktionKennzahlen(aktion: Aktion, alleBestellungen: Bestellung[]): AktionKennzahlen {
   const bestellungen = alleBestellungen.filter((b) => b.aktionCode === aktion.code && bestellungZaehlt(b));
   const summe: BestellWerte = { artikel: 0, umsatz: 0, gruppenanteil: 0, plattform: 0 };

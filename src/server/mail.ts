@@ -4,7 +4,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import nodemailer from "nodemailer";
 import { getProdukt } from "@/data/produkte";
-import type { Aktion, Bestellung } from "@/data/types";
+import type { Aktion, Bestellposition, Bestellung } from "@/data/types";
 import { bestaetigungFrist } from "@/lib/berechnungen";
 import { BRAND } from "@/lib/brand";
 import { SITE_URL } from "@/lib/seo";
@@ -126,6 +126,8 @@ export function bestaetigungsMail(aktion: Aktion, b: Bestellung, zugriffsToken: 
       `Bitte bestätige deine Bestellung bis ${frist} über diesen Link – erst dann zählt sie:`,
       link,
       ``,
+      `Über denselben Link kannst du deine Bestellung nach der Bestätigung bis zum Bestellschluss ändern oder stornieren.`,
+      ``,
       `Du hast nichts bestellt? Dann ignoriere diese Mail einfach, die Bestellung verfällt von selbst.`,
       ``,
       `${BRAND}`,
@@ -139,7 +141,76 @@ export function bestaetigungsMail(aktion: Aktion, b: Bestellung, zugriffsToken: 
       <p style="font-family:Arial,sans-serif">Bezahlt wird bei Übergabe an die Gruppe – nicht jetzt und nicht online.</p>
       <p style="font-family:Arial,sans-serif"><a href="${html(link)}" style="display:inline-block;background:#b53f1f;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold">Bestellung bestätigen</a></p>
       <p style="font-family:Arial,sans-serif">Bitte bis ${html(frist)} bestätigen – erst dann zählt deine Bestellung. Falls der Knopf nicht geht: <a href="${html(link)}">${html(link)}</a></p>
+      <p style="font-family:Arial,sans-serif">Über denselben Link kannst du deine Bestellung nach der Bestätigung bis zum Bestellschluss ändern oder stornieren.</p>
       <p style="font-family:Arial,sans-serif;color:#777;font-size:12px">Du hast nichts bestellt? Dann ignoriere diese Mail einfach, die Bestellung verfällt von selbst.</p>`,
+  };
+}
+
+const aufstellung = (positionen: Bestellposition[]) => {
+  const zeilen = positionen.map((p) => {
+    const pr = getProdukt(p.produktId)!;
+    return { name: pr.name, menge: p.menge, summe: pr.vk * p.menge };
+  });
+  return { zeilen, summe: zeilen.reduce((s, z) => s + z.summe, 0) };
+};
+
+// An die bestellende Person nach einer Änderung über ihren Link: aktualisierte Aufstellung.
+export function bestellungGeaendertMail(aktion: Aktion, b: Bestellung, zugriffsToken: string): Mail {
+  const { zeilen, summe } = aufstellung(b.positionen);
+  const link = `${SITE_URL}/bestellung/${zugriffsToken}`;
+  return {
+    an: b.besteller.email,
+    antwortAn: teamAdresse(),
+    betreff: `Deine geänderte Bestellung für ${aktion.gruppenname}`,
+    text: [
+      `Hallo ${b.besteller.name},`,
+      ``,
+      `deine Bestellung bei ${aktion.gruppenname} für „${aktion.projekt}“ ist geändert. Sie lautet jetzt:`,
+      ``,
+      ...zeilen.map((z) => `  ${z.menge}× ${z.name}  ${euro(z.summe)}`),
+      ``,
+      `Summe: ${euro(summe)}`,
+      `Bezahlt wird bei Übergabe an die Gruppe – nicht online.`,
+      ``,
+      `Bis zum Bestellschluss am ${datum(aktion.endDatum)} kannst du sie hier weiter ändern oder stornieren:`,
+      link,
+      ``,
+      `${BRAND}`,
+    ].join("\n"),
+    html: `<p style="font-family:Arial,sans-serif">Hallo ${html(b.besteller.name)},</p>
+      <p style="font-family:Arial,sans-serif">deine Bestellung bei <strong>${html(aktion.gruppenname)}</strong> für „${html(aktion.projekt)}“ ist geändert. Sie lautet jetzt:</p>
+      <table style="font-family:Arial,sans-serif;border-collapse:collapse" cellpadding="6">
+        ${zeilen.map((z) => `<tr><td>${z.menge}×</td><td>${html(z.name)}</td><td align="right">${euro(z.summe)}</td></tr>`).join("")}
+        <tr style="border-top:1px solid #ccc"><td></td><td><strong>Summe</strong></td><td align="right"><strong>${euro(summe)}</strong></td></tr>
+      </table>
+      <p style="font-family:Arial,sans-serif">Bezahlt wird bei Übergabe an die Gruppe – nicht online.</p>
+      <p style="font-family:Arial,sans-serif">Bis zum Bestellschluss am ${html(datum(aktion.endDatum))} kannst du sie hier weiter ändern oder stornieren: <a href="${html(link)}">${html(link)}</a></p>
+      <p style="font-family:Arial,sans-serif">${html(BRAND)}</p>`,
+  };
+}
+
+// Kurzer Hinweis ans Team, wenn Bestellende selbst ändern oder stornieren.
+export function bestellAenderungTeamMail(aktion: Aktion, b: Bestellung, vorher: Bestellposition[], art: "geaendert" | "storniert"): Mail {
+  const alt = aufstellung(vorher);
+  const neu = aufstellung(b.positionen);
+  const liste = (a: typeof alt) => a.zeilen.map((z) => `  ${z.menge}× ${z.name}  ${euro(z.summe)}`);
+  const text = [
+    art === "storniert" ? `Bestellung storniert – von der bestellenden Person selbst` : `Bestellung geändert – von der bestellenden Person selbst`,
+    ``,
+    `Aktion:     ${aktion.gruppenname} (${aktion.code})`,
+    `Besteller:  ${b.besteller.name}${b.besteller.email ? ` <${b.besteller.email}>` : ""}`,
+    `Bestell-ID: ${b.id}`,
+    ``,
+    `Vorher (${euro(alt.summe)}):`,
+    ...liste(alt),
+    ...(art === "storniert" ? [``, `Jetzt: storniert – zählt nicht mehr.`] : [``, `Jetzt (${euro(neu.summe)}):`, ...liste(neu)]),
+  ].join("\n");
+  return {
+    an: teamAdresse(),
+    antwortAn: b.besteller.email || undefined,
+    betreff: `${art === "storniert" ? "Bestellung storniert" : "Bestellung geändert"} – ${aktion.gruppenname} (${aktion.code})`,
+    text,
+    html: `<pre style="font-family:Arial,sans-serif;white-space:pre-wrap">${html(text)}</pre>`,
   };
 }
 

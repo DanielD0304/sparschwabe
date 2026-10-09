@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Heart, Loader2, MailCheck, Minus, Plus, ShoppingBag } from "lucide-react";
+import { ArrowLeft, ArrowRight, Heart, Loader2, MailCheck, ShoppingBag } from "lucide-react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
@@ -8,7 +8,7 @@ import { Betrag } from "@/components/Betrag";
 import { useBotSchutz } from "@/components/BotSchutz";
 import { KampagnenHinweis } from "@/components/Kampagnenweg";
 import { Fortschritt } from "@/components/Fortschritt";
-import { ProduktBild } from "@/components/ProduktBild";
+import { type Korb, korbAendern, positionenAusKorb, ProduktAuswahl } from "@/components/ProduktAuswahl";
 import { SammelLinkBox } from "@/components/SammelLinkBox";
 import { Button } from "@/components/ui/button";
 import { Feld, Input, Select } from "@/components/ui/form";
@@ -21,8 +21,6 @@ import { BESTAETIGUNG_STUNDEN, PROTOTYP } from "@/lib/brand";
 import { apiSenden, useApi } from "@/lib/useApi";
 import { useSeitentitel } from "@/lib/useSeitentitel";
 import { cn, datum, euro, euroGanz } from "@/lib/utils";
-
-const MAX_MENGE = 20;
 
 export default function SammelLinkPage() {
   return (
@@ -41,7 +39,7 @@ function SammelLink() {
   const [sendeFehler, setSendeFehler] = useState<string | null>(null);
 
   const [phase, setPhase] = useState<"auswahl" | "formular" | "sendet" | "fertig" | "fehler">("auswahl");
-  const [korb, setKorb] = useState<Record<string, number>>({});
+  const [korb, setKorb] = useState<Korb>({});
   const [teilnehmerId, setTeilnehmerId] = useState<string>("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -64,10 +62,7 @@ function SammelLink() {
     }
   }, [phase]);
 
-  const positionen = useMemo(
-    () => Object.entries(korb).filter(([, m]) => m > 0).map(([produktId, menge]) => ({ produktId, menge })),
-    [korb],
-  );
+  const positionen = useMemo(() => positionenAusKorb(korb), [korb]);
   const werte = bestellWerte({ positionen });
 
   if (laedt && !daten) return <div className="mx-auto max-w-2xl px-4 py-8"><Ladezustand zeilen={4} /></div>;
@@ -96,8 +91,7 @@ function SammelLink() {
   const r = restzeit(aktion.endDatum);
   const geschlossen = aktion.status === "abgeschlossen" || r.abgelaufen;
 
-  const aendern = (id: string, delta: number) =>
-    setKorb((k) => ({ ...k, [id]: Math.max(0, Math.min(MAX_MENGE, (k[id] ?? 0) + delta)) }));
+  const aendern = (id: string, delta: number) => setKorb((k) => korbAendern(k, id, delta));
 
   const absenden = async () => {
     const f: typeof fehler = {};
@@ -227,48 +221,7 @@ function SammelLink() {
             </Select>
           </div>
 
-          <h2 className="sr-only">Produkte</h2>
-          <ul className="mt-5 space-y-3">
-            {produkte.map((p) => {
-              const menge = korb[p.id] ?? 0;
-              return (
-                <li key={p.id} className={cn("flex gap-3 rounded-2xl border bg-surface p-3 transition-colors", menge > 0 ? "border-primary" : "border-line")}>
-                  <ProduktBild produkt={p} className="w-20 shrink-0 self-start rounded-xl min-[360px]:w-24 sm:w-32" />
-                  <div className="flex min-w-0 flex-1 flex-col">
-                    <p className="font-semibold leading-snug">{p.name}</p>
-                    <p className="mt-0.5 line-clamp-2 text-sm text-ink-muted">{p.kurzbeschreibung}</p>
-                    <div className="mt-auto flex items-end justify-between gap-2 pt-2">
-                      <div>
-                        <p className="tabular font-bold">{euro(p.vk)}</p>
-                        <p className="tabular text-xs font-semibold text-money">+{euro(p.gruppenanteil)} für die Gruppe</p>
-                      </div>
-                      <div className="flex items-center gap-1" role="group" aria-label={`Menge ${p.name}`}>
-                        <button
-                          type="button"
-                          onClick={() => aendern(p.id, -1)}
-                          disabled={menge === 0}
-                          aria-label={`${p.name}: eins weniger`}
-                          className="grid size-10 place-items-center rounded-full border border-line bg-surface disabled:opacity-30"
-                        >
-                          <Minus className="size-4" />
-                        </button>
-                        <span className="tabular w-7 text-center text-lg font-bold" aria-live="polite">{menge}</span>
-                        <button
-                          type="button"
-                          onClick={() => aendern(p.id, 1)}
-                          disabled={menge >= MAX_MENGE}
-                          aria-label={`${p.name}: eins mehr`}
-                          className="grid size-10 place-items-center rounded-full bg-primary text-white disabled:opacity-30"
-                        >
-                          <Plus className="size-4" />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+          <ProduktAuswahl korb={korb} onAendern={aendern} />
 
           <p className="mt-5 text-center text-sm text-ink-muted">
             Du gehörst selbst zur Gruppe?{" "}

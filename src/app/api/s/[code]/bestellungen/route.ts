@@ -30,7 +30,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ code: s
     if (botPruefung(b, "sammellink")) {
       // still ablehnen: Antwort sieht aus wie eine echte Bestellung, gespeichert und gemailt wird nichts
       const { code: _, ...rest } = daten;
-      const schein: Bestellung = { ...rest, id: neueId("b"), aktionCode: code.toUpperCase(), datum: new Date().toISOString(), status: "unbestaetigt", bestaetigtAm: null };
+      const schein: Bestellung = { ...rest, id: neueId("b"), aktionCode: code.toUpperCase(), datum: new Date().toISOString(), status: "unbestaetigt", bestaetigtAm: null, aenderungen: [] };
       return ok({ bestellung: schein, werte: bestellWerte(schein) }, 201);
     }
     const { bestellung, aktion, zugriffsToken } = await bestellungSpeichern(daten);

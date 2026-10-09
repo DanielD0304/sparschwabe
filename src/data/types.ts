@@ -24,6 +24,14 @@ export type Bestellposition = { produktId: string; menge: number };
 // Nur „bestaetigt“ zählt in Kennzahlen, Packliste und Rechnung (siehe bestellungZaehlt in src/lib/berechnungen.ts).
 export type BestellStatus = "unbestaetigt" | "bestaetigt" | "storniert";
 
+// Änderungsprotokoll je Bestellung (Paket 04): Bestellende ändern oder stornieren selbst über ihren Link.
+export type BestellAenderung = {
+  zeitpunkt: string; // ISO
+  art: "geaendert" | "storniert";
+  vorher: Bestellposition[];
+  nachher: Bestellposition[] | null; // null bei Storno
+};
+
 export type Bestellung = {
   id: string;
   aktionCode: string;
@@ -34,6 +42,7 @@ export type Bestellung = {
   datum: string; // ISO
   status: BestellStatus;
   bestaetigtAm: string | null; // ISO
+  aenderungen: BestellAenderung[];
 };
 
 export type Kategorie = "Textil" | "Küche" | "Zuhause" | "Bad" | "Unterwegs" | "Papeterie";

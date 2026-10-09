@@ -2,8 +2,8 @@
 import { randomBytes } from "node:crypto";
 import { and, asc, count, desc, eq, lt, lte, ne, or, sql } from "drizzle-orm";
 import { getProdukt } from "@/data/produkte";
-import type { Aktion, AktionStatus, AktionTyp, Bestellposition, Bestellung, Kampagne, Kontaktanfrage, Spur, Teilnehmer } from "@/data/types";
-import { aktionKennzahlen, aktionPhase, bestellungVerfallen, wegStand } from "@/lib/berechnungen";
+import type { Aktion, AktionStatus, AktionTyp, BestellAenderung, Bestellposition, Bestellung, Kampagne, Kontaktanfrage, Spur, Teilnehmer } from "@/data/types";
+import { aktionKennzahlen, aktionPhase, bestellungAenderbar, bestellungVerfallen, wegStand } from "@/lib/berechnungen";
 import { AKTION_DAUER_TAGE, BESTAETIGUNG_STUNDEN } from "@/lib/brand";
 import { neueId, neuerCode } from "@/lib/utils";
 import { db, type DbOderTx, type Tx } from "./db";
@@ -78,12 +78,18 @@ export async function ladeKampagnen(tx?: Tx): Promise<Kampagne[]> {
 // Admin: alles auf einmal (für die Prototyp-Größenordnung ausreichend).
 export async function ladeAlles() {
   const d = await db();
-  const [a, t, b, k, kontakt] = await Promise.all([
+  const [a, t, b, k, kontakt, geaendert] = await Promise.all([
     d.select().from(aktionen).orderBy(desc(aktionen.erstellt)),
     d.select().from(teilnehmer).orderBy(asc(teilnehmer.erstellt), asc(teilnehmer.id)),
     d.select().from(bestellungen).where(nurBestaetigt).orderBy(asc(bestellungen.datum)),
     d.select().from(kampagnen).orderBy(desc(kampagnen.start)),
     d.select().from(kontaktanfragen).orderBy(desc(kontaktanfragen.datum)),
+    // Änderungsprotokoll: auch stornierte Bestellungen (die sonst nirgends auftauchen), aber nie unbestätigte
+    d
+      .select()
+      .from(bestellungen)
+      .where(and(ne(bestellungen.status, "unbestaetigt"), sql`jsonb_array_length(${bestellungen.aenderungen}) > 0`))
+      .orderBy(asc(bestellungen.datum)),
   ]);
   const tnProAktion = new Map<string, Teilnehmer[]>();
   for (const x of t) tnProAktion.set(x.aktionCode, [...(tnProAktion.get(x.aktionCode) ?? []), { id: x.id, name: x.name }]);
@@ -92,6 +98,7 @@ export async function ladeAlles() {
     bestellungen: b.map(zuBestellung),
     kampagnen: k.map(zuKampagne),
     kontaktanfragen: kontakt.map((x) => ({ ...x, datum: x.datum.toISOString() })) as Kontaktanfrage[],
+    geaenderteBestellungen: geaendert.map(zuBestellung),
   };
 }
 
@@ -242,6 +249,61 @@ export async function bestellungBestaetigen(token: string): Promise<{ bestellung
       .where(and(eq(bestellungen.id, bestellung.id), eq(bestellungen.status, "unbestaetigt")))
       .returning();
     return { bestellung: zuBestellung(row), aktion, neu: true };
+  });
+}
+
+// ---------- Ändern und Stornieren durch die bestellende Person (bis Bestellschluss) ----------
+
+// Lädt die Bestellung gesperrt und prüft, ob sie noch geändert werden darf (gleiche Regel wie bestellungAenderbar).
+async function aenderbareBestellung(tx: Tx, token: string) {
+  const gefunden = await bestellungPerToken(tx, token, "update");
+  if (!gefunden) throw new Ablehnung(404, "Diese Bestellung haben wir nicht gefunden.");
+  const { bestellung, aktion, zustand } = gefunden;
+  if (zustand === "storniert") throw new Ablehnung(409, "Diese Bestellung wurde bereits storniert.");
+  if (zustand !== "bestaetigt") throw new Ablehnung(409, "Bitte bestätige deine Bestellung zuerst über den Link in deiner E-Mail.");
+  if (!bestellungAenderbar(bestellung, aktion)) {
+    throw new Ablehnung(409, `Der Bestellschluss ist vorbei. Änderungen bitte direkt mit ${aktion.gruppenname} klären.`);
+  }
+  return { bestellung, aktion };
+}
+
+const gleichePositionen = (a: Bestellposition[], b: Bestellposition[]) => {
+  const schluessel = (p: Bestellposition[]) => JSON.stringify([...p].sort((x, y) => x.produktId.localeCompare(y.produktId)).map((x) => [x.produktId, x.menge]));
+  return schluessel(a) === schluessel(b);
+};
+
+// Ersetzt die Positionen und protokolliert die Änderung. „vorher“ ist null, wenn sich nichts geändert hat (dann auch keine Mails).
+export async function bestellungAendern(
+  token: string,
+  positionen: Bestellposition[],
+): Promise<{ bestellung: Bestellung; aktion: Aktion; vorher: Bestellposition[] | null }> {
+  if (positionen.length === 0 || positionen.some((p) => !getProdukt(p.produktId))) throw new Ablehnung(400, "Bitte mindestens einen Artikel auswählen.");
+  const d = await db();
+  return d.transaction(async (tx) => {
+    const { bestellung, aktion } = await aenderbareBestellung(tx, token);
+    if (gleichePositionen(bestellung.positionen, positionen)) return { bestellung, aktion, vorher: null };
+    const eintrag: BestellAenderung = { zeitpunkt: new Date().toISOString(), art: "geaendert", vorher: bestellung.positionen, nachher: positionen };
+    const [row] = await tx
+      .update(bestellungen)
+      .set({ positionen, aenderungen: sql`${bestellungen.aenderungen} || ${JSON.stringify([eintrag])}::jsonb` })
+      .where(eq(bestellungen.id, bestellung.id))
+      .returning();
+    return { bestellung: zuBestellung(row), aktion, vorher: bestellung.positionen };
+  });
+}
+
+// Storno setzt nur den Status (kein Löschen) – die Bestellung zählt danach nirgends mehr.
+export async function bestellungStornieren(token: string): Promise<{ bestellung: Bestellung; aktion: Aktion }> {
+  const d = await db();
+  return d.transaction(async (tx) => {
+    const { bestellung, aktion } = await aenderbareBestellung(tx, token);
+    const eintrag: BestellAenderung = { zeitpunkt: new Date().toISOString(), art: "storniert", vorher: bestellung.positionen, nachher: null };
+    const [row] = await tx
+      .update(bestellungen)
+      .set({ status: "storniert", aenderungen: sql`${bestellungen.aenderungen} || ${JSON.stringify([eintrag])}::jsonb` })
+      .where(eq(bestellungen.id, bestellung.id))
+      .returning();
+    return { bestellung: zuBestellung(row), aktion };
   });
 }
 

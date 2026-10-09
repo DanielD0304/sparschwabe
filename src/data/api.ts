@@ -15,6 +15,7 @@ export type EigeneBestellung = {
   bestellung: Pick<Bestellung, "positionen" | "datum" | "bestaetigtAm"> & { besteller: { name: string }; verkauftVon: string | null };
   werte: BestellWerte;
   zustand: "unbestaetigt" | "bestaetigt" | "storniert" | "verfallen";
+  aenderbar: boolean; // bestätigt und noch vor Bestellschluss: ändern und stornieren möglich
 };
 
 // Dashboard der Gruppe (mit Verwaltungslink) – alle Daten der eigenen Aktion.
@@ -25,6 +26,7 @@ export type AdminDaten = {
   bestellungen: Bestellung[];
   kampagnen: Kampagne[];
   kontaktanfragen: Kontaktanfrage[];
+  geaenderteBestellungen: Bestellung[]; // Bestellungen mit Änderungsprotokoll, auch stornierte
   demo: boolean;
 };
 

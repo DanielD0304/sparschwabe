@@ -26,6 +26,11 @@ Dann http://localhost:3000 öffnen. Ohne `DATABASE_URL` speichert die App in ein
    - Unbestätigte Bestellungen verfallen nach 48 Stunden (`BESTAETIGUNG_STUNDEN` in `src/lib/brand.ts`), spätestens mit
      Bestellschluss. Endgültig löschen: Button „Verfallene löschen“ unter `/admin`.
    - **Haustür-Bestellungen** sind sofort bestätigt → Mail ans Team.
+   - **Ändern und Stornieren:** Über denselben Link `/bestellung/…` können Bestellende ihre bestätigte Bestellung bis
+     Bestellschluss ändern (gleiche Produktauswahl wie beim Sammel-Link) oder stornieren. Änderung → neue Aufstellung per
+     Mail an die Person und kurzer Hinweis ans Team; Storno → Status „storniert“ (nicht gelöscht, zählt nirgends) und
+     Hinweis ans Team. Nach Bestellschluss nur noch Anzeige mit „Änderungen bitte direkt mit der Gruppe klären“.
+     Jede Änderung steht im Änderungsprotokoll der Bestellung (Spalte `aenderungen`), sichtbar unter `/admin`.
 4. **Bestellschluss → wir liefern** genau das Bestellte in einer Lieferung an die Kontaktperson, pro Person vorsortiert
    (Packliste im Dashboard). **Versand übernehmen wir.**
 5. **Verteilen, bar kassieren, abrechnen** – 5 € pro Artikel behält die Gruppe, den Rest überweist sie uns.

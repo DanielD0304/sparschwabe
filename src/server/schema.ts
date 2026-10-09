@@ -2,7 +2,7 @@
 // Änderungen: Schema anpassen → `npm run db:generate` → Migration wird beim nächsten Start angewendet.
 import { sql } from "drizzle-orm";
 import { boolean, index, integer, jsonb, pgTable, real, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
-import type { AktionStatus, AktionTyp, Belohnung, BestellStatus, Bestellposition, Spur, WegStufe } from "@/data/types";
+import type { AktionStatus, AktionTyp, Belohnung, BestellAenderung, BestellStatus, Bestellposition, Spur, WegStufe } from "@/data/types";
 
 export const aktionen = pgTable("aktionen", {
   code: text("code").primaryKey(),
@@ -52,6 +52,8 @@ export const bestellungen = pgTable(
     bestaetigtAm: timestamp("bestaetigt_am", { withTimezone: true }),
     // Geheimer Schlüssel der bestellenden Person (Bestätigungs-/Bestelllink), nie an Dashboard oder Admin ausgeben
     zugriffsToken: text("zugriffs_token").notNull().unique(),
+    // Änderungen und Storno durch die bestellende Person (Zeitpunkt, alte und neue Positionen)
+    aenderungen: jsonb("aenderungen").$type<BestellAenderung[]>().notNull().default([]),
   },
   (t) => [index("bestellungen_aktion_idx").on(t.aktionCode)],
 );
