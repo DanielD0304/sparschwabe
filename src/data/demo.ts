@@ -2,7 +2,7 @@
 // damit Countdown und Verlauf beim ersten Start immer plausibel aussehen.
 import { AKTION_DAUER_TAGE } from "@/lib/brand";
 import { bestellWerte } from "@/lib/berechnungen";
-import { PRODUKTE } from "./produkte";
+import { KATALOG } from "./produkte";
 import type { Aktion, Bestellung, Kampagne, Spur, Teilnehmer, WegStufe } from "./types";
 
 const TAG = 86_400_000;
@@ -84,13 +84,13 @@ const BELIEBTHEIT: Record<string, number> = {
   duftkerze: 2, geschirrtuecher: 1.5, "seife-set": 1.5, grusskarten: 1.5,
 };
 function waehleProdukt(rng: Rng) {
-  const summe = PRODUKTE.reduce((s, p) => s + (BELIEBTHEIT[p.id] ?? 1), 0);
+  const summe = KATALOG.reduce((s, p) => s + (BELIEBTHEIT[p.id] ?? 1), 0);
   let r = rng() * summe;
-  for (const p of PRODUKTE) {
+  for (const p of KATALOG) {
     r -= BELIEBTHEIT[p.id] ?? 1;
     if (r <= 0) return p.id;
   }
-  return PRODUKTE[0].id;
+  return KATALOG[0].id;
 }
 
 function erzeugeBestellungen({ aktion, rng, von, bis, anteilSammellink, stopp }: BestellOptionen) {

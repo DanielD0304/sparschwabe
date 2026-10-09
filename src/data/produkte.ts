@@ -1,4 +1,11 @@
+import { sortimentFehler } from "./produktPruefung";
 import type { Kategorie, Produkt } from "./types";
+
+// Produkt ergänzen, ändern oder aus dem Katalog nehmen: siehe README, Abschnitt „Sortiment pflegen“.
+// Produkte nie löschen – alte Bestellungen, Packlisten und Rechnungen brauchen sie weiter. Stattdessen imKatalog: false.
+
+// Alle Pflichtangaben unten sind PLATZHALTER und müssen vor dem Start durch echte Angaben ersetzt werden.
+const PLATZHALTER_HERSTELLER = { name: "Platzhalter GmbH", anschrift: "Musterstraße 1, 12345 Musterstadt" };
 
 // Auswahlregeln: keine Größen, keine Kühlung, ≥ 12 Monate haltbar,
 // geschenktauglich, unter 20 €, für jedes Alter anschlussfähig.
@@ -17,6 +24,12 @@ export const PRODUKTE: Produkt[] = [
     icon: "socken",
     vereinsedition: true,
     herkunft: "genäht in der EU",
+    warenart: "textil",
+    inhalt: "2 Paar",
+    mwstSatz: 19,
+    hersteller: PLATZHALTER_HERSTELLER,
+    material: "Platzhalter: 80 % Viskose (Bambus), 17 % Polyamid, 3 % Elasthan",
+    pflege: "Platzhalter: Maschinenwäsche 40 °C, nicht bleichen, nicht im Trockner trocknen",
   },
   {
     id: "gewuerz-trio",
@@ -31,6 +44,13 @@ export const PRODUKTE: Produkt[] = [
     icon: "gewuerz",
     vereinsedition: false,
     herkunft: "gemischt und abgefüllt in Bayern",
+    warenart: "lebensmittel",
+    inhalt: "3 Streudosen à 50 g",
+    grundpreis: { menge: 150, einheit: "g" },
+    mwstSatz: 7,
+    hersteller: PLATZHALTER_HERSTELLER,
+    zutaten: "Platzhalter: Paprika*, Meersalz, Knoblauch*, Zwiebel*, Rosmarin*, Thymian*, Pfeffer*, Senfsaat* (*aus kontrolliert biologischem Anbau)",
+    allergene: "Platzhalter: Senf. Kann Spuren von Sellerie enthalten.",
   },
   {
     id: "duftkerze",
@@ -45,6 +65,12 @@ export const PRODUKTE: Produkt[] = [
     icon: "kerze",
     vereinsedition: true,
     herkunft: "gegossen in Sachsen",
+    warenart: "kerze",
+    inhalt: "1 Kerze im Glas, 180 g",
+    mwstSatz: 19,
+    hersteller: PLATZHALTER_HERSTELLER,
+    sicherheitshinweise:
+      "Platzhalter: Brennende Kerze nie unbeaufsichtigt lassen. Außer Reichweite von Kindern und Haustieren aufstellen. Nicht in der Nähe brennbarer Gegenstände verwenden. Docht vor jedem Anzünden auf 5 mm kürzen.",
   },
   {
     id: "geschirrtuecher",
@@ -59,6 +85,12 @@ export const PRODUKTE: Produkt[] = [
     icon: "tuch",
     vereinsedition: true,
     herkunft: "gewebt in Oberfranken",
+    warenart: "textil",
+    inhalt: "2 Tücher, je ca. 50 × 70 cm",
+    mwstSatz: 19,
+    hersteller: PLATZHALTER_HERSTELLER,
+    material: "Platzhalter: 50 % Leinen, 50 % Baumwolle",
+    pflege: "Platzhalter: Maschinenwäsche 60 °C, nicht bleichen, Trockner niedrige Temperatur",
   },
   {
     id: "seife-set",
@@ -73,6 +105,13 @@ export const PRODUKTE: Produkt[] = [
     icon: "seife",
     vereinsedition: false,
     herkunft: "handgemacht in Niedersachsen",
+    warenart: "kosmetik",
+    inhalt: "3 Stück à 100 g",
+    grundpreis: { menge: 300, einheit: "g" },
+    mwstSatz: 19,
+    hersteller: PLATZHALTER_HERSTELLER,
+    inhaltsstoffe:
+      "Platzhalter: Sodium Olivate, Sodium Cocoate, Sodium Rapeseedate, Aqua, Glycerin, Lavandula Angustifolia Oil, Avena Sativa Kernel Flour, Cymbopogon Flexuosus Oil, Linalool, Limonene, Citral",
   },
   {
     id: "honig",
@@ -87,6 +126,13 @@ export const PRODUKTE: Produkt[] = [
     icon: "honig",
     vereinsedition: false,
     herkunft: "abgefüllt in Baden-Württemberg",
+    warenart: "lebensmittel",
+    inhalt: "2 Gläser à 250 g",
+    grundpreis: { menge: 500, einheit: "g" },
+    mwstSatz: 7,
+    hersteller: PLATZHALTER_HERSTELLER,
+    zutaten: "Platzhalter: Blütenhonig; Waldhonig",
+    allergene: "Platzhalter: Keine",
   },
   {
     id: "schokolade",
@@ -101,6 +147,13 @@ export const PRODUKTE: Produkt[] = [
     icon: "schokolade",
     vereinsedition: false,
     herkunft: "hergestellt in Nordrhein-Westfalen",
+    warenart: "lebensmittel",
+    inhalt: "3 Tafeln à 80 g",
+    grundpreis: { menge: 240, einheit: "g" },
+    mwstSatz: 7,
+    hersteller: PLATZHALTER_HERSTELLER,
+    zutaten: "Platzhalter: Zucker, Kakaobutter, Kakaomasse, Vollmilchpulver, Haselnüsse, Emulgator Sojalecithin",
+    allergene: "Platzhalter: Milch, Haselnüsse, Soja. Kann Spuren anderer Schalenfrüchte enthalten.",
   },
   {
     id: "trinkflasche",
@@ -115,6 +168,12 @@ export const PRODUKTE: Produkt[] = [
     icon: "flasche",
     vereinsedition: true,
     herkunft: "veredelt in Thüringen",
+    warenart: "flasche",
+    inhalt: "1 Flasche, 0,5 l Fassungsvermögen",
+    mwstSatz: 19,
+    hersteller: PLATZHALTER_HERSTELLER,
+    sicherheitshinweise:
+      "Platzhalter: Nicht für kohlensäurehaltige Getränke geeignet. Vorsicht bei heißen Getränken – Verbrühungsgefahr. Nicht in Mikrowelle oder Gefrierschrank stellen.",
   },
   {
     id: "grusskarten",
@@ -129,13 +188,33 @@ export const PRODUKTE: Produkt[] = [
     icon: "karten",
     vereinsedition: true,
     herkunft: "gedruckt in Hamburg",
+    warenart: "sonstiges",
+    inhalt: "8 Klappkarten mit Umschlag, Format A6",
+    mwstSatz: 19,
+    hersteller: PLATZHALTER_HERSTELLER,
   },
 ];
 
 export const KATEGORIEN: Kategorie[] = ["Textil", "Küche", "Zuhause", "Bad", "Unterwegs", "Papeterie"];
 
+// Unvollständige Pflichtangaben stoppen Build und Tests sofort (Bilder prüft zusätzlich tests/data/produkte.test.ts).
+const FEHLER = sortimentFehler(PRODUKTE);
+if (FEHLER.length) throw new Error(`Sortiment unvollständig (src/data/produkte.ts):\n- ${FEHLER.join("\n- ")}`);
+
 const PRODUKT_INDEX = new Map(PRODUKTE.map((p) => [p.id, p]));
 
+// Findet alle Produkte, auch solche, die nicht mehr im Katalog sind (alte Bestellungen, Packlisten, Rechnungen).
 export function getProdukt(id: string): Produkt | undefined {
   return PRODUKT_INDEX.get(id);
+}
+
+export const imKatalog = (p: Produkt) => p.imKatalog !== false;
+
+// Was Katalog, Startseite, Rechner und Bestellauswahl zeigen.
+export const KATALOG: Produkt[] = PRODUKTE.filter(imKatalog);
+
+// Neu bestellen lassen sich nur Produkte im Katalog (Server-Prüfung).
+export function istBestellbar(id: string): boolean {
+  const p = getProdukt(id);
+  return !!p && imKatalog(p);
 }

@@ -91,7 +91,7 @@ Lokal (PGlite) werden Migrationen beim Start automatisch angewendet. `.daten/` l
 | `npm run test:watch` | Tests bei jeder Änderung neu ausführen |
 
 Die Tests liegen in `tests/`: Berechnungen (`src/lib/berechnungen.ts`), Prüfung der Bestellpositionen,
-Integrationstests für `src/server/repo.ts`, Datenbankregeln (Teilnehmende, Migrationen), Rate-Limits und Bot-Schutz.
+Integrationstests für `src/server/repo.ts`, Datenbankregeln (Teilnehmende, Migrationen), Rate-Limits, Bot-Schutz und Sortiment (Pflichtangaben).
 Die Datenbank-Tests laufen gegen eine frische PGlite-Datenbank im Arbeitsspeicher
 (`tests/hilfen/testDb.ts`) – `.daten/` und eine echte Datenbank werden nicht angefasst. Testdaten-Bausteine stehen in
 `tests/hilfen/daten.ts`. Der Rate-Limit-Test startet zwei getrennte Node-Prozesse, die über
@@ -99,6 +99,63 @@ Die Datenbank-Tests laufen gegen eine frische PGlite-Datenbank im Arbeitsspeiche
 
 Bei jedem Push und Pull Request prüft GitHub Actions (`.github/workflows/ci.yml`) `npm run typecheck`, `npm test` und
 `npm run build` – ohne `DATABASE_URL`, also ohne Zugriff auf eine externe Datenbank.
+
+## Produkt ergänzen, ändern, aus dem Katalog nehmen
+
+Das Sortiment steht in `src/data/produkte.ts` (eine Admin-Produktverwaltung gibt es nicht). Jede Aktion bietet immer alle
+Produkte im Katalog. Die derzeitigen Pflichtangaben sind **Platzhalter** („Platzhalter GmbH“, Texte mit „Platzhalter:“) und
+müssen vor dem Start ersetzt werden.
+
+**Ergänzen:** einen Eintrag in `PRODUKTE` kopieren und anpassen. Welche Angaben Pflicht sind, hängt von `warenart` ab:
+
+| `warenart` | zusätzliche Pflichtfelder |
+|---|---|
+| `lebensmittel` | `grundpreis`, `zutaten`, `allergene` (ohne Allergene: „Keine“) |
+| `kosmetik` | `grundpreis`, `inhaltsstoffe` |
+| `textil` | `material`, `pflege` |
+| `kerze`, `flasche` | `sicherheitshinweise` |
+| `sonstiges` | – |
+
+Immer Pflicht: `id` (eindeutig, steht in URLs und Bestellungen), `name`, `kurzbeschreibung`, `beschreibung`, `herkunft`,
+`inhalt`, `vk` > `gruppenanteil` > 0, `mwstSatz` (7 oder 19), `hersteller` mit Name und Anschrift.
+
+```ts
+{
+  id: "apfelchips",
+  name: "Apfelchips, 3 Tüten",
+  kurzbeschreibung: "Knusprige Apfelchips ohne Zuckerzusatz.",
+  beschreibung: "Drei Tüten getrocknete Apfelringe aus Streuobst …",
+  vk: 11.9,
+  gruppenanteil: 5.0,
+  kategorie: "Küche", // für den Katalogfilter
+  farbe: "#B5452F", // Platzhalterbild, solange es kein Foto gibt
+  icon: "gewuerz",
+  vereinsedition: false,
+  herkunft: "getrocknet am Bodensee",
+  warenart: "lebensmittel",
+  inhalt: "3 Tüten à 40 g",
+  grundpreis: { menge: 120, einheit: "g" }, // ergibt 99,17 € / kg; alternativ { text: "…" }
+  mwstSatz: 7,
+  hersteller: { name: "Obsthof Muster GmbH", anschrift: "Seestraße 1, 88000 Musterort" },
+  zutaten: "Äpfel",
+  allergene: "Keine",
+  bilder: ["/produkte/apfelchips-1.jpg"], // optional, Datei unter public/produkte/
+},
+```
+
+Der Grundpreis (je kg bzw. l) wird aus `grundpreis.menge` und `vk` berechnet und auf Produktseite, Katalog und
+Bestellauswahl angezeigt. Die Produktseite zeigt alle Angaben im Abschnitt „Produktdetails“.
+
+**Ändern:** Felder direkt anpassen. Die `id` nie ändern – bestehende Bestellungen verweisen darauf.
+
+**Aus dem Katalog nehmen:** `imKatalog: false` setzen, **nie löschen**. Das Produkt verschwindet aus Katalog, Startseite,
+Rechner und allen Bestellauswahlen und lässt sich nicht mehr neu bestellen. Bestehende Bestellungen zeigen und berechnen es
+weiter; dort lässt sich die Menge nur noch senken.
+
+**Prüfen:** `npm test` (und damit CI) scheitert, sobald eine Pflichtangabe fehlt, Preise oder MwSt.-Satz ungültig sind,
+eine ID doppelt ist oder ein angegebenes Bild nicht unter `public/` liegt (`tests/data/produkte.test.ts`). Fehlende
+Pflichtangaben stoppen zusätzlich `npm run dev` und `npm run build` mit einer Liste der Fehler
+(Regeln in `src/data/produktPruefung.ts`).
 
 ## Konfiguration
 

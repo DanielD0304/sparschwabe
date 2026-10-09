@@ -167,7 +167,7 @@ function BearbeitenFormular({
       </div>
       <fieldset>
         <legend className="font-semibold">Artikel</legend>
-        <ProduktRaster korb={korb} onAendern={(p, d) => setKorb((k) => korbAendern(k, p, d))} />
+        <ProduktRaster korb={korb} bisher={korbAusPositionen(b.positionen)} onAendern={(p, d) => setKorb((k) => korbAendern(k, p, d))} />
       </fieldset>
       {hinweis && <p role="alert" className="text-sm font-medium text-danger">{hinweis}</p>}
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">

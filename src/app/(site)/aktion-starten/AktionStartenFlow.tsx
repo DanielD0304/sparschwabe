@@ -10,7 +10,7 @@ import { Feld, Input } from "@/components/ui/form";
 import { Card, Container, Eyebrow } from "@/components/ui/misc";
 import { Checkbox } from "@/components/ui/slider";
 import { Fehlerzustand } from "@/components/ui/zustaende";
-import { PRODUKTE } from "@/data/produkte";
+import { KATALOG } from "@/data/produkte";
 import { AKTION_TYP_LABEL, type AktionTyp } from "@/data/types";
 import { rechne } from "@/lib/berechnungen";
 import { AKTION_DAUER_TAGE } from "@/lib/brand";
@@ -19,7 +19,7 @@ import { PROTOTYP } from "@/lib/brand";
 import { ablage, apiSenden } from "@/lib/useApi";
 
 const SCHRITTE = ["Gruppe", "Ziel", "Kontakt", "Prüfen"] as const;
-const ALLE_PRODUKTE = PRODUKTE.map((p) => p.id); // alle Produkte sind immer bestellbar
+const ALLE_PRODUKTE = KATALOG.map((p) => p.id); // alle Produkte sind immer bestellbar
 const PROGNOSE_VERKAEUFE = 8;
 
 type Entwurf = {
@@ -310,7 +310,7 @@ export function AktionStartenFlow() {
                   ["Projekt", e.projekt, 1],
                   ["Ziel", euroGanz(Number(e.zielbetrag)), 1],
                   ["Start", e.startDatum ? datum(new Date(e.startDatum).toISOString()) + " · 3 Wochen" : "", 1],
-                  ["Produkte", `Alle ${PRODUKTE.length} Produkte – eure Unterstützer:innen wählen selbst`, -1],
+                  ["Produkte", `Alle ${KATALOG.length} Produkte – eure Unterstützer:innen wählen selbst`, -1],
                   ["Kontakt", `${e.kontaktName} · ${e.kontaktEmail} · ${e.kontaktTelefon}`, 2],
                 ].map(([k, v, s]) => (
                   <div key={k as string} className="flex flex-col gap-1 p-4 sm:flex-row sm:gap-4">

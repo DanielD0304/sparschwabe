@@ -1,11 +1,13 @@
 import { Sparkles } from "lucide-react";
 import Link from "next/link";
 import type { Produkt } from "@/data/types";
+import { grundpreisText } from "@/lib/berechnungen";
 import { euro } from "@/lib/utils";
 import { ProduktBild } from "./ProduktBild";
 import { Badge } from "./ui/misc";
 
 export function ProduktKarte({ produkt }: { produkt: Produkt }) {
+  const grundpreis = grundpreisText(produkt);
   return (
     <Link
       href={`/produkte/${produkt.id}`}
@@ -29,6 +31,7 @@ export function ProduktKarte({ produkt }: { produkt: Produkt }) {
           <div>
             <div className="text-xs text-ink-muted">Verkaufspreis</div>
             <div className="tabular font-semibold">{euro(produkt.vk)}</div>
+            <div className="tabular text-xs text-ink-muted">{produkt.inhalt}{grundpreis && ` · ${grundpreis}`}</div>
           </div>
           <div className="text-right">
             <div className="text-xs text-ink-muted">Bleibt bei euch</div>

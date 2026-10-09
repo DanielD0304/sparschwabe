@@ -1,7 +1,8 @@
 // Alle abgeleiteten Werte (Erlös, Provision, Stückzahlen) werden hier berechnet – nie gespeichert.
-import { getProdukt, PRODUKTE } from "@/data/produkte";
+import { getProdukt, imKatalog, PRODUKTE } from "@/data/produkte";
 import { SPUREN, type Aktion, type Bestellung, type Kampagne, type Produkt, type Spur, type WegStufe } from "@/data/types";
 import { BESTAETIGUNG_STUNDEN, KUCHENBASAR_ERLOES, LIEFERZEIT_TAGE, MARKT_ANTEIL } from "./brand";
+import { euro } from "./utils";
 
 const cent = (n: number) => Math.round(n * 100) / 100;
 
@@ -93,7 +94,8 @@ export function aktionKennzahlen(aktion: Aktion, alleBestellungen: Bestellung[])
     }
   }
 
-  const proProdukt = PRODUKTE.map((produkt) => {
+  // Katalogprodukte immer, ausgelaufene nur, wenn sie in dieser Aktion bestellt wurden.
+  const proProdukt = PRODUKTE.filter((produkt) => imKatalog(produkt) || produktMengen.has(produkt.id)).map((produkt) => {
       const menge = produktMengen.get(produkt.id) ?? 0;
       return { produkt, menge, gruppenanteil: cent(menge * produkt.gruppenanteil) };
     });
@@ -130,6 +132,21 @@ export function aktionKennzahlen(aktion: Aktion, alleBestellungen: Bestellung[])
     proTeilnehmer,
     ueberSammellink: { bestellungen: linkBestellungen, gruppenanteil: cent(linkAnteil) },
   };
+}
+
+// ---------- Grundpreis (PAngV: je 1 kg bzw. 1 l) ----------
+
+export function grundpreis(p: Pick<Produkt, "vk" | "grundpreis">): { betrag: number; einheit: "kg" | "l" } | null {
+  const g = p.grundpreis;
+  if (!g || "text" in g || !(g.menge > 0)) return null;
+  return { betrag: cent((p.vk / g.menge) * 1000), einheit: g.einheit === "g" ? "kg" : "l" };
+}
+
+// Anzeige, z. B. „27,80 € / kg“; null, wenn das Produkt keinen Grundpreis braucht.
+export function grundpreisText(p: Pick<Produkt, "vk" | "grundpreis">): string | null {
+  if (p.grundpreis && "text" in p.grundpreis) return p.grundpreis.text;
+  const g = grundpreis(p);
+  return g ? `${euro(g.betrag)} / ${g.einheit}` : null;
 }
 
 // ---------- Gewinnrechner ----------
