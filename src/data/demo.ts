@@ -131,6 +131,8 @@ function erzeugeBestellungen({ aktion, rng, von, bis, anteilSammellink, stopp }:
       status: "bestaetigt",
       bestaetigtAm: new Date(t).toISOString(),
       aenderungen: [],
+      uebergebenAm: null,
+      kassiertAm: null,
     });
   }
   return bestellungen.sort((a, b) => a.datum.localeCompare(b.datum));

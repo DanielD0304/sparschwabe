@@ -211,6 +211,22 @@ nicht die Steuer; Sachleistungen erscheinen nicht. Dashboard, Rechnung, Seite de
 - Protokoll: Entwurf, Stellen, Storno, Versand, Rechnungsempfänger, Zahlungen (ohne Notiztext und ohne Anschrift).
 - Nicht enthalten: Online-Zahlung, Bankabgleich, DATEV-Export.
 
+## Übergabeliste (nach der Lieferung)
+
+- Ab Status **geliefert** (auch bezahlt/abgeschlossen) zeigt das Dashboard den Tab **„Übergabe“** und öffnet ihn einmalig
+  von selbst. Je Bestellung: Besteller, Ware, Betrag und zwei Haken **übergeben** und **kassiert**, gruppiert nach
+  Teilnehmer (wer was verteilt), Sammel-Link-Bestellungen ohne Zuordnung zuletzt. Filter „Alle / Nur offene“.
+- Summen oben: zu kassieren gesamt (= Umsatz aus der Bestelltabelle), bereits kassiert, noch offen, offene Übergaben.
+- Die Haken speichert der Server mit Zeitpunkt (`bestellungen.uebergeben_am`, `kassiert_am`, Migration 0010).
+  Setzen nur mit gültigem **Verwaltungslink** (`POST /api/aktionen/[code]/uebergabe`); über eine Admin-Sitzung ohne Link
+  nur lesen. Nach der Anonymisierung nicht mehr änderbar.
+- Hinweis im Dashboard: Der Betrag an uns richtet sich nach der Rechnung, nicht nach dem, was kassiert wurde.
+- **Druckansicht** `/uebergabe/[code]` (ohne Website-Rahmen): alle Teilnehmenden je eine Seite, oder `?t=<Teilnehmer-ID>`
+  bzw. `?t=ohne` für einen Block.
+- **Teilnehmende** sehen über ihren persönlichen Link ihre eigene Liste (`/s/[code]/uebergabe?t=<Schlüssel>`, Knopf
+  „Meine Übergabeliste“ auf der Bestellseite nach der Lieferung): nur eigene Bestellungen, ohne E-Mail-Adressen, Haken nur lesen.
+- Berechnung: `uebergabeliste` in `src/lib/berechnungen.ts`.
+
 ## Löschkonzept
 
 - **Frist:** `LOESCHFRIST_TAGE` (Standard 90) nach „Abschließen“ oder „Stornieren“ einer Aktion (Zeitpunkt `abgeschlossen_am`; bei Aktionen,
@@ -374,6 +390,7 @@ Pflichtangaben stoppen zusätzlich `npm run dev` und `npm run build` mit einer L
 | Rechtstexte (Markdown) | `src/content/recht/` |
 | Löschkonzept, Auskunft | `src/server/loeschen.ts`, `src/app/api/cron/loeschen/`, `src/app/api/admin/loeschen/`, `src/app/api/admin/auskunft/` |
 | Rechnung, Zahlungen, PDF, offene Beträge | `rechnungFuerAktion` in `src/lib/berechnungen.ts`, `src/server/rechnungen.ts`, `src/server/rechnungPdf.ts`, `src/data/rechnung.ts`, `src/app/admin/(bereich)/aktionen/[code]/AbrechnungKarte.tsx`, `src/app/admin/(bereich)/abrechnung/`, `src/app/(site)/aktion/[code]/Abrechnung.tsx` |
+| Übergabeliste (Dashboard, Druck, Teilnehmende) | `uebergabeliste` in `src/lib/berechnungen.ts`, `src/app/(site)/aktion/[code]/Uebergabe.tsx`, `src/app/uebergabe/[code]/`, `src/app/s/[code]/uebergabe/`, `src/app/api/aktionen/[code]/uebergabe/`, `src/app/api/s/[code]/uebergabe/` |
 | Einkauf, Packliste, Etiketten, Lieferadresse | `src/app/admin/(bereich)/einkauf/`, `src/app/admin/(bereich)/aktionen/[code]/packliste/`, `src/lib/lieferadresse.ts`, `src/app/api/cron/erinnerungen/`, Druck-CSS in `src/app/globals.css` |
 
 ## Sicherheit und Datenschutz

@@ -89,6 +89,8 @@ async function demoAnlegen(d: DbOderTx) {
         ...b,
         datum: new Date(b.datum),
         bestaetigtAm: b.bestaetigtAm ? new Date(b.bestaetigtAm) : null,
+        uebergebenAm: b.uebergebenAm ? new Date(b.uebergebenAm) : null,
+        kassiertAm: b.kassiertAm ? new Date(b.kassiertAm) : null,
         zugriffsToken: `demo-${b.id.toLowerCase()}`,
       })),
     )

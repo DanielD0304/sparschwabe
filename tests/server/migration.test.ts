@@ -182,3 +182,23 @@ describe("Migration 0009_rechnung_zahlung", () => {
     await pg.close();
   });
 });
+
+describe("Migration 0010_uebergabe", () => {
+  it("ergänzt leere Übergabe-Spalten, bestehende Bestellungen bleiben unverändert", async () => {
+    const pg = new PGlite();
+    const vorher = ["0000_start", "0001_regeln_und_rate_limits", "0002_bestellbestaetigung", "0003_bestellaenderungen", "0004_datenschutz", "0005_loeschkonzept", "0006_admin_konten", "0007_aktionsstatus", "0008_lieferadresse", "0009_rechnung_zahlung"];
+    for (const datei of vorher) for (const s of await anweisungen(`${datei}.sql`)) await pg.exec(s);
+    await pg.exec(`
+      insert into aktionen (code, verwaltungs_token, gruppenname, typ, plz, projekt, zielbetrag, status, start_datum, end_datum, kontakt) values
+        ('ALT010', 'tok_a', 'A', 'verein', '70173', 'P', 500, 'geliefert', now() - interval '30 days', now() - interval '9 days', '{"name":"Kim"}');
+      insert into bestellungen (id, aktion_code, besteller, positionen, quelle, status, zugriffs_token) values
+        ('b_1', 'ALT010', '{"name":"Erna"}', '[{"produktId":"honig","menge":2}]', 'haustuer', 'bestaetigt', 'z_1');
+    `);
+
+    for (const s of await anweisungen("0010_uebergabe.sql")) await pg.exec(s);
+
+    const rows = await pg.query("select id, status, besteller, positionen, uebergeben_am, kassiert_am from bestellungen");
+    expect(rows.rows).toEqual([{ id: "b_1", status: "bestaetigt", besteller: { name: "Erna" }, positionen: [{ produktId: "honig", menge: 2 }], uebergeben_am: null, kassiert_am: null }]);
+    await pg.close();
+  });
+});

@@ -1,5 +1,5 @@
 // Antwortformate der API-Routen – geteilt zwischen Server und Client.
-import type { BestellWerte } from "@/lib/berechnungen";
+import type { BestellWerte, UebergabeBestellung, Uebergabeliste, UebergabeSummen } from "@/lib/berechnungen";
 import type { ProtokollEintrag } from "./admin";
 import type { Abrechnung, RechnungKurz } from "./rechnung";
 import type { Aktion, AktionNotiz, Bestellung, Kampagne, Kontaktanfrage, Zahlung } from "./types";
@@ -44,6 +44,20 @@ export type DashboardDaten = {
   // Paket 12: Abrechnung (vom Server berechnet) und gestellte Rechnungen inkl. Storno zum Herunterladen (keine Entwürfe)
   abrechnung: Abrechnung;
   rechnungen: RechnungKurz[];
+  // Paket 13: Übergabeliste ab Lieferung (vom Server berechnet), sonst null. „abhaken“: Zugriff über den Verwaltungslink
+  // (nur damit lassen sich die Haken setzen; über eine Admin-Sitzung ohne Link nur lesen).
+  uebergabe: Uebergabeliste | null;
+  abhaken: boolean;
+};
+
+// Teilnehmende über den persönlichen Link (Paket 13): nur die eigenen Bestellungen, Haken nur lesen.
+// „bereit“ = Lieferung ist da (vorher sind Bestellungen und Summen leer).
+export type TeilnehmerUebergabe = {
+  aktion: Pick<Aktion, "code" | "gruppenname" | "projekt">;
+  name: string;
+  bereit: boolean;
+  bestellungen: Omit<UebergabeBestellung, "id">[];
+  summen: UebergabeSummen | null;
 };
 
 // Teammitglieder zur Anzeige und Auswahl als Ansprechpartner (Paket 10).

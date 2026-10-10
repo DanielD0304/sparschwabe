@@ -444,6 +444,78 @@ export function packliste(aktion: Pick<Aktion, "code" | "teilnehmer">, alleBeste
   return { teilnehmer, ohneZuordnung, summe: summeZeilen, artikel: artikelSumme(summeZeilen) };
 }
 
+// ---------- Übergabe nach der Lieferung (Paket 13) ----------
+// Die Kontaktperson hakt je Bestellung „übergeben“ und „kassiert“ ab. Gruppiert wie die Packliste (eine Tüte je Teilnehmer).
+// Beträge sind die Bestellsummen (bestellWerte.umsatz) – zusammen genau der Umsatz aus aktionKennzahlen.
+
+// Ab Lieferung sichtbar; danach bis zum Abschluss (und darüber hinaus bis zur Anonymisierung) abhakbar.
+export const UEBERGABE_STATUS: readonly AktionStatus[] = ["geliefert", "bezahlt", "abgeschlossen"];
+
+export function uebergabeMoeglich(aktion: Pick<Aktion, "status" | "startDatum" | "endDatum" | "anonymisiertAm">, jetzt = Date.now()): boolean {
+  return UEBERGABE_STATUS.includes(aktionStatus(aktion, jetzt)) && !aktion.anonymisiertAm;
+}
+
+export type UebergabeFeld = "uebergeben" | "kassiert";
+
+export type UebergabeBestellung = {
+  id: string;
+  besteller: string;
+  positionen: { produktId: string; name: string; menge: number }[];
+  artikel: number;
+  betrag: number;
+  uebergebenAm: string | null;
+  kassiertAm: string | null;
+};
+
+export type UebergabeSummen = {
+  zuKassieren: number;
+  kassiert: number;
+  offen: number;
+  anzahl: number; // Bestellungen
+  offeneUebergaben: number;
+};
+
+export type UebergabeBlock = UebergabeSummen & { teilnehmerId: string | null; name: string; bestellungen: UebergabeBestellung[] };
+
+export type Uebergabeliste = { bloecke: UebergabeBlock[]; summen: UebergabeSummen };
+
+// Erledigt = übergeben und kassiert. Für den Filter „offen“.
+export const uebergabeErledigt = (b: Pick<UebergabeBestellung, "uebergebenAm" | "kassiertAm">) => !!b.uebergebenAm && !!b.kassiertAm;
+
+function uebergabeSummen(liste: UebergabeBestellung[]): UebergabeSummen {
+  const zuKassieren = cent(liste.reduce((s, b) => s + b.betrag, 0));
+  const kassiert = cent(liste.reduce((s, b) => s + (b.kassiertAm ? b.betrag : 0), 0));
+  return {
+    zuKassieren,
+    kassiert,
+    offen: cent(zuKassieren - kassiert),
+    anzahl: liste.length,
+    offeneUebergaben: liste.filter((b) => !b.uebergebenAm).length,
+  };
+}
+
+// Teilnehmende nach Namen, „Ohne Zuordnung (Sammel-Link)“ zuletzt – die übergibt die Kontaktperson selbst.
+export function uebergabeliste(aktion: Pick<Aktion, "code" | "teilnehmer">, alleBestellungen: Bestellung[]): Uebergabeliste {
+  const original = new Map(alleBestellungen.map((b) => [b.id, b]));
+  const pack = packliste(aktion, alleBestellungen);
+  const bloecke = [...pack.teilnehmer, ...(pack.ohneZuordnung ? [pack.ohneZuordnung] : [])].map((block): UebergabeBlock => {
+    const bestellungen = block.bestellungen.map((b): UebergabeBestellung => {
+      const o = original.get(b.id);
+      return {
+        id: b.id,
+        besteller: b.besteller,
+        positionen: b.positionen.map((z) => ({ produktId: z.produkt.id, name: z.produkt.name, menge: z.menge })),
+        artikel: b.artikel,
+        betrag: b.betrag,
+        uebergebenAm: o?.uebergebenAm ?? null,
+        kassiertAm: o?.kassiertAm ?? null,
+      };
+    });
+    return { teilnehmerId: block.teilnehmerId, name: block.name, bestellungen, ...uebergabeSummen(bestellungen) };
+  });
+  return { bloecke, summen: uebergabeSummen(bloecke.flatMap((b) => b.bestellungen)) };
+}
+
 export type EinkaufsZeile = { produkt: Produkt; jeAktion: Record<string, number>; menge: number };
 
 export type Einkaufsliste = {

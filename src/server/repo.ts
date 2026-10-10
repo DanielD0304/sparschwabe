@@ -27,6 +27,8 @@ import {
   bestellungVerfallen,
   STATUS_LABEL,
   statusUebergangErlaubt,
+  uebergabeMoeglich,
+  type UebergabeFeld,
   verlaengerbar,
   VERLAENGERUNG_MAX_TAGE,
   wegStand,
@@ -78,6 +80,8 @@ const zuBestellung = ({ zugriffsToken: _, ...r }: BestellungRow): Bestellung => 
   ...r,
   datum: r.datum.toISOString(),
   bestaetigtAm: r.bestaetigtAm?.toISOString() ?? null,
+  uebergebenAm: r.uebergebenAm?.toISOString() ?? null,
+  kassiertAm: r.kassiertAm?.toISOString() ?? null,
 });
 
 // Zentrale Regel: Gruppe, Admin und öffentliche Seiten bekommen nur bestätigte Bestellungen (siehe bestellungZaehlt).
@@ -502,6 +506,31 @@ export async function bestellungVerwaltenBestaetigen(code: string, id: string): 
       .where(eq(bestellungen.id, bestellung.id))
       .returning();
     return { bestellung: zuBestellung(row), aktion };
+  });
+}
+
+// ---------- Übergabe nach der Lieferung (Paket 13) ----------
+
+// Haken „übergeben“ bzw. „kassiert“ setzen (Zeitpunkt jetzt) oder entfernen. Ein schon gesetzter Haken behält seinen Zeitpunkt.
+// Nur bestätigte Bestellungen, nur ab Lieferung und solange die Aktion nicht anonymisiert ist.
+export async function uebergabeSetzen(code: string, id: string, feld: UebergabeFeld, erledigt: boolean): Promise<Bestellung> {
+  const d = await db();
+  return d.transaction(async (tx) => {
+    // Gleiche Sperr-Reihenfolge wie verwaltbareBestellung: erst Bestellung, dann Aktion
+    const [row] = await tx
+      .select()
+      .from(bestellungen)
+      .where(and(eq(bestellungen.id, id), eq(bestellungen.aktionCode, code.toUpperCase()), nurBestaetigt))
+      .for("update");
+    if (!row) throw new Ablehnung(404, "Diese Bestellung haben wir nicht gefunden.");
+    const geladen = await aktionLesen(tx, row.aktionCode, "share");
+    if (!geladen) throw new Ablehnung(404, "Diese Bestellung haben wir nicht gefunden.");
+    if (!uebergabeMoeglich(geladen.aktion)) throw new Ablehnung(409, "Abhaken geht erst, wenn die Lieferung bei euch angekommen ist.");
+    const spalte = feld === "uebergeben" ? "uebergebenAm" : "kassiertAm";
+    const wert = erledigt ? (row[spalte] ?? new Date()) : null;
+    if (wert === row[spalte]) return zuBestellung(row);
+    const [neu] = await tx.update(bestellungen).set({ [spalte]: wert }).where(eq(bestellungen.id, row.id)).returning();
+    return zuBestellung(neu);
   });
 }
 

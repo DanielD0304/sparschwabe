@@ -8,7 +8,7 @@ export default function robots(): MetadataRoute.Robots {
   }
   return {
     // Private Bereiche: Dashboards, Sammel-Links und Bestelllinks enthalten Gruppen- und Bestelldaten.
-    rules: [{ userAgent: "*", allow: "/", disallow: ["/admin", "/aktion/", "/s/", "/bestellung/", "/api/"] }],
+    rules: [{ userAgent: "*", allow: "/", disallow: ["/admin", "/aktion/", "/s/", "/bestellung/", "/uebergabe/", "/api/"] }],
     sitemap: `${SITE_URL}/sitemap.xml`,
     host: SITE_URL,
   };
