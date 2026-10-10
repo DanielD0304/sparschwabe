@@ -17,6 +17,7 @@ import {
   type NotizTyp,
   type Rechnungsempfaenger,
   type Spur,
+  type StartSchritt,
   type Teilnehmer,
 } from "@/data/types";
 import {
@@ -36,6 +37,7 @@ import {
 } from "@/lib/berechnungen";
 import { AKTION_DAUER_TAGE, BESTAETIGUNG_STUNDEN, LIEFERADRESSE_ERINNERUNG_TAGE } from "@/lib/brand";
 import { gleicheAdresse, lieferadressePruefen } from "@/lib/lieferadresse";
+import { START_ASSISTENT_STATUS, startSchrittAbhakbar } from "@/lib/startAssistent";
 import { rechnungsempfaengerPruefen } from "@/lib/rechnungsempfaenger";
 import { neueId, neuerCode } from "@/lib/utils";
 import { db, type DbOderTx, type Tx } from "./db";
@@ -71,6 +73,7 @@ function zuAktion(r: AktionRow, tn: Teilnehmer[]): Aktion {
     verlaengertAm: r.verlaengertAm?.toISOString() ?? null,
     lieferadresse: r.lieferadresse ?? null,
     rechnungsempfaenger: r.rechnungsempfaenger ?? null,
+    startHaken: r.startHaken ?? {},
   };
 }
 
@@ -717,6 +720,28 @@ export async function lieferadresseSetzen(
     if (gleicheAdresse(vorher, adresse)) return { aktion, vorher };
     const [row] = await tx.update(aktionen).set({ lieferadresse: adresse }).where(eq(aktionen.code, aktion.code)).returning();
     return { aktion: zuAktion(row, aktion.teilnehmer), vorher };
+  });
+}
+
+// ---------- Start-Assistent (Paket 14) ----------
+
+// Schritt von Hand abhaken (Zeitpunkt jetzt) oder Haken entfernen. Nur Schritte, die sich nicht nur selbst abhaken,
+// und nur solange gesammelt wird. Ein schon gesetzter Haken behält seinen Zeitpunkt.
+export async function startHakenSetzen(code: string, schritt: StartSchritt, erledigt: boolean, jetzt = Date.now()): Promise<Aktion> {
+  if (!startSchrittAbhakbar(schritt)) throw new Ablehnung(400, "Dieser Schritt hakt sich von selbst ab.");
+  const d = await db();
+  return d.transaction(async (tx) => {
+    const { aktion } = await aenderbareAktion(tx, code);
+    if (!START_ASSISTENT_STATUS.includes(aktionStatus(aktion, jetzt))) throw new Ablehnung(409, "Der Start-Assistent ist nur bis zum Bestellschluss da.");
+    const haken = aktion.startHaken ?? {};
+    if (!!haken[schritt] === erledigt) return aktion;
+    const { [schritt]: _, ...rest } = haken;
+    const [row] = await tx
+      .update(aktionen)
+      .set({ startHaken: erledigt ? { ...rest, [schritt]: new Date(jetzt).toISOString() } : rest })
+      .where(eq(aktionen.code, aktion.code))
+      .returning();
+    return zuAktion(row, aktion.teilnehmer);
   });
 }
 

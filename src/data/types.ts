@@ -51,7 +51,15 @@ export type Aktion = {
   lieferadresse?: Lieferadresse | null;
   // Paket 12: abweichender Rechnungsempfänger. Ohne Angabe geht die Rechnung an Gruppenname, Kontaktperson und Lieferadresse.
   rechnungsempfaenger?: Rechnungsempfaenger | null;
+  // Paket 14: Start-Assistent – von der Kontaktperson abgehakte Schritte (Schritt → ISO-Zeitpunkt)
+  startHaken?: StartHaken;
 };
+
+// ---------- Start-Assistent (Paket 14) ----------
+// Reihenfolge = Anzeige im Dashboard. Welche Schritte sich selbst abhaken, steht in src/lib/startAssistent.ts.
+export const START_SCHRITTE = ["team", "mitmachen", "ersteBestellung", "sammellink", "lieferadresse"] as const;
+export type StartSchritt = (typeof START_SCHRITTE)[number];
+export type StartHaken = Partial<Record<StartSchritt, string>>;
 
 // Empfänger ist immer die Kontaktperson (kontakt.name); „zusatz“ z. B. „c/o Vereinsheim“ oder „Hinterhaus“ (optional).
 export type Lieferadresse = { strasse: string; zusatz: string; plz: string; ort: string };
