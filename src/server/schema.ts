@@ -94,6 +94,10 @@ export const bestellungen = pgTable(
     zugriffsToken: text("zugriffs_token").notNull().unique(),
     // Änderungen und Storno durch die bestellende Person (Zeitpunkt, alte und neue Positionen)
     aenderungen: jsonb("aenderungen").$type<BestellAenderung[]>().notNull().default([]),
+    // Paket 13: Übergabeliste der Kontaktperson nach der Lieferung – wann die Ware übergeben und das Geld kassiert wurde.
+    // Nur über den Verwaltungslink änderbar; null = noch offen.
+    uebergebenAm: timestamp("uebergeben_am", { withTimezone: true }),
+    kassiertAm: timestamp("kassiert_am", { withTimezone: true }),
   },
   (t) => [index("bestellungen_aktion_idx").on(t.aktionCode)],
 );

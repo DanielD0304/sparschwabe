@@ -214,6 +214,10 @@ function SammelLinkInhalt() {
               </p>
             </>
           )}
+          {/* Paket 13: Teilnehmende sehen über ihren persönlichen Link, was sie wem bringen */}
+          {persoenlich && schluessel && (statusJetzt === "geliefert" || statusJetzt === "bezahlt" || statusJetzt === "abgeschlossen") && (
+            <Button asChild className="mt-4 mr-2"><Link href={`/s/${aktion.code}/uebergabe?t=${encodeURIComponent(schluessel)}`}>Meine Übergabeliste</Link></Button>
+          )}
           <Button asChild variant="secondary" className="mt-4"><Link href="/">Zur Startseite</Link></Button>
         </div>
       ) : phase === "auswahl" ? (

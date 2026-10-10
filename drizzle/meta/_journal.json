@@ -71,6 +71,13 @@
       "when": 1791579292713,
       "tag": "0009_rechnung_zahlung",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1791582020406,
+      "tag": "0010_uebergabe",
+      "breakpoints": true
     }
   ]
 }

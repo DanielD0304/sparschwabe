@@ -101,6 +101,9 @@ export type Bestellung = {
   status: BestellStatus;
   bestaetigtAm: string | null; // ISO
   aenderungen: BestellAenderung[];
+  // Paket 13: Übergabeliste nach der Lieferung (ISO-Zeitpunkt, null = offen). Setzt nur die Kontaktperson.
+  uebergebenAm: string | null;
+  kassiertAm: string | null;
 };
 
 export type Kategorie = "Textil" | "Küche" | "Zuhause" | "Bad" | "Unterwegs" | "Papeterie";

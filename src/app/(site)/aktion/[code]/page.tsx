@@ -24,10 +24,12 @@ import { Abrechnung } from "./Abrechnung";
 import { BestellTabelle } from "./BestellTabelle";
 import { HaustuerErfassung } from "./HaustuerErfassung";
 import { TeamListe } from "./TeamListe";
+import { Uebergabe } from "./Uebergabe";
 import { VerwaltungslinkErneuern } from "./VerwaltungslinkErneuern";
 import { ProduktUebersicht, Rangliste, Verlauf, Verteilung } from "./Auswertungen";
 
 const TABS = [
+  { id: "uebergabe", label: "Übergabe" }, // nur ab Lieferung (Paket 13)
   { id: "uebersicht", label: "Übersicht" },
   { id: "team", label: "Team" },
   { id: "bestellungen", label: "Bestellungen" },
@@ -59,6 +61,16 @@ function Dashboard() {
     if (daten && token) ablage.schreiben(merk, token);
   }, [daten, token, merk]);
   const [tab, setTab] = useState<TabId>("uebersicht");
+  // Ab Lieferung öffnet das Dashboard einmalig direkt die Übergabeliste
+  const mitUebergabe = !!daten?.uebergabe;
+  const [uebergabeGezeigt, setUebergabeGezeigt] = useState(false);
+  useEffect(() => {
+    if (mitUebergabe && !uebergabeGezeigt) {
+      setTab("uebergabe");
+      setUebergabeGezeigt(true);
+    }
+    if (!mitUebergabe && tab === "uebergabe") setTab("uebersicht"); // Status zurückgesetzt
+  }, [mitUebergabe, uebergabeGezeigt, tab]);
   const [neuBanner, setNeuBanner] = useState(params.get("neu") === "1");
   const [wahlFehler, setWahlFehler] = useState<string | null>(null);
   const aktion = daten?.aktion;
@@ -216,7 +228,7 @@ function Dashboard() {
 
         {/* Tabs */}
         <div role="tablist" aria-label="Dashboard-Bereiche" className="mt-10 flex gap-1 overflow-x-auto border-b border-line">
-          {TABS.map((t) => (
+          {TABS.filter((t) => t.id !== "uebergabe" || daten.uebergabe).map((t) => (
             <button
               key={t.id}
               role="tab"
@@ -236,6 +248,9 @@ function Dashboard() {
         </div>
 
         <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="pt-6">
+          {tab === "uebergabe" && daten.uebergabe && (
+            <Uebergabe aktion={aktion} liste={daten.uebergabe} abhaken={daten.abhaken} token={token ?? null} onGeaendert={neuLaden} />
+          )}
           {tab === "uebersicht" && (
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
               <Card>

@@ -43,11 +43,16 @@ export async function adminPruefen(berechtigung: Berechtigung): Promise<AdminNut
 // Dashboard-Zugriff: Verwaltungslink (Token) der Aktion oder Admin-Sitzung. Schreiben über die Admin-Sitzung
 // (ohne Verwaltungslink) braucht mindestens die Rolle „team“.
 export async function darfVerwalten(token: string | null | undefined, sollToken: string, art: "lesen" | "schreiben" = "schreiben"): Promise<boolean> {
-  if (token && token.length === sollToken.length && timingSafeEqual(Buffer.from(token), Buffer.from(sollToken))) return true;
+  if (verwaltungslinkGueltig(token, sollToken)) return true;
   const nutzer = await aktuellerAdmin();
   if (!nutzer) return false;
   if (art === "schreiben" && !darf(nutzer.rolle, "team")) throw new Ablehnung(403, "Dafür fehlt dir die Berechtigung.");
   return true;
+}
+
+// Nur der Verwaltungslink selbst, ohne Admin-Sitzung als Ersatz (z. B. Übergabe-Haken, Paket 13: Sache der Gruppe).
+export function verwaltungslinkGueltig(token: string | null | undefined, sollToken: string): boolean {
+  return !!token && token.length === sollToken.length && timingSafeEqual(Buffer.from(token), Buffer.from(sollToken));
 }
 
 // Cron-Routen (Löschfrist, Erinnerungen): Kopfzeile „Authorization: Bearer <CRON_SECRET>“ (Vercel setzt sie selbst).
