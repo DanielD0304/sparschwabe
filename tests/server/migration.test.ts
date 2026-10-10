@@ -202,3 +202,21 @@ describe("Migration 0010_uebergabe", () => {
     await pg.close();
   });
 });
+
+describe("Migration 0011_start_assistent", () => {
+  it("ergänzt leere Start-Haken, bestehende Aktionen bleiben unverändert", async () => {
+    const pg = new PGlite();
+    const vorher = ["0000_start", "0001_regeln_und_rate_limits", "0002_bestellbestaetigung", "0003_bestellaenderungen", "0004_datenschutz", "0005_loeschkonzept", "0006_admin_konten", "0007_aktionsstatus", "0008_lieferadresse", "0009_rechnung_zahlung", "0010_uebergabe"];
+    for (const datei of vorher) for (const s of await anweisungen(`${datei}.sql`)) await pg.exec(s);
+    await pg.exec(`
+      insert into aktionen (code, verwaltungs_token, gruppenname, typ, plz, projekt, zielbetrag, status, start_datum, end_datum, kontakt) values
+        ('ALT011', 'tok_a', 'A', 'verein', '70173', 'P', 500, 'laufend', now() - interval '2 days', now() + interval '19 days', '{"name":"Kim"}');
+    `);
+
+    for (const s of await anweisungen("0011_start_assistent.sql")) await pg.exec(s);
+
+    const rows = await pg.query("select code, gruppenname, status, kontakt, start_haken from aktionen");
+    expect(rows.rows).toEqual([{ code: "ALT011", gruppenname: "A", status: "laufend", kontakt: { name: "Kim" }, start_haken: {} }]);
+    await pg.close();
+  });
+});

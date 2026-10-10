@@ -25,7 +25,7 @@ export const korbAendern = (korb: Korb, id: string, delta: number): Korb => ({
 
 // Katalog plus Produkte, die in einer bestehenden Bestellung stehen, aber nicht mehr im Katalog sind.
 // Letztere lassen sich nur verringern (der Server prüft dasselbe in sortimentPruefen).
-function auswahlListe(bisher?: Korb): Produkt[] {
+export function auswahlListe(bisher?: Korb): Produkt[] {
   const ausgelaufen = Object.entries(bisher ?? {})
     .filter(([, m]) => m > 0)
     .map(([id]) => getProdukt(id))

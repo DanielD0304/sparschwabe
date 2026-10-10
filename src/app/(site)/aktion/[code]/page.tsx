@@ -23,6 +23,8 @@ import { ablage, apiSenden, useApi } from "@/lib/useApi";
 import { Abrechnung } from "./Abrechnung";
 import { BestellTabelle } from "./BestellTabelle";
 import { HaustuerErfassung } from "./HaustuerErfassung";
+import { Materialien } from "./Materialien";
+import { StartAssistent } from "./StartAssistent";
 import { TeamListe } from "./TeamListe";
 import { Uebergabe } from "./Uebergabe";
 import { VerwaltungslinkErneuern } from "./VerwaltungslinkErneuern";
@@ -33,6 +35,7 @@ const TABS = [
   { id: "uebersicht", label: "Übersicht" },
   { id: "team", label: "Team" },
   { id: "bestellungen", label: "Bestellungen" },
+  { id: "materialien", label: "Materialien" }, // nur solange gesammelt wird (Paket 14)
   { id: "verteilung", label: "Packliste" },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
@@ -60,7 +63,8 @@ function Dashboard() {
   useEffect(() => {
     if (daten && token) ablage.schreiben(merk, token);
   }, [daten, token, merk]);
-  const [tab, setTab] = useState<TabId>("uebersicht");
+  // ?tab=… öffnet einen Bereich direkt (z. B. „materialien“ beim Zurückkommen aus einer Druckvorlage)
+  const [tab, setTab] = useState<TabId>(() => TABS.find((t) => t.id === params.get("tab"))?.id ?? "uebersicht");
   // Ab Lieferung öffnet das Dashboard einmalig direkt die Übergabeliste
   const mitUebergabe = !!daten?.uebergabe;
   const [uebergabeGezeigt, setUebergabeGezeigt] = useState(false);
@@ -119,6 +123,13 @@ function Dashboard() {
   const phase = aktionPhase(aktion);
   const status = aktionStatus(aktion);
   const sammeln = phase === "sammeln" || phase === "vorbereitung";
+  const sichtbar = TABS.filter((t) => (t.id !== "uebergabe" || daten.uebergabe) && (t.id !== "materialien" || sammeln));
+  const aktiverTab: TabId = sichtbar.some((t) => t.id === tab) ? tab : "uebersicht";
+  // Sprung aus dem Start-Assistenten: Tab öffnen bzw. zur Lieferadresse scrollen
+  const zuZiel = (ziel: TabId | "lieferadresse") => {
+    if (ziel !== "lieferadresse") setTab(ziel);
+    requestAnimationFrame(() => document.getElementById(ziel === "lieferadresse" ? "lieferadresse" : "dashboard-tabs")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  };
 
   return (
     <>
@@ -166,6 +177,8 @@ function Dashboard() {
             </button>
           </div>
         )}
+
+        {daten.start && <StartAssistent aktion={aktion} daten={daten.start} token={token ?? null} onGeaendert={neuLaden} onZiel={zuZiel} />}
 
         {/* Kennzahlen */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.6fr_1fr]">
@@ -227,18 +240,18 @@ function Dashboard() {
         )}
 
         {/* Tabs */}
-        <div role="tablist" aria-label="Dashboard-Bereiche" className="mt-10 flex gap-1 overflow-x-auto border-b border-line">
-          {TABS.filter((t) => t.id !== "uebergabe" || daten.uebergabe).map((t) => (
+        <div id="dashboard-tabs" role="tablist" aria-label="Dashboard-Bereiche" className="mt-10 flex scroll-mt-4 gap-1 overflow-x-auto border-b border-line">
+          {sichtbar.map((t) => (
             <button
               key={t.id}
               role="tab"
               id={`tab-${t.id}`}
-              aria-selected={tab === t.id}
+              aria-selected={aktiverTab === t.id}
               aria-controls={`panel-${t.id}`}
               onClick={() => setTab(t.id)}
               className={cn(
                 "-mb-px shrink-0 border-b-3 px-4 py-3 font-semibold transition-colors",
-                tab === t.id ? "border-primary text-ink" : "border-transparent text-ink-muted hover:text-ink",
+                aktiverTab === t.id ? "border-primary text-ink" : "border-transparent text-ink-muted hover:text-ink",
               )}
             >
               {t.label}
@@ -247,11 +260,11 @@ function Dashboard() {
           ))}
         </div>
 
-        <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="pt-6">
-          {tab === "uebergabe" && daten.uebergabe && (
+        <div role="tabpanel" id={`panel-${aktiverTab}`} aria-labelledby={`tab-${aktiverTab}`} className="pt-6">
+          {aktiverTab === "uebergabe" && daten.uebergabe && (
             <Uebergabe aktion={aktion} liste={daten.uebergabe} abhaken={daten.abhaken} token={token ?? null} onGeaendert={neuLaden} />
           )}
-          {tab === "uebersicht" && (
+          {aktiverTab === "uebersicht" && (
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
               <Card>
                 <h2 className="text-xl font-bold">Rangliste</h2>
@@ -271,7 +284,7 @@ function Dashboard() {
               </div>
             </div>
           )}
-          {tab === "team" && (
+          {aktiverTab === "team" && (
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_1.2fr]">
               <div className="space-y-4">
                 {sammeln && <MitmachenLinkBox aktion={aktion} />}
@@ -282,7 +295,7 @@ function Dashboard() {
               <TeamListe aktion={aktion} k={k} />
             </div>
           )}
-          {tab === "bestellungen" && (
+          {aktiverTab === "bestellungen" && (
             <div className="space-y-6">
               {phase === "sammeln" && <HaustuerErfassung aktion={aktion} token={token ?? null} onGespeichert={neuLaden} />}
               <BestellTabelle
@@ -295,7 +308,8 @@ function Dashboard() {
               />
             </div>
           )}
-          {tab === "verteilung" && (
+          {aktiverTab === "materialien" && <Materialien aktion={aktion} token={token ?? null} />}
+          {aktiverTab === "verteilung" && (
             <div>
               <h2 className="text-xl font-bold">Packliste: Wer bekommt welche Ware?</h2>
               <p className="mb-4 mt-1 text-[15px] text-ink-muted">
@@ -412,7 +426,7 @@ function LieferadresseKarte({
   const aenderbar = status === "vorbereitung" || status === "laufend" || status === "pausiert" || status === "bestellschluss";
   const fehlt = !aktion.lieferadresse;
   return (
-    <Card className={cn(fehlt && "border-primary/40 bg-primary-soft/40")}>
+    <Card id="lieferadresse" className={cn("scroll-mt-4", fehlt && "border-primary/40 bg-primary-soft/40")}>
       <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-ink-muted">
         <MapPin className="size-4" aria-hidden /> Lieferadresse
       </p>

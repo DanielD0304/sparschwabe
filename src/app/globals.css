@@ -86,6 +86,12 @@
   }
 }
 
+/* Druckmaterial (Paket 14): Flächen wie Zielbalken und QR-Code auch dann drucken, wenn „Hintergrundgrafiken“ aus ist */
+.druck-farbe {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

@@ -227,6 +227,31 @@ nicht die Steuer; Sachleistungen erscheinen nicht. Dashboard, Rechnung, Seite de
   „Meine Übergabeliste“ auf der Bestellseite nach der Lieferung): nur eigene Bestellungen, ohne E-Mail-Adressen, Haken nur lesen.
 - Berechnung: `uebergabeliste` in `src/lib/berechnungen.ts`.
 
+## Start-Assistent und Druckmaterial
+
+- **Start-Assistent** oben im Dashboard, solange gesammelt wird (Vorbereitung, laufend, pausiert) und die Aktion jung ist
+  (`START_ASSISTENT_TAGE`, Standard 7 Tage ab Start) oder die Checkliste noch unvollständig ist. Fünf Schritte:
+  Team informieren, Mitmachen-Link teilen, erste Bestellung, Sammel-Link in die Elterngruppe, Lieferadresse eintragen.
+  „Erste Bestellung“ und „Lieferadresse“ haken sich aus den Daten ab; Mitmachen- und Sammel-Link auch (erste:r
+  Teilnehmende bzw. erste bestätigte Sammel-Link-Bestellung), lassen sich aber auch von Hand abhaken.
+- Von Hand gesetzte Haken speichert der Server mit Zeitpunkt (`aktionen.start_haken`, Migration 0011). Setzen nur mit
+  gültigem **Verwaltungslink** (`POST /api/aktionen/[code]/start`); über eine Admin-Sitzung ohne Link nur lesen.
+- Dashboard-Tab **„Materialien“** (bis zum Bestellschluss): Textvorlagen für **WhatsApp**, **E-Mail** und **Elternbrief**
+  (bei Vereinen „Infobrief“) mit Gruppenname, Projekt, Ziel, Bestellschluss und Sammel-Link – kopieren, per WhatsApp
+  teilen bzw. im Mailprogramm öffnen.
+- **Druckvorlagen** `/druck/[code]/[vorlage]?format=…` (ohne Website-Rahmen, Zugriff wie das Dashboard), gedruckt über den
+  Druckdialog des Browsers (dort auch „Als PDF speichern“); Seitengröße setzt die Vorlage selbst:
+  - `elternbrief` – A4 hoch, Brief mit QR-Code, Bestellschluss und Zielbalken
+  - `flyer` – `a5` oder `a4-2` (zwei A5-Flyer auf A4 quer, mit Schnittlinie)
+  - `plakat` – `a4` oder `a3`, Zielbalken mit Vierteln zum Ausmalen
+  - `bestellzettel` – A4 quer: alle Produkte mit `imKatalog: true` (Preis, Inhalt, Grundpreis) in derselben Reihenfolge
+    wie die Haustür-Erfassung; Spalten „Verkauft von“, Kundin/Kunde, E-Mail (freiwillig), Menge je Produkt, Betrag;
+    Hinweis auf Barzahlung bei Übergabe.
+- **QR-Code** führt auf den Sammel-Link (`/s/CODE`, Adresse der aufgerufenen Seite). Erzeugt im Browser mit
+  `qrcode-generator` (klein, ohne Abhängigkeiten, keine externen Dienste); `src/lib/qr.ts`, `src/components/QrCode.tsx`.
+  In den Tests liest `jsqr` (nur Entwicklungsabhängigkeit) den Code zurück und prüft die Adresse.
+- Texte: `src/lib/vorlagen.ts`; Checkliste: `src/lib/startAssistent.ts`.
+
 ## Löschkonzept
 
 - **Frist:** `LOESCHFRIST_TAGE` (Standard 90) nach „Abschließen“ oder „Stornieren“ einer Aktion (Zeitpunkt `abgeschlossen_am`; bei Aktionen,
@@ -391,6 +416,7 @@ Pflichtangaben stoppen zusätzlich `npm run dev` und `npm run build` mit einer L
 | Löschkonzept, Auskunft | `src/server/loeschen.ts`, `src/app/api/cron/loeschen/`, `src/app/api/admin/loeschen/`, `src/app/api/admin/auskunft/` |
 | Rechnung, Zahlungen, PDF, offene Beträge | `rechnungFuerAktion` in `src/lib/berechnungen.ts`, `src/server/rechnungen.ts`, `src/server/rechnungPdf.ts`, `src/data/rechnung.ts`, `src/app/admin/(bereich)/aktionen/[code]/AbrechnungKarte.tsx`, `src/app/admin/(bereich)/abrechnung/`, `src/app/(site)/aktion/[code]/Abrechnung.tsx` |
 | Übergabeliste (Dashboard, Druck, Teilnehmende) | `uebergabeliste` in `src/lib/berechnungen.ts`, `src/app/(site)/aktion/[code]/Uebergabe.tsx`, `src/app/uebergabe/[code]/`, `src/app/s/[code]/uebergabe/`, `src/app/api/aktionen/[code]/uebergabe/`, `src/app/api/s/[code]/uebergabe/` |
+| Start-Assistent, Textvorlagen, Druckmaterial | `src/lib/startAssistent.ts`, `src/lib/vorlagen.ts`, `src/lib/qr.ts`, `src/components/QrCode.tsx`, `src/app/(site)/aktion/[code]/StartAssistent.tsx`, `src/app/(site)/aktion/[code]/Materialien.tsx`, `src/app/druck/[code]/`, `src/app/api/aktionen/[code]/start/` |
 | Einkauf, Packliste, Etiketten, Lieferadresse | `src/app/admin/(bereich)/einkauf/`, `src/app/admin/(bereich)/aktionen/[code]/packliste/`, `src/lib/lieferadresse.ts`, `src/app/api/cron/erinnerungen/`, Druck-CSS in `src/app/globals.css` |
 
 ## Sicherheit und Datenschutz

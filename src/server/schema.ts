@@ -18,6 +18,7 @@ import {
   type Rechnungsempfaenger,
   type RechnungStatus,
   type Spur,
+  type StartHaken,
   type WegStufe,
   type ZahlungsArt,
 } from "@/data/types";
@@ -55,6 +56,8 @@ export const aktionen = pgTable(
   lieferadresseErinnertAm: timestamp("lieferadresse_erinnert_am", { withTimezone: true }),
   // Paket 12: abweichender Rechnungsempfänger (sonst Gruppe, Kontaktperson, Lieferadresse). Wird mit der Aktion anonymisiert.
   rechnungsempfaenger: jsonb("rechnungsempfaenger").$type<Rechnungsempfaenger>(),
+  // Paket 14: Start-Assistent im Dashboard – von Hand abgehakte Schritte (Schritt → Zeitpunkt). Keine Personendaten.
+  startHaken: jsonb("start_haken").$type<StartHaken>().notNull().default({}),
   erstellt: timestamp("erstellt", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [check("aktionen_status_check", sql.raw(`${"status"} in (${AKTION_STATUS.map((s) => `'${s}'`).join(", ")})`))],

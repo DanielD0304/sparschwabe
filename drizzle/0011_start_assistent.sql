@@ -1,0 +1,2 @@
+-- Paket 14: Start-Assistent – abgehakte Schritte je Aktion. Neue Spalte mit leerem Standardwert; bestehende Daten bleiben unverändert.
+ALTER TABLE "aktionen" ADD COLUMN "start_haken" jsonb DEFAULT '{}'::jsonb NOT NULL;

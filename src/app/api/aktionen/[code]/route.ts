@@ -1,6 +1,7 @@
 // Dashboard-Daten einer Aktion – nur mit Verwaltungslink (?k=…) oder Admin-Sitzung.
 import type { DashboardDaten } from "@/data/api";
 import { uebergabeliste, uebergabeMoeglich, UEBERGABE_STATUS, aktionStatus } from "@/lib/berechnungen";
+import { startAssistentZeigen, startCheckliste } from "@/lib/startAssistent";
 import { darfVerwalten, fehler, ok, sicher, verwaltungslinkGueltig } from "@/server/http";
 import { abrechnungBerechnen, kurz, ladeRechnungen, ladeZahlungen } from "@/server/rechnungen";
 import { ladeAktion, ladeAnsprechpartner, ladeBestellungen, ladeKampagnen, ladeWeitereBestellungen } from "@/server/repo";
@@ -24,6 +25,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ code: st
       ladeRechnungen(code),
       ladeZahlungen(code),
     ]);
+    const start = startCheckliste(geladen.aktion, bestellungen, verwaltungslinkGueltig(k, geladen.token));
     return ok<DashboardDaten>({
       aktion: geladen.aktion,
       bestellungen,
@@ -35,6 +37,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ code: st
       rechnungen: rechnungen.filter((r) => r.status !== "entwurf").map(kurz),
       uebergabe: UEBERGABE_STATUS.includes(aktionStatus(geladen.aktion)) ? uebergabeliste(geladen.aktion, bestellungen) : null,
       abhaken: uebergabeMoeglich(geladen.aktion) && verwaltungslinkGueltig(k, geladen.token),
+      start: startAssistentZeigen(geladen.aktion, start) ? start : null,
     });
   });
 }

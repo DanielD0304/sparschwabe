@@ -1,4 +1,5 @@
 // Antwortformate der API-Routen – geteilt zwischen Server und Client.
+import type { StartAssistent } from "@/lib/startAssistent";
 import type { BestellWerte, UebergabeBestellung, Uebergabeliste, UebergabeSummen } from "@/lib/berechnungen";
 import type { ProtokollEintrag } from "./admin";
 import type { Abrechnung, RechnungKurz } from "./rechnung";
@@ -48,6 +49,8 @@ export type DashboardDaten = {
   // (nur damit lassen sich die Haken setzen; über eine Admin-Sitzung ohne Link nur lesen).
   uebergabe: Uebergabeliste | null;
   abhaken: boolean;
+  // Paket 14: Start-Assistent (Checkliste der ersten Tage), solange er angezeigt wird, sonst null
+  start: StartAssistent | null;
 };
 
 // Teilnehmende über den persönlichen Link (Paket 13): nur die eigenen Bestellungen, Haken nur lesen.
