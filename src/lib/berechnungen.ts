@@ -37,9 +37,9 @@ export type AktionKennzahlen = BestellWerte & {
   bestellungen: number;
   fortschritt: number; // 0..1+, nicht gekappt
   restZumZiel: number;
-  proProdukt: { produkt: Produkt; menge: number; gruppenanteil: number }[];
+  proProdukt: { produkt: Produkt; menge: number; umsatz: number; gruppenanteil: number }[];
   proTeilnehmer: { teilnehmerId: string | null; name: string; artikel: number; gruppenanteil: number }[];
-  ueberSammellink: { bestellungen: number; gruppenanteil: number };
+  ueberSammellink: { bestellungen: number; umsatz: number; gruppenanteil: number };
 };
 
 // Nur bestätigte Bestellungen zählen – für Zielbalken, Rangliste, Packliste, Rechnung und öffentliche Zahlen.
@@ -75,6 +75,7 @@ export function aktionKennzahlen(aktion: Aktion, alleBestellungen: Bestellung[])
   const teilnehmerWerte = new Map<string | null, { artikel: number; gruppenanteil: number }>();
   let linkBestellungen = 0;
   let linkAnteil = 0;
+  let linkUmsatz = 0;
 
   for (const b of bestellungen) {
     const w = bestellWerte(b);
@@ -92,13 +93,14 @@ export function aktionKennzahlen(aktion: Aktion, alleBestellungen: Bestellung[])
     if (b.quelle === "sammellink") {
       linkBestellungen++;
       linkAnteil += w.gruppenanteil;
+      linkUmsatz += w.umsatz;
     }
   }
 
   // Katalogprodukte immer, ausgelaufene nur, wenn sie in dieser Aktion bestellt wurden.
   const proProdukt = PRODUKTE.filter((produkt) => imKatalog(produkt) || produktMengen.has(produkt.id)).map((produkt) => {
       const menge = produktMengen.get(produkt.id) ?? 0;
-      return { produkt, menge, gruppenanteil: cent(menge * produkt.gruppenanteil) };
+      return { produkt, menge, umsatz: cent(menge * produkt.vk), gruppenanteil: cent(menge * produkt.gruppenanteil) };
     });
 
   const proTeilnehmer = [
@@ -131,7 +133,7 @@ export function aktionKennzahlen(aktion: Aktion, alleBestellungen: Bestellung[])
     restZumZiel: cent(Math.max(0, aktion.zielbetrag - gruppenanteil)),
     proProdukt,
     proTeilnehmer,
-    ueberSammellink: { bestellungen: linkBestellungen, gruppenanteil: cent(linkAnteil) },
+    ueberSammellink: { bestellungen: linkBestellungen, umsatz: cent(linkUmsatz), gruppenanteil: cent(linkAnteil) },
   };
 }
 
