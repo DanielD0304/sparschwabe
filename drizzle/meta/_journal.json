@@ -92,6 +92,13 @@
       "when": 1791733466140,
       "tag": "0012_betrieb_mail_log",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1791742825174,
+      "tag": "0013_empfehlungsprogramm",
+      "breakpoints": true
     }
   ]
 }

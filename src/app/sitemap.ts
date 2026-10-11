@@ -14,6 +14,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ["/fuer-schulklassen", 0.8, "monthly"],
     ["/aktion-starten", 0.7, "monthly"],
     ["/faq", 0.6, "monthly"],
+    ["/empfehlen", 0.5, "monthly"],
     ["/ueber-uns", 0.4, "yearly"],
     ["/kontakt", 0.4, "yearly"],
   ];

@@ -2,7 +2,7 @@
 
 import { ArrowLeft, ArrowRight, Check, Loader2 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Betrag } from "@/components/Betrag";
 import { useBotSchutz } from "@/components/BotSchutz";
@@ -14,6 +14,7 @@ import { Fehlerzustand } from "@/components/ui/zustaende";
 import { KATALOG } from "@/data/produkte";
 import { AKTION_TYP_LABEL, type AktionTyp } from "@/data/types";
 import { rechne } from "@/lib/berechnungen";
+import { codeNormalisieren, EMPFEHLUNG_CODE, empfehlungGilt } from "@/lib/empfehlung";
 import { AKTION_DAUER_TAGE } from "@/lib/brand";
 import { adresseZeilen, lieferadressePruefen } from "@/lib/lieferadresse";
 import { empfaengerZeilen, rechnungsempfaengerPruefen } from "@/lib/rechnungsempfaenger";
@@ -52,6 +53,8 @@ type Entwurf = {
   // Pflichtbestätigungen (Schritt „Prüfen“); Schulleitung nur bei Schulklasse und Abschlussjahrgang
   volljaehrig: boolean;
   schulleitung: boolean;
+  // Empfehlungsprogramm: aus dem Link (?empfehlung=…) vorbelegt oder von Hand eingetippt; nur für Abschlussjahrgänge
+  empfehlungscode: string;
 };
 
 type Fehler = Partial<Record<keyof Entwurf, string>>;
@@ -82,6 +85,9 @@ function pruefe(schritt: number, e: Entwurf): Fehler {
     if (!/^\d{5}$/.test(e.plz)) f.plz = "Die Postleitzahl hat fünf Ziffern.";
     const n = Number(e.teilnehmerAnzahl);
     if (!Number.isInteger(n) || n < 3 || n > 250) f.teilnehmerAnzahl = "Bitte eine Zahl zwischen 3 und 250.";
+    if (empfehlungGilt(e.typ) && e.empfehlungscode.trim() && !EMPFEHLUNG_CODE.test(codeNormalisieren(e.empfehlungscode))) {
+      f.empfehlungscode = "Ein Empfehlungscode sieht so aus: E-K7M2QX. Ohne Code einfach leer lassen.";
+    }
   }
   if (schritt === 1) {
     if (e.projekt.trim().length < 3) f.projekt = "Wofür sammelt ihr? Ein paar Worte reichen.";
@@ -109,6 +115,7 @@ function pruefe(schritt: number, e: Entwurf): Fehler {
 
 export function AktionStartenFlow() {
   const router = useRouter();
+  const suche = useSearchParams();
   const [serverFehler, setServerFehler] = useState<string | null>(null);
 
   const [schritt, setSchritt] = useState(0);
@@ -138,6 +145,7 @@ export function AktionStartenFlow() {
     rechnungOrt: "",
     volljaehrig: false,
     schulleitung: false,
+    empfehlungscode: codeNormalisieren(suche.get("empfehlung") ?? "").slice(0, 20),
   });
   const kopfRef = useRef<HTMLHeadingElement>(null);
   const bot = useBotSchutz();
@@ -194,6 +202,7 @@ export function AktionStartenFlow() {
         rechnungsempfaenger: rechnungsempfaenger(e).empfaenger,
         volljaehrig: e.volljaehrig,
         schulleitung: brauchtSchulleitung(e.typ) && e.schulleitung,
+        empfehlungscode: empfehlungGilt(e.typ) ? codeNormalisieren(e.empfehlungscode) : "",
         ...bot.felder(),
       });
       // Verwaltungslink auf diesem Gerät merken – zusätzlich kommt er per E-Mail
@@ -271,6 +280,15 @@ export function AktionStartenFlow() {
                 </div>
                 {fehler.typ && <p id="typ-fehler" role="alert" className="mt-1.5 text-sm font-medium text-danger">{fehler.typ}</p>}
               </div>
+              {empfehlungGilt(e.typ) ? (
+                <Feld id="empfehlung" label="Empfehlungscode" optional hinweis="Hat euch jemand von uns erzählt? Dann tragt hier den Code ein, z. B. E-K7M2QX." fehler={fehler.empfehlungscode}>
+                  <Input value={e.empfehlungscode} onChange={(x) => set("empfehlungscode", x.target.value.toUpperCase())} maxLength={20} autoComplete="off" spellCheck={false} />
+                </Feld>
+              ) : (
+                e.typ && e.empfehlungscode && (
+                  <p className="text-sm text-ink-muted">Hinweis: Empfehlungscodes gelten nur für Abschlussjahrgänge. Für euch wird der Code nicht verwendet.</p>
+                )
+              )}
               <div className="grid gap-5 sm:grid-cols-2">
                 <Feld id="plz" label="Postleitzahl" fehler={fehler.plz}>
                   <Input inputMode="numeric" maxLength={5} value={e.plz} onChange={(x) => set("plz", x.target.value.replace(/\D/g, ""))} autoComplete="postal-code" />
@@ -405,6 +423,7 @@ export function AktionStartenFlow() {
                 {[
                   ["Gruppe", `${e.gruppenname} (${e.typ ? AKTION_TYP_LABEL[e.typ] : ""}), PLZ ${e.plz}`, 0],
                   ["Teilnehmende", `ca. ${e.teilnehmerAnzahl} Personen (tragen sich selbst ein)`, 0],
+                  ...(empfehlungGilt(e.typ) && e.empfehlungscode.trim() ? [["Empfohlen mit", codeNormalisieren(e.empfehlungscode), 0]] : []),
                   ["Projekt", e.projekt, 1],
                   ["Ziel", euroGanz(Number(e.zielbetrag)), 1],
                   ["Start", e.startDatum ? datum(new Date(e.startDatum).toISOString()) + " · 3 Wochen" : "", 1],

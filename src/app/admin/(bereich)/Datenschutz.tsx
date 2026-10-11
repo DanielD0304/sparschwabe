@@ -33,7 +33,7 @@ function Loeschfrist({ fristTage, onGeaendert, darfLoeschen }: { fristTage: numb
     try {
       const e = await apiSenden<LoeschErgebnis>("/api/admin/loeschen", "POST");
       setMeldung(
-        `Erledigt: ${mehrzahl(e.aktionen, "Aktion", "Aktionen")} anonymisiert, ${mehrzahl(e.kontaktanfragen, "Kontaktanfrage", "Kontaktanfragen")} und ${mehrzahl(e.verfalleneBestellungen, "verfallene Bestellung", "verfallene Bestellungen")} gelöscht.`,
+        `Erledigt: ${mehrzahl(e.aktionen, "Aktion", "Aktionen")} und ${mehrzahl(e.werbende, "werbende Person", "werbende Personen")} anonymisiert, ${mehrzahl(e.kontaktanfragen, "Kontaktanfrage", "Kontaktanfragen")} und ${mehrzahl(e.verfalleneBestellungen, "verfallene Bestellung", "verfallene Bestellungen")} gelöscht.`,
       );
       onGeaendert();
     } catch (e) {
@@ -83,7 +83,7 @@ function AuskunftSuche({ onGeaendert, darfLoeschen }: { onGeaendert: () => void;
     try {
       const e = await apiSenden<AuskunftLoeschErgebnis>("/api/admin/auskunft/loeschen", "POST", { email: ergebnis.email });
       setMeldung(
-        `Erledigt: ${mehrzahl(e.aktionen, "Aktion", "Aktionen")} (Kontaktdaten), ${mehrzahl(e.bestellungen, "Bestellung", "Bestellungen")} und ${mehrzahl(e.kontaktanfragen, "Kontaktanfrage", "Kontaktanfragen")} bereinigt.`,
+        `Erledigt: ${mehrzahl(e.aktionen, "Aktion", "Aktionen")} (Kontaktdaten), ${mehrzahl(e.bestellungen, "Bestellung", "Bestellungen")}, ${mehrzahl(e.kontaktanfragen, "Kontaktanfrage", "Kontaktanfragen")} und ${mehrzahl(e.werbende, "Anmeldung", "Anmeldungen")} als werbende Person bereinigt.`,
       );
       setErgebnis(null);
       onGeaendert();
@@ -93,7 +93,7 @@ function AuskunftSuche({ onGeaendert, darfLoeschen }: { onGeaendert: () => void;
     setFrage(false);
   };
 
-  const anzahl = ergebnis ? ergebnis.aktionenAlsKontaktperson.length + ergebnis.bestellungen.length + ergebnis.kontaktanfragen.length : 0;
+  const anzahl = ergebnis ? ergebnis.aktionenAlsKontaktperson.length + ergebnis.bestellungen.length + ergebnis.kontaktanfragen.length + ergebnis.werbende.length : 0;
 
   return (
     <div className="mt-6 border-t border-line pt-5">
@@ -123,6 +123,12 @@ function AuskunftSuche({ onGeaendert, darfLoeschen }: { onGeaendert: () => void;
                   ))}
                   {ergebnis.kontaktanfragen.map((k) => (
                     <li key={k.id}>Kontaktanfrage vom {datumZeit(k.datum)}</li>
+                  ))}
+                  {ergebnis.werbende.map((w) => (
+                    <li key={w.code}>
+                      Werbende Person im Empfehlungsprogramm ({w.code}) seit {datumZeit(w.erstellt)}
+                      {w.praemien.length > 0 && `, ${w.praemien.length} Prämie(n), davon ${w.praemien.filter((p) => p.status === "offen").length} noch nicht ausgezahlt`}
+                    </li>
                   ))}
                 </ul>
                 {ergebnis.laufendeAktionen.length > 0 && (

@@ -13,6 +13,7 @@ const LINKS = [
   { href: "/admin/abrechnung", label: "Offene Beträge" },
   { href: "/admin/kennzahlen", label: "Kennzahlen" },
   { href: "/admin/kampagnen", label: "Kampagnenweg" },
+  { href: "/admin/empfehlungen", label: "Empfehlungen" },
   { href: "/admin/team", label: "Team" },
   { href: "/admin/protokoll", label: "Protokoll" },
   { href: "/admin/betrieb", label: "Betrieb" },

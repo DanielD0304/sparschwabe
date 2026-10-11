@@ -239,7 +239,7 @@ describe("Auskunft und Löschung auf Anfrage", () => {
     const vorher = await kennzahlen(code);
 
     const ergebnis = await auskunftLoeschen("Greta@example.org");
-    expect(ergebnis).toEqual({ aktionen: 0, bestellungen: 1, kontaktanfragen: 1 });
+    expect(ergebnis).toEqual({ aktionen: 0, bestellungen: 1, kontaktanfragen: 1, werbende: 0 });
 
     expect(await kennzahlen(code)).toEqual(vorher);
     const { best, tn } = await zeile(code);

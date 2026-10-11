@@ -35,6 +35,10 @@ export function detailText(e: ProtokollEintrag): string {
     case "zahlung_vermerkt":
     case "zahlung_geloescht":
       return `${euro(Number(d.betrag))} · ${ZAHLUNGS_ART_LABEL[d.art as ZahlungsArt] ?? d.art} · ${datum(`${d.datum}T12:00:00Z`)}`;
+    case "praemie_ausgezahlt":
+      return `${euro(Number(d.betrag))} · ${ZAHLUNGS_ART_LABEL[d.art as ZahlungsArt] ?? d.art} · ${datum(`${d.datum}T12:00:00Z`)}`;
+    case "praemie_auszahlung_zurueckgenommen":
+      return euro(Number(d.betrag));
     case "notiz_angelegt":
       return NOTIZ_TYP_LABEL[d.typ as NotizTyp] ?? String(d.typ ?? "");
     case "nutzer_angelegt":

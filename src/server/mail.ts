@@ -9,7 +9,7 @@ import { getProdukt } from "@/data/produkte";
 import type { Aktion, Bestellposition, Bestellung } from "@/data/types";
 import { ANMELDELINK_MINUTEN } from "@/lib/adminAuth";
 import { bestaetigungFrist } from "@/lib/berechnungen";
-import { BRAND } from "@/lib/brand";
+import { BRAND, EMPFEHLUNG_MIN_ARTIKEL, EMPFEHLUNG_PRAEMIE } from "@/lib/brand";
 import { adresseZeilen } from "@/lib/lieferadresse";
 import { SITE_URL } from "@/lib/seo";
 import { istStaging } from "@/lib/umgebung";
@@ -587,6 +587,90 @@ export function rechnungMail(
       ${kontakt ? `<p style="font-family:Arial,sans-serif">${html(kontakt)}</p>` : ""}
       <p style="font-family:Arial,sans-serif">${html(BRAND)}</p>`,
     anhaenge: [{ dateiname: pdf.dateiname, inhalt: pdf.inhalt, typ: "application/pdf" }],
+  };
+}
+
+// ---------- Empfehlungsprogramm (Werbeprämie) ----------
+
+const empfehlungslink = (code: string) => `${SITE_URL}/aktion-starten?empfehlung=${encodeURIComponent(code)}`;
+const statuslink = (token: string) => `${SITE_URL}/empfehlen/status/${token}`;
+
+// Nach der Anmeldung (oder erneuter Anmeldung mit derselben Adresse): Empfehlungscode, Link zum Weitergeben, Statuslink.
+export function werbendeAnmeldungMail(w: { name: string; email: string; code: string }, statusToken: string): Mail {
+  const link = empfehlungslink(w.code);
+  const status = statuslink(statusToken);
+  const text = [
+    `Hallo ${w.name},`,
+    ``,
+    `schön, dass du uns Abschlussjahrgänge empfiehlst! Dein Empfehlungscode: ${w.code}`,
+    ``,
+    `Gib diesen Link an euren oder einen anderen Abijahrgang weiter. Wer darüber eine Aktion anlegt, ist dir zugeordnet:`,
+    link,
+    ``,
+    `Für jede so angelegte Aktion, die mit mindestens ${EMPFEHLUNG_MIN_ARTIKEL} verkauften Artikeln abgeschlossen (geliefert und bezahlt) ist, bekommst du ${euro(EMPFEHLUNG_PRAEMIE)} Prämie. Wir zahlen sie bar oder per Überweisung aus und melden uns dazu bei dir.`,
+    ``,
+    `Hier siehst du jederzeit, welche Gruppen du geworben hast und wie es um deine Prämien steht (nicht weiterleiten):`,
+    status,
+    ``,
+    `Teilnahmebedingungen: ${SITE_URL}/empfehlen`,
+    ``,
+    `${BRAND}`,
+  ].join("\n");
+  return {
+    art: "empfehlung_anmeldung", empfaenger: "werbende",
+    betreffLog: "Dein Empfehlungscode",
+    an: w.email,
+    antwortAn: teamAdresse(),
+    betreff: `Dein Empfehlungscode ${w.code} – ${BRAND}`,
+    text,
+    html: `<p style="font-family:Arial,sans-serif">Hallo ${html(w.name)},</p>
+      <p style="font-family:Arial,sans-serif">schön, dass du uns Abschlussjahrgänge empfiehlst! Dein Empfehlungscode: <strong>${html(w.code)}</strong></p>
+      <p style="font-family:Arial,sans-serif">Gib diesen Link an euren oder einen anderen Abijahrgang weiter. Wer darüber eine Aktion anlegt, ist dir zugeordnet:<br><a href="${html(link)}">${html(link)}</a></p>
+      <p style="font-family:Arial,sans-serif">Für jede so angelegte Aktion, die mit mindestens ${EMPFEHLUNG_MIN_ARTIKEL} verkauften Artikeln abgeschlossen (geliefert und bezahlt) ist, bekommst du <strong>${euro(EMPFEHLUNG_PRAEMIE)} Prämie</strong>. Wir zahlen sie bar oder per Überweisung aus und melden uns dazu bei dir.</p>
+      <p style="font-family:Arial,sans-serif"><a href="${html(status)}" style="display:inline-block;background:#b53f1f;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold">Meine Empfehlungen ansehen</a></p>
+      <p style="font-family:Arial,sans-serif;color:#777;font-size:12px">Den Statuslink bitte nicht weiterleiten. <a href="${html(`${SITE_URL}/empfehlen`)}">Teilnahmebedingungen</a></p>
+      <p style="font-family:Arial,sans-serif">${html(BRAND)}</p>`,
+  };
+}
+
+// An die werbende Person, sobald die Prämie entstanden ist (Aktion abgeschlossen).
+export function praemieVerdientMail(aktion: Aktion, p: { betrag: number; werbende: { name: string; email: string; statusToken: string } }): Mail {
+  const status = statuslink(p.werbende.statusToken);
+  const absaetze = [
+    `die Aktion von ${aktion.gruppenname}, die über deinen Empfehlungscode angelegt wurde, ist abgeschlossen. Dafür bekommst du ${euro(p.betrag)} Prämie – danke!`,
+    `Wir zahlen die Prämie bar oder per Überweisung aus und melden uns dazu in den nächsten Tagen bei dir. Bitte schick uns keine Bankdaten über ein Formular; antworte einfach auf diese Mail, wenn du Fragen hast.`,
+  ];
+  return {
+    art: "praemie_verdient", empfaenger: "werbende", aktionCode: aktion.code,
+    betreffLog: "Deine Prämie",
+    an: p.werbende.email,
+    antwortAn: teamAdresse(),
+    betreff: `Deine Prämie über ${euro(p.betrag)} – ${BRAND}`,
+    text: [`Hallo ${p.werbende.name},`, ``, ...absaetze.flatMap((x) => [x, ``]), `Deine Empfehlungen im Überblick (nicht weiterleiten):`, status, ``, `${BRAND}`].join("\n"),
+    html: `<p style="font-family:Arial,sans-serif">Hallo ${html(p.werbende.name)},</p>
+      ${absaetze.map((x) => `<p style="font-family:Arial,sans-serif">${html(x)}</p>`).join("\n      ")}
+      <p style="font-family:Arial,sans-serif">Deine Empfehlungen im Überblick (nicht weiterleiten):<br><a href="${html(status)}">${html(status)}</a></p>
+      <p style="font-family:Arial,sans-serif">${html(BRAND)}</p>`,
+  };
+}
+
+// Ans Team: Prämie ist fällig und muss außerhalb der Website ausgezahlt und im Admin vermerkt werden.
+export function praemieTeamMail(aktion: Aktion, p: { betrag: number; werbende: { name: string; email: string } }): Mail {
+  const text = [
+    `Prämie fällig: ${euro(p.betrag)}`,
+    ``,
+    `Aktion:   ${aktion.gruppenname} (${aktion.code}) – abgeschlossen`,
+    `Werbende: ${p.werbende.name} <${p.werbende.email}>`,
+    ``,
+    `Bitte bar oder per Überweisung auszahlen und unter ${SITE_URL}/admin/empfehlungen als ausgezahlt vermerken.`,
+  ].join("\n");
+  return {
+    art: "praemie_team", empfaenger: "team", aktionCode: aktion.code,
+    an: teamAdresse(),
+    antwortAn: p.werbende.email,
+    betreff: `Prämie fällig ${euro(p.betrag)} – ${aktion.gruppenname} (${aktion.code})`,
+    text,
+    html: `<pre style="font-family:Arial,sans-serif;white-space:pre-wrap">${html(text)}</pre>`,
   };
 }
 

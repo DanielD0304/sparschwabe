@@ -111,6 +111,7 @@ export function SiteFooter() {
           ["/rechner", "Gewinnrechner"],
           ["/so-funktioniert-es", "So funktioniert’s"],
           ["/produkte", "Produkte"],
+          ["/empfehlen", "Empfehlen & Prämie bekommen"],
         ]} />
         <FooterSpalte titel="Für wen" links={[
           ["/fuer-vereine", "Für Vereine"],

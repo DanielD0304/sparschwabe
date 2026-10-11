@@ -37,6 +37,8 @@ export async function POST(req: Request) {
       schulleitungBestaetigtAm: b.typ !== "verein" && b.schulleitung === true ? new Date() : null,
       lieferadresse: lieferadresse.adresse,
       rechnungsempfaenger: rechnung.empfaenger,
+      // Empfehlungsprogramm: unbekannte oder unpassende Codes verhindern das Anlegen nicht (siehe aktionAnlegen)
+      empfehlungscode: text(b.empfehlungscode, 20),
     };
     if (daten.gruppenname.length < 3 || !TYPEN.includes(daten.typ) || !/^\d{5}$/.test(daten.plz) || daten.projekt.length < 3) {
       throw new Ablehnung(400, "Bitte Gruppe, Typ, Postleitzahl und Projekt vollständig angeben.");

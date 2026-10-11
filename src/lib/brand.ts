@@ -1,3 +1,5 @@
+import type { AktionTyp } from "@/data/types";
+
 // Umbenennen = diese eine Zeile ändern.
 export const BRAND = "Sparschwabe";
 
@@ -18,6 +20,12 @@ export const AUSZAHLUNG_TAGE = 14; // Abrechnung nach Lieferung
 export const LIEFERADRESSE_ERINNERUNG_TAGE = 3; // so lange vor Bestellschluss erinnern wir per Mail, falls die Lieferadresse fehlt
 export const START_ASSISTENT_TAGE = 7; // so lange nach dem Start zeigt das Dashboard den Start-Assistenten auch, wenn alles abgehakt ist
 export const BESTAETIGUNG_STUNDEN = 48; // so lange gilt der Link in der Bestätigungsmail (höchstens bis Bestellschluss)
+
+// Empfehlungsprogramm (Werbeprämie): Wer uns eine Gruppe vermittelt, bekommt eine Prämie, sobald deren Aktion abgeschlossen
+// (geliefert und bezahlt) ist. Ausgezahlt wird bar oder per Überweisung außerhalb der Website. Werte sind Platzhalter.
+export const EMPFEHLUNG_PRAEMIE = 50; // € je abgeschlossener Aktion
+export const EMPFEHLUNG_MIN_ARTIKEL = 50; // so viele bestätigte Artikel braucht die Aktion mindestens für eine Prämie
+export const EMPFEHLUNG_TYPEN: readonly AktionTyp[] = ["abschlussjahrgang"]; // für diese Gruppen gilt ein Empfehlungscode
 
 // Prototyp-Modus: Hinweisband und „Demo-Bestellung“. Zum echten Betrieb NEXT_PUBLIC_PROTOTYP=false setzen.
 export const PROTOTYP = process.env.NEXT_PUBLIC_PROTOTYP !== "false";
