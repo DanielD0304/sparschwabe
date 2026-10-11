@@ -35,6 +35,30 @@ jobs:
       # Betriebsmodus (NEXT_PUBLIC_PROTOTYP=false, DEMO_DATEN=false): ausgeliefertes HTML ohne Prototyp-, Platzhalter- und Demo-Hinweise
       - run: npm run pruefe:betrieb
 
+  # Paket 17: Barrierefreiheit mit axe im Browser (tests/e2e/) – Sammel-Link, Bestellung, Mitmachen, Anlegen, Dashboard.
+  # Der Server läuft als Produktions-Build gegen eine Wegwerf-Datenbank (scripts/e2e-server.mjs).
+  barrierefreiheit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: ""
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-ergebnisse
+          path: test-results/
+          retention-days: 7
+
   # Paket 16: Backup (scripts/backup.sh) und Wiederherstellung (scripts/wiederherstellen.sh) gegen ein echtes Postgres –
   # Zeilenzahlen aller Tabellen vor und nach der Wiederherstellung müssen gleich sein.
   backup:

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Badge, Card } from "@/components/ui/misc";
 import { Fehlerzustand, Leerzustand, Ladezustand } from "@/components/ui/zustaende";
+import { Tabelle } from "@/components/ui/tabelle";
 import type { AdminDaten } from "@/data/api";
 import { aktionStatus, STATUS_LABEL, STATUS_TON } from "@/lib/berechnungen";
 import { useApi } from "@/lib/useApi";
@@ -52,9 +53,7 @@ export default function AbrechnungPage() {
       {offen.length === 0 ? (
         <Leerzustand className="mt-3" titel="Nichts offen" text="Alle gestellten Rechnungen sind bezahlt." />
       ) : (
-        <div className="mt-3 overflow-x-auto rounded-xl border border-line bg-surface">
-          <table className="w-full min-w-[48rem] text-left text-[15px]">
-            <caption className="sr-only">Offene Rechnungen nach Fälligkeit</caption>
+        <Tabelle beschriftung="Offene Rechnungen nach Fälligkeit" className="min-w-[48rem]" rahmenClassName="mt-3">
             <thead className="border-b border-line bg-sand/60 text-sm">
               <tr>
                 <th scope="col" className="p-3">Gruppe</th>
@@ -83,8 +82,7 @@ export default function AbrechnungPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
-        </div>
+          </Tabelle>
       )}
 
       <h2 className="mt-10 text-xl font-bold">Geliefert, noch ohne Rechnung</h2>

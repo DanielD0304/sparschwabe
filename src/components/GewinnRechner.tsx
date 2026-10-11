@@ -85,12 +85,12 @@ export function GewinnRechner({
                     key={p.id}
                     htmlFor={fid}
                     className={cn(
-                      "flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 transition-colors",
+                      "flex cursor-pointer items-center gap-3 rounded-feld border px-3 py-2.5 transition-colors",
                       aktiv ? "border-primary bg-primary-soft/60" : "border-line bg-surface hover:bg-sand/60",
                     )}
                   >
                     <Checkbox id={fid} checked={aktiv} onCheckedChange={() => toggle(p.id)} />
-                    <span className="flex-1 text-[15px] leading-tight">{p.name}</span>
+                    <span className="flex-1 text-fliess leading-tight">{p.name}</span>
                     <span className="tabular text-sm font-semibold text-money">{euro(p.gruppenanteil)}</span>
                   </label>
                 );
@@ -102,26 +102,26 @@ export function GewinnRechner({
 
       {/* Ergebnis */}
       <div className="flex flex-col gap-4">
-        <div className="rounded-[var(--radius-card)] bg-ink p-6 text-white sm:p-8" aria-live="polite">
+        <div className="rounded-card bg-ink p-6 text-white sm:p-8" aria-live="polite">
           <p className="text-sm font-semibold uppercase tracking-wider text-white/70">Das bleibt bei euch</p>
           {auswahl.length === 0 ? (
             <p className="mt-3 text-lg">Wählt mindestens ein Produkt aus, dann rechnen wir.</p>
           ) : (
             <>
-              <Betrag wert={r.erloes} className="mt-1 block font-display text-5xl font-extrabold text-[#8fe3b5] sm:text-6xl" />
-              <p className="mt-4 text-[15px] leading-relaxed text-white/85">
+              <Betrag wert={r.erloes} className="mt-1 block font-display text-5xl font-extrabold text-money-auf-dunkel sm:text-6xl" />
+              <p className="mt-4 text-fliess leading-relaxed text-white/85">
                 Mit {euro(MARKT_ANTEIL)} pro Artikel wären es nur{" "}
                 <span className="tabular font-semibold text-white">{euro(r.erloesMarkt)}</span> — ihr bekommt{" "}
-                <span className="tabular font-bold text-[#8fe3b5]">{euro(r.mehrAlsMarkt)} mehr</span>.
+                <span className="tabular font-bold text-money-auf-dunkel">{euro(r.mehrAlsMarkt)} mehr</span>.
               </p>
             </>
           )}
         </div>
 
         {auswahl.length > 0 && (
-          <div className="flex items-center gap-4 rounded-[var(--radius-card)] border border-line bg-warning-soft p-5">
+          <div className="flex items-center gap-4 rounded-card border border-line bg-warning-soft p-5">
             <Cake className="size-9 shrink-0 text-primary" aria-hidden />
-            <p className="text-[15px]">
+            <p className="text-fliess">
               Dafür müsstet ihr etwa{" "}
               <strong className="tabular text-lg">{zahl(Math.round(r.kuchenbasare * 10) / 10)} Kuchenbasare</strong>{" "}
               veranstalten (1 Basar ≈ {euro(KUCHENBASAR_ERLOES)}).
@@ -130,9 +130,9 @@ export function GewinnRechner({
         )}
 
         {auswahl.length > 0 && (
-          <details className="group rounded-[var(--radius-card)] border border-line bg-surface p-5" open={!kompakt}>
+          <details className="group rounded-card border border-line bg-surface p-5" open={!kompakt}>
             <summary className="cursor-pointer font-semibold marker:text-primary">So rechnen wir</summary>
-            <ol className="mt-4 space-y-3 text-[15px]">
+            <ol className="mt-4 space-y-3 text-fliess">
               <li>
                 <span className="text-ink-muted">Verkaufte Artikel:</span>{" "}
                 <span className="tabular">{gruppe} Personen × {verkaeufe} Verkäufe = <strong>{zahl(r.artikelGesamt)} Artikel</strong></span>

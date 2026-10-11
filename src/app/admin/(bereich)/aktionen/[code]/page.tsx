@@ -110,12 +110,12 @@ export default function AdminAktionPage() {
       </div>
 
       {meldung && (
-        <p role={meldung.ok ? "status" : "alert"} className={`mt-6 rounded-xl p-3 text-sm font-medium ${meldung.ok ? "bg-money-soft text-money" : "bg-danger-soft text-danger"}`}>
+        <p role={meldung.ok ? "status" : "alert"} className={`mt-6 rounded-feld p-3 text-sm font-medium ${meldung.ok ? "bg-money-soft text-money" : "bg-danger-soft text-danger"}`}>
           {meldung.text}
         </p>
       )}
       {aktion.anonymisiertAm && (
-        <p className="mt-6 rounded-xl bg-sand p-3 text-sm">Diese Aktion ist seit {datum(aktion.anonymisiertAm)} anonymisiert und lässt sich nicht mehr ändern.</p>
+        <p className="mt-6 rounded-feld bg-sand p-3 text-sm">Diese Aktion ist seit {datum(aktion.anonymisiertAm)} anonymisiert und lässt sich nicht mehr ändern.</p>
       )}
 
       <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -128,7 +128,7 @@ export default function AdminAktionPage() {
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <Card>
           <h2 className="text-xl font-bold">Status</h2>
-          <p className="mt-1 text-[15px]">
+          <p className="mt-1 text-fliess">
             Aktuell: <strong>{STATUS_LABEL[status]}</strong>.{" "}
             <span className="text-ink-muted">Bestellschluss wird mit dem Datum automatisch erreicht, alle späteren Schritte setzt ihr.</span>
           </p>
@@ -144,7 +144,7 @@ export default function AdminAktionPage() {
 
         <Card>
           <h2 className="flex items-center gap-2 text-xl font-bold"><CalendarPlus className="size-5" aria-hidden /> Bestellschluss</h2>
-          <p className="mt-1 text-[15px]">
+          <p className="mt-1 text-fliess">
             <strong>{datumZeit(aktion.endDatum)}</strong>
             {aktion.verlaengertAm && <span className="text-ink-muted"> · verlängert am {datum(aktion.verlaengertAm)}</span>}
           </p>
@@ -159,11 +159,11 @@ export default function AdminAktionPage() {
 
         <Card>
           <h2 className="flex items-center gap-2 text-xl font-bold"><Truck className="size-5" aria-hidden /> Lieferung</h2>
-          <p className="mt-1 text-[15px]">
+          <p className="mt-1 text-fliess">
             {aktion.liefertermin ? <>Liefertermin: <strong>{datum(lieferDatum(aktion))}</strong></> : <>Noch kein Liefertermin – geschätzt ~{datum(lieferDatum(aktion))}.</>}
           </p>
           <p className="text-sm text-ink-muted">Lieferung an {aktion.kontakt.name || "die Kontaktperson"}, eine Lieferung, pro Person vorsortiert.</p>
-          <div className="mt-3 rounded-xl bg-sand/50 p-3 text-[15px]">
+          <div className="mt-3 rounded-feld bg-sand/50 p-3 text-fliess">
             <p className="text-sm font-semibold text-ink-muted">Lieferadresse</p>
             {aktion.lieferadresse ? (
               adresseZeilen(aktion.lieferadresse).map((z) => <p key={z}>{z}</p>)
@@ -193,7 +193,7 @@ export default function AdminAktionPage() {
 
         <Card>
           <h2 className="flex items-center gap-2 text-xl font-bold"><UserRound className="size-5" aria-hidden /> Kontaktperson & Ansprechpartner</h2>
-          <p className="mt-2 text-[15px] font-semibold">{aktion.kontakt.name || "–"}</p>
+          <p className="mt-2 text-fliess font-semibold">{aktion.kontakt.name || "–"}</p>
           <ul className="mt-1 space-y-1 text-sm">
             {aktion.kontakt.email && <li className="flex items-center gap-2"><Mail className="size-4 text-ink-muted" aria-hidden /><a className="text-primary hover:underline" href={`mailto:${aktion.kontakt.email}`}>{aktion.kontakt.email}</a></li>}
             {aktion.kontakt.telefon && <li className="flex items-center gap-2"><Phone className="size-4 text-ink-muted" aria-hidden /><a className="text-primary hover:underline" href={`tel:${aktion.kontakt.telefon}`}>{aktion.kontakt.telefon}</a></li>}
@@ -236,7 +236,7 @@ export default function AdminAktionPage() {
         ) : (
           <ul className="mt-4 divide-y divide-line">
             {daten.protokoll.map((e) => (
-              <li key={e.id} className="py-2.5 text-[15px]">
+              <li key={e.id} className="py-2.5 text-fliess">
                 <span className="tabular text-sm text-ink-muted">{datumZeit(e.zeitpunkt)}</span> · <strong>{PROTOKOLL_LABEL[e.aktion] ?? e.aktion}</strong>
                 {detailText(e) && <> · {detailText(e)}</>} <span className="text-sm text-ink-muted">· {e.nutzerName}</span>
               </li>
@@ -265,7 +265,7 @@ function StatusKnoepfe({ status, onSetzen }: { status: AktionStatus; onSetzen: (
   if (ziele.length === 0) return <p className="mt-3 text-sm text-ink-muted">Keine weiteren Schritte möglich.</p>;
   if (frage) {
     return (
-      <div className="mt-4 rounded-xl border border-line bg-sand/40 p-3">
+      <div className="mt-4 rounded-feld border border-line bg-sand/40 p-3">
         <p className="text-sm font-semibold">
           {frage === "storniert"
             ? "Aktion wirklich stornieren? Es werden keine Bestellungen mehr angenommen, die Kontaktperson bekommt eine Mail und die Löschfrist beginnt."
@@ -386,7 +386,7 @@ function Notizen({ code, notizen, darf, onNeu }: { code: string; notizen: AdminA
               <p className="text-sm text-ink-muted">
                 <Badge>{NOTIZ_TYP_LABEL[n.typ]}</Badge> <span className="tabular">{datumZeit(n.zeitpunkt)}</span> · {n.autorName}
               </p>
-              <p className="mt-1 whitespace-pre-wrap text-[15px]">{n.text}</p>
+              <p className="mt-1 whitespace-pre-wrap text-fliess">{n.text}</p>
             </li>
           ))}
         </ul>

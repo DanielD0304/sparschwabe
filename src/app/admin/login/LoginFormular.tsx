@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Feld, Input } from "@/components/ui/form";
 import { Card } from "@/components/ui/misc";
+import { Hinweis } from "@/components/ui/hinweis";
 import { ANMELDELINK_MINUTEN } from "@/lib/adminAuth";
 import { BRAND } from "@/lib/brand";
 
@@ -24,7 +25,7 @@ export function LoginFormular() {
         <Lock className="size-5" aria-hidden />
       </div>
       <h1 className="mt-4 text-2xl font-bold">Interner Bereich</h1>
-      <p className="mt-1 text-[15px] text-ink-muted">{BRAND} – nur für das Team.</p>
+      <p className="mt-1 text-fliess text-ink-muted">{BRAND} – nur für das Team.</p>
       {schluessel ? <LinkEinloesen schluessel={schluessel} ziel={ziel} /> : <LinkAnfordern />}
     </Card>
   );
@@ -63,7 +64,7 @@ function LinkAnfordern() {
 
   if (gesendet) {
     return (
-      <div className="mt-6 rounded-xl bg-money-soft p-4 text-[15px]" role="status">
+      <div className="mt-6 rounded-feld bg-money-soft p-4 text-fliess" role="status">
         <p className="flex items-center gap-2 font-semibold"><MailCheck className="size-5" aria-hidden /> Schau in dein Postfach</p>
         <p className="mt-1">
           Wenn <strong>{email}</strong> ein Konto hat, kommt gleich eine Mail mit deinem Anmeldelink. Er gilt {ANMELDELINK_MINUTEN} Minuten und nur einmal.
@@ -107,7 +108,7 @@ function LinkEinloesen({ schluessel, ziel }: { schluessel: string; ziel: string 
     <div className="mt-6 space-y-4">
       {fehler ? (
         <>
-          <p role="alert" className="rounded-xl bg-danger-soft p-3 text-[15px] font-medium text-danger">{fehler}</p>
+          <Hinweis ton="fehler">{fehler}</Hinweis>
           <Button variant="secondary" className="w-full" onClick={() => router.replace("/admin/login")}>Neuen Link anfordern</Button>
         </>
       ) : (

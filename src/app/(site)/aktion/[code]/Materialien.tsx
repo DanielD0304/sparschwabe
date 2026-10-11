@@ -22,7 +22,7 @@ export function Materialien({ aktion, token }: { aktion: Aktion; token: string |
     <div className="space-y-10">
       <section aria-labelledby="texte-titel">
         <h2 id="texte-titel" className="text-xl font-bold">Texte zum Teilen</h2>
-        <p className="mt-1 text-[15px] text-ink-muted">Fertig ausgefüllt mit eurem Sammel-Link. Kopieren, nach Wunsch anpassen und verschicken.</p>
+        <p className="mt-1 text-fliess text-ink-muted">Fertig ausgefüllt mit eurem Sammel-Link. Kopieren, nach Wunsch anpassen und verschicken.</p>
         <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
           <TextVorlage titel="WhatsApp" icon={MessageCircle} text={whatsapp}>
             <Button asChild variant="whatsapp" size="sm">
@@ -44,7 +44,7 @@ export function Materialien({ aktion, token }: { aktion: Aktion; token: string |
 
       <section aria-labelledby="druck-titel">
         <h2 id="druck-titel" className="text-xl font-bold">Zum Ausdrucken</h2>
-        <p className="mt-1 text-[15px] text-ink-muted">Mit QR-Code zu eurem Sammel-Link und Bestellschluss. Sieht auch in Schwarz-Weiß gut aus.</p>
+        <p className="mt-1 text-fliess text-ink-muted">Mit QR-Code zu eurem Sammel-Link und Bestellschluss. Sieht auch in Schwarz-Weiß gut aus.</p>
         <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {DRUCK_VORLAGEN.map((v) => (
             <li key={v.id}>
@@ -69,7 +69,7 @@ function TextVorlage({ titel, icon: Icon, text, kopierText, children }: { titel:
         value={text}
         rows={9}
         onFocus={(e) => e.currentTarget.select()}
-        className="mt-3 w-full flex-1 resize-y rounded-xl border border-line bg-sand/40 p-3 text-sm leading-relaxed"
+        className="mt-3 w-full flex-1 resize-y rounded-feld border border-line bg-sand/40 p-3 text-sm leading-relaxed"
       />
       <div className="mt-3 flex flex-wrap gap-2">
         <Button type="button" size="sm" onClick={() => kopieren(kopierText ?? text)} aria-live="polite">

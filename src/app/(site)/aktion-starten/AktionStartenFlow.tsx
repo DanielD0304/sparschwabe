@@ -254,13 +254,13 @@ export function AktionStartenFlow() {
                 <Input value={e.gruppenname} onChange={(x) => set("gruppenname", x.target.value)} autoComplete="organization" />
               </Feld>
               <div role="radiogroup" aria-labelledby="typ-label" aria-describedby={fehler.typ ? "typ-fehler" : undefined}>
-                <p id="typ-label" className="text-[15px] font-semibold">Ihr seid ein …</p>
+                <p id="typ-label" className="text-fliess font-semibold">Ihr seid ein …</p>
                 <div className="mt-2 grid gap-2 sm:grid-cols-3">
                   {(Object.keys(AKTION_TYP_LABEL) as AktionTyp[]).map((t) => (
                     <label
                       key={t}
                       className={cn(
-                        "flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 font-medium transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-primary",
+                        "flex cursor-pointer items-center gap-3 rounded-feld border px-4 py-3 font-medium transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-primary",
                         e.typ === t ? "border-primary bg-primary-soft" : "border-line hover:bg-sand/60",
                       )}
                     >
@@ -299,18 +299,18 @@ export function AktionStartenFlow() {
                 </Feld>
               </div>
               {/* Live-Hochrechnung */}
-              <div className="mt-6 rounded-2xl bg-ink p-5 text-white" aria-live="polite">
+              <div className="mt-6 rounded-card bg-ink p-5 text-white" aria-live="polite">
                 <p className="text-sm font-semibold text-white/70">So viel ist drin – mit unserem ganzen Sortiment</p>
                 {teilnehmer === 0 ? (
                   <p className="mt-2">Tragt im ersten Schritt eure Gruppengröße ein, dann rechnen wir hoch.</p>
                 ) : (
                   <>
-                    <Betrag wert={prognose.erloes} className="mt-1 block font-display text-4xl font-extrabold text-[#8fe3b5]" />
-                    <p className="tabular mt-2 text-[15px] text-white/80">
+                    <Betrag wert={prognose.erloes} className="mt-1 block font-display text-4xl font-extrabold text-money-auf-dunkel" />
+                    <p className="tabular mt-2 text-fliess text-white/80">
                       {teilnehmer} Leute × {PROGNOSE_VERKAEUFE} Verkäufe × Ø {euro(prognose.durchschnittAnteil)}
                     </p>
                     {ziel > 0 && (
-                      <p className="mt-3 border-t border-white/15 pt-3 text-[15px]">
+                      <p className="mt-3 border-t border-white/15 pt-3 text-fliess">
                         {prognose.erloes >= ziel ? (
                           <>Damit erreicht ihr euer Ziel von {euroGanz(ziel)}. 🎉</>
                         ) : (
@@ -341,7 +341,7 @@ export function AktionStartenFlow() {
                   <Input type="tel" value={e.kontaktTelefon} onChange={(x) => set("kontaktTelefon", x.target.value)} autoComplete="tel" />
                 </Feld>
               </div>
-              <fieldset className="space-y-4 rounded-xl border border-line p-4">
+              <fieldset className="space-y-4 rounded-feld border border-line p-4">
                 <legend className="px-1 font-semibold">Lieferadresse <span className="font-normal text-ink-muted">(optional)</span></legend>
                 <p className="-mt-1 text-sm text-ink-muted">
                   Wohin wir nach dem Bestellschluss liefern. Du kannst sie auch später im Dashboard eintragen – spätestens bis zum Bestellschluss.
@@ -369,7 +369,7 @@ export function AktionStartenFlow() {
                   text="Unsere Rechnung soll an jemand anderen gehen, z. B. an den Verein oder die Kasse (optional)."
                 />
                 {e.rechnungAbweichend && (
-                  <fieldset className="space-y-4 rounded-xl border border-line p-4">
+                  <fieldset className="space-y-4 rounded-feld border border-line p-4">
                     <legend className="px-1 font-semibold">Rechnung an</legend>
                     <p className="-mt-1 text-sm text-ink-muted">Ohne Angabe geht die Rechnung an eure Gruppe, z. Hd. der Kontaktperson, an die Lieferadresse.</p>
                     <Feld id="rname" label="Gruppe bzw. Verein" fehler={fehler.rechnungName}>
@@ -401,7 +401,7 @@ export function AktionStartenFlow() {
           {schritt === 3 && (
             <div>
               <h1 ref={kopfRef} tabIndex={-1} className="text-3xl font-bold outline-none">Alles richtig?</h1>
-              <dl className="mt-5 divide-y divide-line rounded-xl border border-line">
+              <dl className="mt-5 divide-y divide-line rounded-feld border border-line">
                 {[
                   ["Gruppe", `${e.gruppenname} (${e.typ ? AKTION_TYP_LABEL[e.typ] : ""}), PLZ ${e.plz}`, 0],
                   ["Teilnehmende", `ca. ${e.teilnehmerAnzahl} Personen (tragen sich selbst ein)`, 0],
@@ -426,12 +426,12 @@ export function AktionStartenFlow() {
                   </div>
                 ))}
               </dl>
-              <div className="mt-5 rounded-xl bg-money-soft p-4">
+              <div className="mt-5 rounded-feld bg-money-soft p-4">
                 <p className="text-sm font-semibold text-money">Hochrechnung bei {PROGNOSE_VERKAEUFE} Verkäufen pro Person</p>
                 <p className="tabular font-display text-3xl font-extrabold text-money">{euro(prognose.erloes)}</p>
               </div>
               <fieldset className="mt-6 space-y-3">
-                <legend className="text-[15px] font-semibold">Bitte bestätigen</legend>
+                <legend className="text-fliess font-semibold">Bitte bestätigen</legend>
                 <Bestaetigung
                   id="b-volljaehrig"
                   checked={e.volljaehrig}
@@ -509,7 +509,7 @@ function Bestaetigung({ id, checked, onChange, fehler, text }: { id: string; che
           aria-describedby={fehler ? `${id}-fehler` : undefined}
           className="mt-0.5"
         />
-        <label htmlFor={id} className="cursor-pointer text-[15px] leading-snug">{text}</label>
+        <label htmlFor={id} className="cursor-pointer text-fliess leading-snug">{text}</label>
       </div>
       {fehler && <p id={`${id}-fehler`} role="alert" className="mt-1.5 pl-8 text-sm font-medium text-danger">{fehler}</p>}
     </div>

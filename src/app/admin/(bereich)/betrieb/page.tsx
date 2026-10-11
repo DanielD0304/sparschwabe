@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge, Card } from "@/components/ui/misc";
 import { Fehlerzustand, Leerzustand, Ladezustand } from "@/components/ui/zustaende";
+import { Tabelle } from "@/components/ui/tabelle";
 import { type BetriebDaten, MAIL_EMPFAENGER, MAIL_STATUS, type MailStatus } from "@/data/admin";
 import { apiSenden, useApi } from "@/lib/useApi";
 import { datumZeit } from "@/lib/utils";
@@ -40,14 +41,14 @@ export default function BetriebPage() {
 
           <Card className="mt-6">
             <h2 className="flex items-center gap-2 text-xl font-bold">
-              {daten.hinweise.length ? <AlertTriangle className="size-5 text-[#7a4b00]" aria-hidden /> : <CheckCircle2 className="size-5 text-money" aria-hidden />} Konfiguration
+              {daten.hinweise.length ? <AlertTriangle className="size-5 text-warning" aria-hidden /> : <CheckCircle2 className="size-5 text-money" aria-hidden />} Konfiguration
             </h2>
             {daten.hinweise.length ? (
-              <ul className="mt-3 list-disc space-y-1 pl-5 text-[15px]">
+              <ul className="mt-3 list-disc space-y-1 pl-5 text-fliess">
                 {daten.hinweise.map((h) => <li key={h}>{h}</li>)}
               </ul>
             ) : (
-              <p className="mt-2 text-[15px] text-ink-muted">Keine Hinweise.</p>
+              <p className="mt-2 text-fliess text-ink-muted">Keine Hinweise.</p>
             )}
             <p className="mt-3 text-sm text-ink-muted">
               Mail: {daten.mail.smtp ? "SMTP eingerichtet" : "kein SMTP (Mails landen im Ordner postausgang/)"}
@@ -66,16 +67,14 @@ export default function BetriebPage() {
                   Ohne Empfängeradresse und Inhalt; gelöscht nach der Löschfrist.
                 </p>
               </div>
-              <label className="flex items-center gap-2 text-[15px] font-semibold">
+              <label className="flex items-center gap-2 text-fliess font-semibold">
                 <input type="checkbox" className="size-4 accent-primary" checked={nurFehler} onChange={(e) => setNurFehler(e.target.checked)} /> Nur fehlgeschlagene
               </label>
             </div>
             {daten.mails.eintraege.length === 0 ? (
               <Leerzustand className="mt-4" titel={nurFehler ? "Keine fehlgeschlagenen Mails" : "Noch keine Mails"} text={nurFehler ? "Alle Mails wurden zugestellt oder abgelegt." : "Sobald die Website eine Mail verschickt, steht sie hier."} />
             ) : (
-              <div className="mt-4 overflow-x-auto rounded-xl border border-line bg-surface">
-                <table className="w-full min-w-[44rem] text-left text-[15px]">
-                  <caption className="sr-only">Mail-Protokoll, neueste zuerst</caption>
+              <Tabelle beschriftung="Mail-Protokoll, neueste zuerst" className="min-w-[44rem]" rahmenClassName="mt-4">
                   <thead className="border-b border-line bg-sand/60 text-sm">
                     <tr>
                       <th scope="col" className="p-3">Zeitpunkt</th>
@@ -103,8 +102,7 @@ export default function BetriebPage() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
-              </div>
+                </Tabelle>
             )}
             {daten.mails.begrenzt && <p className="mt-3 text-sm text-ink-muted">Es werden die neuesten {daten.mails.eintraege.length} Mails gezeigt.</p>}
           </section>

@@ -55,12 +55,12 @@ function TeilnehmerUebergabeInhalt() {
         <Leerzustand className="mt-6" titel="Nichts zu übergeben" text="Zu deinem Link gibt es keine Bestellungen." />
       ) : (
         <>
-          <p className="mt-2 text-[15px]">
+          <p className="mt-2 text-fliess">
             {zahl(s.anzahl)} {s.anzahl === 1 ? "Bestellung" : "Bestellungen"} · zu kassieren <strong className="tabular">{euro(s.zuKassieren)}</strong>
             {s.kassiert > 0 && <> · schon kassiert <strong className="tabular text-money">{euro(s.kassiert)}</strong></>}. Bring die Ware vorbei, kassiere bar bei der
             Übergabe und gib das Geld an eure Kontaktperson weiter. Abgehakt wird im Dashboard der Kontaktperson.
           </p>
-          <ul className="mt-5 divide-y divide-line rounded-[var(--radius-card)] border border-line bg-surface print:rounded-none">
+          <ul className="mt-5 divide-y divide-line rounded-card border border-line bg-surface print:rounded-none">
             {daten.bestellungen.map((b, i) => (
               <li key={i} className="druck-block p-4">
                 <div className="flex items-baseline justify-between gap-3">

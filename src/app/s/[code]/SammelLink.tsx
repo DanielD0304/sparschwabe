@@ -1,15 +1,14 @@
 "use client";
 
 import { ArrowLeft, ArrowRight, Heart, Loader2, MailCheck, ShoppingBag } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useParams, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Betrag } from "@/components/Betrag";
 import { useBotSchutz } from "@/components/BotSchutz";
 import { KampagnenHinweis } from "@/components/Kampagnenweg";
 import { Fortschritt } from "@/components/Fortschritt";
 import { type Korb, korbAendern, positionenAusKorb, ProduktAuswahl } from "@/components/ProduktAuswahl";
-import { SammelLinkBox } from "@/components/SammelLinkBox";
 import { Button } from "@/components/ui/button";
 import { Feld, Input } from "@/components/ui/form";
 import { Fehlerzustand, Ladezustand } from "@/components/ui/zustaende";
@@ -18,24 +17,22 @@ import type { OeffentlicheAktion, SammelBestellAntwort } from "@/data/api";
 import { aktionPhase, aktionStatus, bestellWerte, lieferDatum, restzeit } from "@/lib/berechnungen";
 import { BESTAETIGUNG_STUNDEN, BESTELL_BUTTON, PROTOTYP } from "@/lib/brand";
 import { apiSenden, useApi } from "@/lib/useApi";
-import { useSeitentitel } from "@/lib/useSeitentitel";
 import { cn, datum, euro, euroGanz } from "@/lib/utils";
 
-export function SammelLink() {
-  return (
-    <Suspense fallback={<div className="mx-auto max-w-2xl px-4 py-8"><Ladezustand zeilen={4} /></div>}>
-      <SammelLinkInhalt />
-    </Suspense>
-  );
-}
+// Erst nach dem Bestellen gebraucht – eigener, nachgeladener Teil, damit die Bestellseite schneller bedienbar ist
+const SammelLinkBox = dynamic(() => import("@/components/SammelLinkBox").then((m) => m.SammelLinkBox));
 
-function SammelLinkInhalt() {
-  const { code } = useParams<{ code: string }>();
-  // Persönlicher Link: /s/CODE?t=<Schlüssel>. Der Server nennt den Namen dazu (gekürzt) und ordnet die Bestellung darüber zu.
-  const schluessel = useSearchParams().get("t");
+// Code, Schlüssel und Stand kommen vom Server (page.tsx) – ohne Suspense-Grenze steht der Inhalt direkt im HTML
+// und ist sofort sichtbar (Ladezeit, Paket 17). start = null: Aktion gibt es nicht.
+// Persönlicher Link: /s/CODE?t=<Schlüssel>. Der Server nennt den Namen dazu (gekürzt) und ordnet die Bestellung darüber zu.
+export function SammelLink({ code, schluessel, start }: { code: string; schluessel: string | null; start: OeffentlicheAktion | null }) {
   const abfrage = schluessel ? `?t=${encodeURIComponent(schluessel)}` : "";
   // Regelmäßig nachladen, damit Fortschritt und Kampagnen-Hinweis aktuell bleiben
-  const { daten, fehler: ladeFehler, laedt, neuLaden } = useApi<OeffentlicheAktion>(`/api/s/${code}${abfrage}`, { intervall: 20_000 });
+  const { daten, fehler: ladeFehler, laedt, neuLaden } = useApi<OeffentlicheAktion>(`/api/s/${code}${abfrage}`, {
+    intervall: 20_000,
+    start,
+    startFehler: start ? null : { status: 404, text: "Diese Aktion gibt es nicht." },
+  });
   const aktion = daten?.aktion;
   const persoenlich = daten?.persoenlich ?? null;
   const [sendeFehler, setSendeFehler] = useState<string | null>(null);
@@ -48,7 +45,6 @@ function SammelLinkInhalt() {
   const [bestaetigt, setBestaetigt] = useState<SammelBestellAntwort["bestellung"] | null>(null);
   const bot = useBotSchutz();
   const kopfRef = useRef<HTMLHeadingElement>(null);
-  useSeitentitel(aktion ? `${aktion.gruppenname} sammelt für ${aktion.projekt}` : ladeFehler ? "Sammel-Link nicht gefunden" : undefined);
 
   useEffect(() => {
     if (phase !== "auswahl") {
@@ -123,7 +119,7 @@ function SammelLinkInhalt() {
     const w = bestellWerte(bestaetigt);
     return (
       <div className="mx-auto max-w-2xl px-4 py-8">
-        <div className="rounded-[var(--radius-card)] bg-money p-6 text-center text-white sm:p-10">
+        <div className="rounded-card bg-money p-6 text-center text-white sm:p-10">
           <div className="mx-auto grid size-14 place-items-center rounded-full bg-white/20"><MailCheck className="size-8" aria-hidden /></div>
           <h1 ref={kopfRef} tabIndex={-1} className="mt-4 text-3xl font-bold outline-none">Danke, {bestaetigt.besteller.name.split(" ")[0]} – noch ein Klick!</h1>
           <p className="mt-2 text-lg font-semibold">Bitte bestätige deine Bestellung über den Link in deiner E-Mail.</p>
@@ -134,9 +130,9 @@ function SammelLinkInhalt() {
           <p className="mt-2 text-sm text-white/75">Keine Mail da? Schau im Spam-Ordner nach. Der Link gilt {BESTAETIGUNG_STUNDEN} Stunden, höchstens bis Bestellschluss.</p>
         </div>
 
-        <div className="mt-6 rounded-[var(--radius-card)] border border-line bg-surface p-5">
+        <div className="mt-6 rounded-card border border-line bg-surface p-5">
           <h2 className="text-lg font-bold">Deine Bestellung</h2>
-          <ul className="mt-3 space-y-1.5 text-[15px]">
+          <ul className="mt-3 space-y-1.5 text-fliess">
             {bestaetigt.positionen.map((p) => {
               const pr = getProdukt(p.produktId)!;
               return (
@@ -174,8 +170,8 @@ function SammelLinkInhalt() {
   return (
     <div className={cn("mx-auto max-w-2xl px-4 pt-6", positionen.length > 0 && phase === "auswahl" ? "pb-32" : "pb-10")}>
       {/* Kopf: Wer sammelt wofür */}
-      <section aria-labelledby="sammel-titel" className="rounded-[var(--radius-card)] bg-ink p-5 text-white sm:p-7">
-        <p className="text-sm font-semibold text-[#f7a58c]">
+      <section aria-labelledby="sammel-titel" className="rounded-card bg-ink p-5 text-white sm:p-7">
+        <p className="text-sm font-semibold text-primary-auf-dunkel">
           <Heart className="mr-1 inline size-4 fill-current align-[-2px]" aria-hidden />
           {phaseJetzt === "pausiert" ? "Gerade pausiert" : phaseJetzt === "storniert" ? "Aktion abgesagt" : geschlossen ? "Bestellschluss ist vorbei" : `Bestellschluss in ${r.tage} ${r.tage === 1 ? "Tag" : "Tagen"} (${datum(aktion.endDatum)})`}
         </p>
@@ -183,7 +179,7 @@ function SammelLinkInhalt() {
           {aktion.gruppenname} sammelt für {aktion.projekt}
         </h1>
         <div className="mt-5 flex items-end justify-between gap-3">
-          <Betrag wert={k.gruppenanteil} className="font-display text-3xl font-extrabold text-[#8fe3b5]" />
+          <Betrag wert={k.gruppenanteil} className="font-display text-3xl font-extrabold text-money-auf-dunkel" />
           <span className="tabular pb-1 text-sm text-white/70">von {euroGanz(aktion.zielbetrag)}</span>
         </div>
         <Fortschritt anteil={k.fortschritt} label="Fortschritt zum Ziel" className="mt-2 bg-white/15" />
@@ -193,7 +189,7 @@ function SammelLinkInhalt() {
       {!geschlossen && <KampagnenHinweis hinweis={daten.kampagne} />}
 
       {geschlossen ? (
-        <div className="mt-6 rounded-[var(--radius-card)] border border-line bg-surface p-6 text-center">
+        <div className="mt-6 rounded-card border border-line bg-surface p-6 text-center">
           {phaseJetzt === "pausiert" ? (
             <>
               <p className="text-lg font-semibold">Die Aktion ist gerade pausiert.</p>
@@ -216,15 +212,15 @@ function SammelLinkInhalt() {
           )}
           {/* Paket 13: Teilnehmende sehen über ihren persönlichen Link, was sie wem bringen */}
           {persoenlich && schluessel && (statusJetzt === "geliefert" || statusJetzt === "bezahlt" || statusJetzt === "abgeschlossen") && (
-            <Button asChild className="mt-4 mr-2"><Link href={`/s/${aktion.code}/uebergabe?t=${encodeURIComponent(schluessel)}`}>Meine Übergabeliste</Link></Button>
+            <Button asChild className="mt-4 mr-2"><Link prefetch={false} href={`/s/${aktion.code}/uebergabe?t=${encodeURIComponent(schluessel)}`}>Meine Übergabeliste</Link></Button>
           )}
-          <Button asChild variant="secondary" className="mt-4"><Link href="/">Zur Startseite</Link></Button>
+          <Button asChild variant="secondary" className="mt-4"><Link prefetch={false} href="/">Zur Startseite</Link></Button>
         </div>
       ) : phase === "auswahl" ? (
         <>
           <BestellHinweis gruppenname={aktion.gruppenname} />
 
-          <p className="mt-5 text-[15px] leading-relaxed">
+          <p className="mt-5 text-fliess leading-relaxed">
             Such dir etwas aus – von jedem Artikel gehen <strong className="text-money">bis zu {euro(Math.max(...produkte.map((p) => p.gruppenanteil)))}</strong> direkt an die Gruppe.
             Nach Bestellschluss liefern wir alles gesammelt an die Gruppe. Versand kostet dich nichts.
             {tName && <> Deine Bestellung zählt für <strong>{tName}</strong>{tName.endsWith(".") ? "" : "."}</>}
@@ -234,11 +230,11 @@ function SammelLinkInhalt() {
 
           <p className="mt-5 text-center text-sm text-ink-muted">
             Du gehörst selbst zur Gruppe?{" "}
-            <Link href={`/mitmachen/${aktion.code}`} className="font-semibold text-primary hover:underline">Hol dir deinen persönlichen Link</Link>
+            <Link prefetch={false} href={`/mitmachen/${aktion.code}`} className="font-semibold text-primary hover:underline">Hol dir deinen persönlichen Link</Link>
           </p>
 
           {positionen.length === 0 && (
-            <p className="mt-5 rounded-xl bg-sand/70 p-4 text-center text-sm text-ink-muted">
+            <p className="mt-5 rounded-feld bg-sand/70 p-4 text-center text-sm text-ink-muted">
               Dein Warenkorb ist noch leer. Tippe auf <strong>+</strong>, um etwas auszuwählen.
             </p>
           )}
@@ -268,13 +264,13 @@ function SammelLinkInhalt() {
           onSubmit={(e) => { e.preventDefault(); absenden(); }}
         >
           {bot.feld}
-          <button type="button" onClick={() => setPhase("auswahl")} className="inline-flex items-center gap-1 text-[15px] font-semibold text-primary hover:underline">
+          <button type="button" onClick={() => setPhase("auswahl")} className="inline-flex items-center gap-1 text-fliess font-semibold text-primary hover:underline">
             <ArrowLeft className="size-4" aria-hidden /> Auswahl ändern
           </button>
           <h2 ref={kopfRef} tabIndex={-1} className="mt-3 text-2xl font-bold outline-none">Fast geschafft</h2>
 
-          <div className="mt-4 rounded-2xl border border-line bg-surface p-4">
-            <ul className="space-y-1.5 text-[15px]">
+          <div className="mt-4 rounded-card border border-line bg-surface p-4">
+            <ul className="space-y-1.5 text-fliess">
               {positionen.map((p) => {
                 const pr = getProdukt(p.produktId)!;
                 return (
@@ -287,7 +283,7 @@ function SammelLinkInhalt() {
             <div className="mt-3 flex justify-between border-t border-line pt-3 font-bold">
               <span>Summe</span><span className="tabular">{euro(werte.umsatz)}</span>
             </div>
-            <p className="mt-1 flex justify-between text-[15px] font-semibold text-money">
+            <p className="mt-1 flex justify-between text-fliess font-semibold text-money">
               <span>Davon für die Gruppe</span><span className="tabular">{euro(werte.gruppenanteil)}</span>
             </p>
             <p className="mt-3 text-sm text-ink-muted">{tName ? `${tName} bringt dir die Ware nach Bestellschluss vorbei.` : "Die Gruppe meldet sich nach Bestellschluss zur Übergabe."}</p>
@@ -314,8 +310,8 @@ function SammelLinkInhalt() {
           </Button>
           <p id="bestell-rechtliches" className="mt-2 text-center text-sm text-ink-muted">
             Bitte lies vorher die{" "}
-            <Link href="/hinweise-bestellende" target="_blank" className="font-semibold text-primary hover:underline">Hinweise für Bestellende</Link> und die{" "}
-            <Link href="/datenschutz" target="_blank" className="font-semibold text-primary hover:underline">Datenschutzerklärung</Link>.
+            <Link prefetch={false} href="/hinweise-bestellende" target="_blank" className="font-semibold text-primary hover:underline">Hinweise für Bestellende</Link> und die{" "}
+            <Link prefetch={false} href="/datenschutz" target="_blank" className="font-semibold text-primary hover:underline">Datenschutzerklärung</Link>.
           </p>
         </form>
       )}
@@ -326,7 +322,7 @@ function SammelLinkInhalt() {
 // Gut sichtbar vor Auswahl und Absenden: bei wem bestellt wird, wie bezahlt und übergeben wird.
 function BestellHinweis({ gruppenname, className }: { gruppenname: string; className?: string }) {
   return (
-    <p className={cn("mt-6 rounded-xl border-2 border-primary/30 bg-primary-soft p-4 text-[15px] leading-relaxed", className)}>
+    <p className={cn("mt-6 rounded-feld border-2 border-primary/30 bg-primary-soft p-4 text-fliess leading-relaxed", className)}>
       Du bestellst bei <strong>{gruppenname}</strong>. Bezahlt wird bei der Übergabe, nicht online. Die Ware bringt dir jemand aus der Gruppe.
     </p>
   );

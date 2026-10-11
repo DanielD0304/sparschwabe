@@ -48,7 +48,7 @@ export function KampagnenTeaser() {
   return (
     <section aria-labelledby="kampagne-titel" className="py-14 sm:py-20">
       <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
-        <div className="grid items-center gap-8 rounded-[var(--radius-card)] border-2 border-[#f5c542] bg-[#fffaf0] p-6 sm:p-10 lg:grid-cols-[1fr_1.3fr]">
+        <div className="grid items-center gap-8 rounded-card border-2 border-gold bg-gold-soft p-6 sm:p-10 lg:grid-cols-[1fr_1.3fr]">
           <div>
             <p className="flex items-center gap-2 text-sm font-bold uppercase tracking-[0.12em] text-primary">
               <Gift className="size-4" aria-hidden /> Aktuelle Kampagne · bis {datum(k.ende)}
@@ -56,8 +56,8 @@ export function KampagnenTeaser() {
             <h2 id="kampagne-titel" className="mt-2 text-3xl font-bold sm:text-4xl">Euer Kampagnenweg: Belohnungen auf jeder Stufe</h2>
             <p className="mt-3 text-lg text-ink-muted">{k.beschreibung}</p>
             {k.topVerkaeufer && (
-              <p className="mt-4 flex items-start gap-2 text-[15px]">
-                <Crown className="mt-0.5 size-5 shrink-0 text-[#b7791f]" aria-hidden />
+              <p className="mt-4 flex items-start gap-2 text-fliess">
+                <Crown className="mt-0.5 size-5 shrink-0 text-gold-dunkel" aria-hidden />
                 <span><strong>Für Platz 1 jeder Aktion:</strong> {k.topVerkaeufer.beschreibung}.</span>
               </p>
             )}

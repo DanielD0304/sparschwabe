@@ -4,6 +4,7 @@ import { Check, Loader2, Rocket } from "lucide-react";
 import { useState } from "react";
 import { Fortschritt } from "@/components/Fortschritt";
 import { Card } from "@/components/ui/misc";
+import { Hinweis } from "@/components/ui/hinweis";
 import type { Aktion, StartSchritt } from "@/data/types";
 import type { StartAssistent as StartAssistentDaten } from "@/lib/startAssistent";
 import { cn, datum } from "@/lib/utils";
@@ -80,14 +81,14 @@ export function StartAssistent({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="flex items-center gap-2 text-xl font-bold"><Rocket className="size-5 text-primary" aria-hidden /> So startet ihr gut</h2>
-          <p className="mt-1 text-[15px] text-ink-muted">
+          <p className="mt-1 text-fliess text-ink-muted">
             {fertig ? "Alles erledigt – jetzt heißt es: weitersagen und sammeln!" : "Fünf Schritte für einen guten Start. Euer Fortschritt wird gespeichert."}
           </p>
         </div>
         <p className="tabular text-sm font-semibold">{daten.erledigt} von {daten.gesamt} erledigt</p>
       </div>
       <Fortschritt anteil={daten.erledigt / daten.gesamt} groesse="sm" label="Fortschritt Start-Assistent" className="mt-3" />
-      {fehler && <p role="alert" className="mt-3 rounded-xl bg-danger-soft p-3 text-sm font-medium text-danger">{fehler}</p>}
+      {fehler && <Hinweis ton="fehler" className="mt-3">{fehler}</Hinweis>}
       <ol className="mt-4 divide-y divide-line">
         {daten.schritte.map((s) => {
           const t = TEXT[s.id];

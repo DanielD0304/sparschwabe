@@ -47,7 +47,7 @@ export function SiteHeader() {
                 <Link
                   href={n.href}
                   aria-current={pfad === n.href ? "page" : undefined}
-                  className="rounded-full px-3 py-2 text-[15px] font-medium text-ink-muted hover:bg-sand hover:text-ink aria-[current=page]:text-ink aria-[current=page]:bg-sand"
+                  className="rounded-full px-3 py-2 text-fliess font-medium text-ink-muted hover:bg-sand hover:text-ink aria-[current=page]:text-ink aria-[current=page]:bg-sand"
                 >
                   {n.label}
                 </Link>
@@ -137,7 +137,7 @@ function FooterSpalte({ titel, links }: { titel: string; links: [string, string]
       <ul className="mt-3 space-y-2">
         {links.map(([href, label]) => (
           <li key={href}>
-            <Link href={href} className="text-[15px] hover:text-primary hover:underline">
+            <Link href={href} className="text-fliess hover:text-primary hover:underline">
               {label}
             </Link>
           </li>
@@ -150,7 +150,7 @@ function FooterSpalte({ titel, links }: { titel: string; links: [string, string]
 // Testumgebung (UMGEBUNG=staging, Paket 16): steht auf jeder Seite ganz oben, auch im Druck.
 export function StagingBand() {
   return (
-    <div role="status" className="border-b-4 border-ink bg-[#fde047] px-4 py-2 text-center text-sm font-bold text-ink">
+    <div role="status" className="border-b-4 border-ink bg-staging px-4 py-2 text-center text-sm font-bold text-ink">
       TESTUMGEBUNG (Staging) – keine echten Aktionen. Mails gehen nur an die Testadresse.
     </div>
   );

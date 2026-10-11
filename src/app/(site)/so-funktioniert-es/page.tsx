@@ -71,8 +71,8 @@ export default function SoFunktioniertEs() {
                   Schritt {i + 1} · {s.wann}
                 </p>
                 <h2 className="mt-1 text-2xl font-bold">{s.titel}</h2>
-                <p className="mt-2 text-[17px] text-ink-muted">{s.text}</p>
-                <p className="mt-3 rounded-xl bg-sand/70 p-3 text-[15px]"><strong>Tipp:</strong> {s.tipp}</p>
+                <p className="mt-2 text-lesen text-ink-muted">{s.text}</p>
+                <p className="mt-3 rounded-feld bg-sand/70 p-3 text-fliess"><strong>Tipp:</strong> {s.tipp}</p>
               </div>
             </li>
           ))}

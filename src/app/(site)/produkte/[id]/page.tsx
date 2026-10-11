@@ -2,7 +2,7 @@ import { ArrowLeft, ArrowRight, MapPin, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ProduktBild } from "@/components/ProduktBild";
+import { ProduktGalerie } from "@/components/ProduktGalerie";
 import { ProduktKarte } from "@/components/ProduktKarte";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, Container } from "@/components/ui/misc";
@@ -54,7 +54,7 @@ export default async function ProduktDetail({ params }: Props) {
               description: produkt.beschreibung,
               category: produkt.kategorie,
               brand: { "@type": "Brand", name: BRAND },
-              image: `${SITE_URL}/opengraph-image`,
+              image: produkt.bilder?.length ? produkt.bilder.map((b) => `${SITE_URL}${b}`) : `${SITE_URL}/opengraph-image`,
               ...(imKatalog(produkt) && {
                 offers: { "@type": "Offer", price: produkt.vk.toFixed(2), priceCurrency: "EUR", url: `${SITE_URL}/produkte/${produkt.id}` },
               }),
@@ -70,14 +70,12 @@ export default async function ProduktDetail({ params }: Props) {
           ],
         }}
       />
-      <Link href="/produkte" className="inline-flex items-center gap-1 text-[15px] font-semibold text-primary hover:underline">
+      <Link href="/produkte" className="inline-flex items-center gap-1 text-fliess font-semibold text-primary hover:underline">
         <ArrowLeft className="size-4" aria-hidden /> Alle Produkte
       </Link>
 
       <div className="mt-6 grid gap-8 lg:grid-cols-2 lg:gap-14">
-        <div className="overflow-hidden rounded-[var(--radius-card)] border border-line">
-          <ProduktBild produkt={produkt} />
-        </div>
+        <ProduktGalerie produkt={produkt} />
 
         <div>
           <div className="flex flex-wrap gap-2">
@@ -88,12 +86,12 @@ export default async function ProduktDetail({ params }: Props) {
           </div>
           <h1 className="mt-3 text-4xl font-bold sm:text-5xl">{produkt.name}</h1>
           {!imKatalog(produkt) && (
-            <p className="mt-3 rounded-xl border border-line bg-sand/60 px-4 py-3 text-[15px] font-semibold">
+            <p className="mt-3 rounded-feld border border-line bg-sand/60 px-4 py-3 text-fliess font-semibold">
               Dieses Produkt gibt es nicht mehr im Sortiment. Bestehende Bestellungen werden wie bestellt geliefert.
             </p>
           )}
           <p className="mt-3 text-lg text-ink-muted">{produkt.kurzbeschreibung}</p>
-          <p className="mt-4 flex items-center gap-2 text-[15px] font-medium">
+          <p className="mt-4 flex items-center gap-2 text-fliess font-medium">
             <MapPin className="size-4 text-primary" aria-hidden /> {produkt.herkunft}
           </p>
 
@@ -121,18 +119,18 @@ export default async function ProduktDetail({ params }: Props) {
             </p>
           </Card>
 
-          <div className="mt-6 space-y-3 text-[17px] leading-relaxed">
+          <div className="mt-6 space-y-3 text-lesen">
             <p>{produkt.beschreibung}</p>
           </div>
 
           <ProduktDetails produkt={produkt} grundpreis={grundpreis} />
 
           {produkt.vereinsedition ? (
-            <div className="mt-6 rounded-2xl border border-primary/30 bg-primary-soft p-5">
+            <div className="mt-6 rounded-card border border-primary/30 bg-primary-soft p-5">
               <p className="flex items-center gap-2 font-bold text-primary-hover">
                 <Sparkles className="size-5" aria-hidden /> Vereinsedition
               </p>
-              <p className="mt-1 text-[15px]">
+              <p className="mt-1 text-fliess">
                 Ab {VEREINSEDITION_MIN_MENGE} Stück mit eurem Vereinslogo oder Jahrgangsmotiv. Gleicher Preis, gleicher
                 Anteil – Vorlaufzeit etwa drei Wochen.
               </p>
@@ -179,7 +177,7 @@ function ProduktDetails({ produkt, grundpreis }: { produkt: Produkt; grundpreis:
   return (
     <section className="mt-8" aria-labelledby="produktdetails">
       <h2 id="produktdetails" className="text-xl font-bold">Produktdetails</h2>
-      <dl className="mt-3 divide-y divide-line rounded-2xl border border-line bg-surface text-[15px]">
+      <dl className="mt-3 divide-y divide-line rounded-card border border-line bg-surface text-fliess">
         {zeilen
           .filter((z): z is [string, string] => !!z[1])
           .map(([titel, wert]) => (

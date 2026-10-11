@@ -26,7 +26,7 @@ export function Countdown({ ende, className }: { ende: string; className?: strin
   return (
     <div className={cn("flex gap-2", className)} aria-label={`Noch ${r.tage} Tage und ${r.stunden} Stunden`} role="timer">
       {teile.map((t) => (
-        <div key={t.label} className="min-w-14 rounded-xl bg-sand px-2 py-2 text-center" aria-hidden>
+        <div key={t.label} className="min-w-14 rounded-feld bg-sand px-2 py-2 text-center" aria-hidden>
           <div className="tabular font-display text-2xl font-bold leading-none">{String(t.wert).padStart(2, "0")}</div>
           <div className="mt-1 text-xs text-ink-muted">{t.label}</div>
         </div>

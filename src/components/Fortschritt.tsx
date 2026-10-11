@@ -38,12 +38,13 @@ export function Fortschritt({
         className,
       )}
     >
+      {/* Verschieben statt Breite ändern: läuft auf der Grafikkarte, ohne Layout in jedem Bild (Ladezeit, Paket 17) */}
       <div
         className={cn(
-          "h-full rounded-full transition-[width] duration-1000 ease-out",
+          "h-full w-full rounded-full transition-transform duration-1000 ease-out will-change-transform",
           anteil >= 1 ? "bg-money" : "bg-primary",
         )}
-        style={{ width: `${breite * 100}%` }}
+        style={{ transform: `translateX(${(breite - 1) * 100}%)` }}
       />
     </div>
   );

@@ -357,10 +357,12 @@ Lokal (PGlite) werden Migrationen beim Start automatisch angewendet. `.daten/` l
 |---|---|
 | `npm test` | Alle Tests einmal ausführen (Vitest) |
 | `npm run test:watch` | Tests bei jeder Änderung neu ausführen |
+| `npm run test:e2e` | Browser-Tests mit Playwright: Barrierefreiheit (axe) und Tastaturbedienung, siehe „Design, Barrierefreiheit, Ladezeit“ |
+| `npm run pruefe:ladezeit` | Lighthouse mobil und Zeit bis „bedienbar“ für den Sammel-Link |
 
 Die Tests liegen in `tests/`: Berechnungen (`src/lib/berechnungen.ts`), Prüfung der Bestellpositionen,
 Integrationstests für `src/server/repo.ts`, Datenbankregeln (Teilnehmende, Migrationen), Rate-Limits, Bot-Schutz, Sortiment (Pflichtangaben),
-Löschkonzept (`tests/server/loeschen.test.ts`), Rechnung und Zahlung (`tests/lib/rechnung.test.ts`,
+Löschkonzept (`tests/server/loeschen.test.ts`), Zahlen- und Datumsformat wie `Intl` (`tests/lib/format.test.ts`), Produktfotos und Symbolbild (`tests/components/produktBild.test.ts`), Rechnung und Zahlung (`tests/lib/rechnung.test.ts`,
 `tests/server/rechnung.test.ts`, u. a. „Dashboard = Rechnung = offener Betrag“, lückenlose Nummern, Pflichtangaben im PDF), Einkauf und Packlisten (`tests/lib/einkauf.test.ts`, u. a. „Summe der
 Einkaufsliste = Summe aller Packlisten“), Lieferadresse und Erinnerung (`tests/server/lieferadresse.test.ts`), Kennzahlen (`tests/lib/kennzahlen.test.ts`, `tests/server/kennzahlen.test.ts`, u. a. „Einkaufspreise nie in öffentlichen APIs“), Betrieb (`tests/server/betrieb.test.ts`: Health-Check auch bei getrennter Datenbank, Fehlerberichte ohne personenbezogene Daten, Mail-Protokoll, Staging; `tests/lib/bereinigen.test.ts`), Rechtstexte (`tests/lib/markdown.test.ts`) und Betriebsmodus
 (`tests/server/betriebsmodus.test.ts` rendert die öffentlichen Seiten mit `NEXT_PUBLIC_PROTOTYP=false`).
@@ -370,8 +372,48 @@ Die Datenbank-Tests laufen gegen eine frische PGlite-Datenbank im Arbeitsspeiche
 `@electric-sql/pglite-socket` dieselbe Test-Datenbank nutzen (braucht Node ≥ 22.18, lädt `src/server/zaehler.ts` direkt).
 
 Bei jedem Push und Pull Request prüft GitHub Actions (`.github/workflows/ci.yml`) `npm run typecheck`, `npm test`,
-`npm run build` und `npm run pruefe:betrieb` – ohne Zugriff auf eine externe Datenbank. Ein zweiter Job (`backup`) prüft
-Backup und Wiederherstellung mit `scripts/backup-pruefen.sh` gegen einen Postgres-16-Dienst in der CI.
+`npm run build` und `npm run pruefe:betrieb` – ohne Zugriff auf eine externe Datenbank. Ein zweiter Job
+(`barrierefreiheit`) führt `npm run test:e2e` aus, ein dritter (`backup`) prüft Backup und Wiederherstellung mit
+`scripts/backup-pruefen.sh` gegen einen Postgres-16-Dienst in der CI.
+
+## Design, Barrierefreiheit, Ladezeit
+
+Leitfaden mit Tokens, Bausteinen und Regeln: [`docs/design.md`](docs/design.md). Kurz: Farben, Radien und Schriftgrößen nur
+über die Tokens in `src/app/globals.css`, Bausteine aus `src/components/ui/` (Button, Feld, Karte, `Tabelle`, `Hinweis`,
+`Dialog`, Badge, Lade-/Leer-/Fehlerzustand).
+
+**Barrierefreiheit (WCAG 2.1 AA)** – `npm run test:e2e` (Playwright + `@axe-core/playwright`, `tests/e2e/`):
+
+- baut die App im Betriebsmodus in `.next-e2e/` und startet sie gegen eine Wegwerf-Datenbank (`scripts/e2e-server.mjs`),
+  legt eine Aktion, eine teilnehmende Person und eine Bestellung an (Bestätigungslink aus `postausgang/`);
+- prüft mit axe (Regeln WCAG 2.0/2.1 A und AA) am Handy (Pixel 7) und am Desktop: Sammel-Link (Auswahl, Formular,
+  Formularfehler, Bestätigung), Bestellung bestätigen und ändern, Mitmachen, Aktion anlegen (mit Fehlern), alle Bereiche
+  des Dashboards inklusive Haustür-Erfassung, Produktseite. **Schwere Verstöße („serious“, „critical“) lassen den Test
+  scheitern**, leichtere werden ausgegeben;
+- prüft außerdem Tastaturbedienung mit sichtbarem Fokus, Fehlermeldungen per `aria-describedby` und dass der Sammel-Link
+  seinen Inhalt schon im HTML mitbringt.
+
+Einmalig den Testbrowser holen: `npx playwright install chromium` (bringt auch die Headless Shell mit). Mit `E2E_OHNE_BUILD=1 npm run test:e2e` wird ein vorhandener Build
+wiederverwendet.
+
+**Ladezeit des Sammel-Links** – `npm run pruefe:ladezeit` (Lighthouse 12 mobil per `npx`, Median aus drei Läufen, sowie
+Zeit bis die Mengen-Knöpfe reagieren, mit 4× gedrosselter CPU). Gemessen am 11.10.2026 lokal (`next start`, Windows 11):
+
+| Browser | Lighthouse Performance | Barrierefreiheit | FCP | LCP | TBT | CLS | bedienbar bei 4G | bedienbar bei Slow 4G |
+|---|---|---|---|---|---|---|---|---|
+| Chrome Headless Shell | **97** | **100** | 1,4 s | 2,4 s | 71 ms | 0,003 | **1,2 s** | **1,8 s** |
+| Chromium (headless) | 82 | 100 | 1,4 s | 3,2 s | 409 ms | 0,003 | 1,3 s | 2,1 s |
+
+- Lighthouse „simuliert“ ein langsames Handy aus einem schnellen lokalen Lauf; je nach Browser-Build schwanken die Werte
+  deutlich (oben gleiche Seite, gleicher Build). Lokal liefert `next start` außerdem über HTTP/1.1 ohne CDN – Slow 4G
+  kostet dadurch mehrere zusätzliche Roundtrips. **Verbindlich ist die Messung auf Staging** mit PageSpeed Insights
+  (https://pagespeed.web.dev, „Mobil“) für einen echten Sammel-Link; Ziel: Performance und Barrierefreiheit ≥ 90.
+- Was die Seite schnell macht: Daten kommen vom Server mit (kein zweiter Abruf, keine Suspense-Grenze), Schriften lokal
+  über `next/font/local` mit größenangepasster Ersatzschrift (kein Springen, CLS ≈ 0), Fortschrittsbalken über `transform`,
+  „Weitersagen“-Box erst nach dem Bestellen nachgeladen, keine Vorab-Abrufe anderer Seiten, Zahlen- und Datumsformat ohne
+  `Intl`-Aufbau beim Laden, Bilder über `next/image`.
+- Unterstützte Browser (`browserslist` in `package.json`): Chrome/Edge ab 111, Firefox ab 128, Safari/iOS ab 16.4 – so
+  viel braucht Tailwind 4 ohnehin; älteres JavaScript wird dadurch nicht mehr mitgeliefert.
 
 ## Produkt ergänzen, ändern, aus dem Katalog nehmen
 
@@ -418,6 +460,19 @@ Immer Pflicht: `id` (eindeutig, steht in URLs und Bestellungen), `name`, `kurzbe
 
 Der Grundpreis (je kg bzw. l) wird aus `grundpreis.menge` und `vk` berechnet und auf Produktseite, Katalog und
 Bestellauswahl angezeigt. Die Produktseite zeigt alle Angaben im Abschnitt „Produktdetails“.
+
+**Produktfotos:** Dateien nach `public/produkte/` legen und in `bilder` eintragen, das erste Foto ist das Hauptbild
+(Katalog, Bestellauswahl), alle zusammen bilden die Galerie auf der Produktseite. Ohne `bilder` zeigt die Seite weiter das
+Symbolbild aus `farbe` und `icon`.
+
+- Format **JPG** (Fotos) oder **WebP**; PNG nur für Grafiken mit Transparenz, AVIF geht auch. Andere Formate lehnt die
+  Sortimentsprüfung ab.
+- Seitenverhältnis **4 : 3 quer**, mindestens **1200 × 900 px** (besser 1600 × 1200), Motiv mittig – Bilder werden ohne
+  Verzerrung auf 4 : 3 zugeschnitten.
+- Höchstens etwa **500 KB** je Datei (JPG Qualität 80–85 reicht). `next/image` erzeugt daraus automatisch kleinere
+  WebP/AVIF-Varianten für Handy und Vorschaubilder.
+- Dateiname klein und ohne Umlaute, z. B. `honig-1.jpg`, `honig-2.jpg`. Der Alternativtext entsteht aus dem
+  Produktnamen („Regionaler Honig, 2 Gläser, Foto 2 von 3“).
 
 **Ändern:** Felder direkt anpassen. Die `id` nie ändern – bestehende Bestellungen verweisen darauf.
 
@@ -479,6 +534,9 @@ Pflichtangaben stoppen zusätzlich `npm run dev` und `npm run build` mit einer L
 | Start-Assistent, Textvorlagen, Druckmaterial | `src/lib/startAssistent.ts`, `src/lib/vorlagen.ts`, `src/lib/qr.ts`, `src/components/QrCode.tsx`, `src/app/(site)/aktion/[code]/StartAssistent.tsx`, `src/app/(site)/aktion/[code]/Materialien.tsx`, `src/app/druck/[code]/`, `src/app/api/aktionen/[code]/start/` |
 | Kennzahlen, Deckungsbeitrag, Kalkulationsannahmen | `src/lib/kennzahlen.ts`, `src/server/kalkulation.ts`, `src/app/api/admin/kennzahlen/`, `src/app/admin/(bereich)/kennzahlen/`, `kennzahlenAlsCsv` in `src/lib/csv.ts` |
 | Betrieb: Health-Check, Logging, Fehlerberichte, Mail-Protokoll, Staging, Backups | `src/app/api/health/`, `src/server/log.ts`, `src/server/fehlerbericht.ts`, `src/lib/bereinigen.ts`, `src/instrumentation.ts`, `src/components/FehlerMelder.tsx`, `src/app/api/fehler/`, `src/server/betrieb.ts`, `src/app/admin/(bereich)/betrieb/`, `src/lib/umgebung.ts`, `scripts/backup.sh`, `scripts/wiederherstellen.sh`, `docs/betrieb.md` |
+| Designsystem: Tokens, Bausteine, Schriften | `src/app/globals.css`, `src/components/ui/`, `src/app/schriften.ts`, `docs/design.md` |
+| Produktbilder und Galerie | `src/components/ProduktBild.tsx`, `src/components/ProduktGalerie.tsx`, `public/produkte/` |
+| Browser-Tests, Ladezeit-Messung | `playwright.config.ts`, `tests/e2e/`, `scripts/e2e-server.mjs`, `scripts/ladezeit-messen.mjs` |
 | Einkauf, Packliste, Etiketten, Lieferadresse | `src/app/admin/(bereich)/einkauf/`, `src/app/admin/(bereich)/aktionen/[code]/packliste/`, `src/lib/lieferadresse.ts`, `src/app/api/cron/erinnerungen/`, Druck-CSS in `src/app/globals.css` |
 
 ## Sicherheit und Datenschutz

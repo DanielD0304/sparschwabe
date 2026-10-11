@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ProduktBild } from "@/components/ProduktBild";
 import { Button } from "@/components/ui/button";
 import { Leerzustand } from "@/components/ui/zustaende";
+import { Tabelle, tabellenKopf, tabellenZeile } from "@/components/ui/tabelle";
 import type { Aktion, Bestellung } from "@/data/types";
 import type { AktionKennzahlen } from "@/lib/berechnungen";
 import { bestellWerte, packliste } from "@/lib/berechnungen";
@@ -28,7 +29,7 @@ export function Rangliste({ k }: { k: AktionKennzahlen }) {
             <span
               className={cn(
                 "tabular grid size-8 shrink-0 place-items-center rounded-full text-sm font-bold",
-                i === 0 ? "bg-[#f5c542] text-ink" : i === 1 ? "bg-[#d9d4cc]" : i === 2 ? "bg-[#e3b58c]" : "bg-sand",
+                i === 0 ? "bg-gold text-ink" : i === 1 ? "bg-silber" : i === 2 ? "bg-bronze" : "bg-sand",
                 t.teilnehmerId === null && "bg-primary-soft text-primary",
               )}
             >
@@ -63,8 +64,8 @@ export function ProduktUebersicht({ k }: { k: AktionKennzahlen }) {
   return (
     <ul className="grid gap-3 sm:grid-cols-2">
       {k.proProdukt.map(({ produkt, menge, gruppenanteil }) => (
-        <li key={produkt.id} className="flex items-center gap-3 rounded-xl border border-line p-2.5 pr-4">
-          <ProduktBild produkt={produkt} className="w-16 shrink-0 rounded-lg" />
+        <li key={produkt.id} className="flex items-center gap-3 rounded-feld border border-line p-2.5 pr-4">
+          <ProduktBild produkt={produkt} sizes="64px" className="w-16 shrink-0 rounded-lg" />
           <div className="min-w-0 flex-1">
             <p className="truncate font-semibold">{produkt.name}</p>
             <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-sand" aria-hidden>
@@ -111,6 +112,26 @@ export function Verlauf({ aktion, bestellungen }: { aktion: Aktion; bestellungen
         <span>Bester Tag: <strong className="tabular text-ink">{euro(werte[bester])}</strong> (Tag {bester + 1})</span>
         <span>Tag {tage}</span>
       </figcaption>
+      {/* Textalternative mit allen Werten (WCAG 1.1.1) */}
+      <details className="mt-3">
+        <summary className="cursor-pointer text-sm font-semibold text-primary">Werte je Tag als Tabelle</summary>
+        <Tabelle beschriftung="Erlös für die Gruppe je Tag" rahmenClassName="mt-2 max-h-64 overflow-y-auto" className="text-sm">
+          <thead className={tabellenKopf}>
+            <tr>
+              <th scope="col" className="p-2 font-semibold">Tag</th>
+              <th scope="col" className="p-2 text-right font-semibold">Erlös</th>
+            </tr>
+          </thead>
+          <tbody>
+            {werte.map((w, i) => (
+              <tr key={i} className={tabellenZeile}>
+                <th scope="row" className="p-2 font-normal">Tag {i + 1}</th>
+                <td className="tabular p-2 text-right">{euro(w)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </Tabelle>
+      </details>
     </figure>
   );
 }
@@ -131,9 +152,7 @@ export function Verteilung({ aktion, bestellungen }: { aktion: Aktion; bestellun
   if (zeilen.length === 0) return <Leerzustand titel="Noch nichts zu verteilen" text="Sobald Bestellungen da sind, seht ihr hier, wer welche Ware bekommt." />;
 
   return (
-    <div className="relative overflow-x-auto rounded-xl border border-line bg-surface">
-      <table className="w-full min-w-[34rem] text-left text-[15px]">
-        <caption className="sr-only">Verteilung der Ware pro Person</caption>
+    <Tabelle beschriftung="Verteilung der Ware pro Person" className="min-w-[34rem]">
         <thead className="border-b border-line bg-sand/60 text-sm">
           <tr>
             <th scope="col" className="sticky left-0 bg-sand p-3 font-semibold">Wer</th>
@@ -160,7 +179,6 @@ export function Verteilung({ aktion, bestellungen }: { aktion: Aktion; bestellun
             {produkte.map((p) => <td key={p.id} className="tabular p-3 text-right">{summe(p.id)}</td>)}
           </tr>
         </tfoot>
-      </table>
-    </div>
+      </Tabelle>
   );
 }

@@ -2,7 +2,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("rounded-[var(--radius-card)] border border-line bg-surface p-5 sm:p-6", className)} {...props} />;
+  return <div className={cn("rounded-card border border-line bg-surface p-5 sm:p-6", className)} {...props} />;
 }
 
 type BadgeTon = "neutral" | "primary" | "money" | "warning" | "danger";
@@ -10,7 +10,7 @@ const badgeTon: Record<BadgeTon, string> = {
   neutral: "bg-sand text-ink",
   primary: "bg-primary-soft text-primary-hover",
   money: "bg-money-soft text-money",
-  warning: "bg-warning-soft text-[#7a4b00]",
+  warning: "bg-warning-soft text-warning",
   danger: "bg-danger-soft text-danger",
 };
 

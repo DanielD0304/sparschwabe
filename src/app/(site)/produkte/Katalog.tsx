@@ -31,7 +31,7 @@ export function Katalog() {
 
   const chip = (aktiv: boolean) =>
     cn(
-      "shrink-0 rounded-full border px-4 py-2 text-[15px] font-semibold transition-colors",
+      "shrink-0 rounded-full border px-4 py-2 text-fliess font-semibold transition-colors",
       aktiv ? "border-ink bg-ink text-white" : "border-line bg-surface hover:bg-sand",
     );
 

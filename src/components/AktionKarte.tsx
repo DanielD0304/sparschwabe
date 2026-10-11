@@ -36,7 +36,7 @@ export function AktionKarte({
       <p className="mt-2 text-sm text-ink-muted">
         {zahl(kennzahlen.artikel)} Artikel · {kennzahlen.bestellungen} Bestellungen · {aktion.teilnehmerAnzahl} Leute
       </p>
-      <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 border-t border-line pt-4 text-[15px] font-semibold">
+      <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 border-t border-line pt-4 text-fliess font-semibold">
         {dashboardLink && (
           <Link href={dashboardLink} className="inline-flex items-center gap-1 text-primary hover:underline">
             Dashboard ansehen <ArrowRight className="size-4" aria-hidden />

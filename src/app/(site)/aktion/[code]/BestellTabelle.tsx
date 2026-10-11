@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/form";
 import { Badge } from "@/components/ui/misc";
 import { Leerzustand } from "@/components/ui/zustaende";
+import { Tabelle } from "@/components/ui/tabelle";
 import { getProdukt } from "@/data/produkte";
 import type { Aktion, Bestellung } from "@/data/types";
 import { bestellWerte } from "@/lib/berechnungen";
@@ -156,7 +157,7 @@ export function BestellTabelle({
           {/* Mobil: Karten */}
           <ul className="mt-3 space-y-2 md:hidden">
             {zeilen.map(({ b, w }) => (
-              <li key={b.id} className={cn("rounded-xl border border-line bg-surface p-4", b.status !== "bestaetigt" && "bg-sand/30")}>
+              <li key={b.id} className={cn("rounded-feld border border-line bg-surface p-4", b.status !== "bestaetigt" && "bg-sand/30")}>
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="font-semibold">{b.besteller.name}</p>
@@ -183,9 +184,7 @@ export function BestellTabelle({
           </ul>
 
           {/* Desktop: Tabelle */}
-          <div className="relative mt-3 hidden overflow-x-auto rounded-xl border border-line bg-surface md:block">
-            <table className="w-full text-left text-[15px]">
-              <caption className="sr-only">Bestellungen, sortierbar</caption>
+          <Tabelle beschriftung="Bestellungen, sortierbar" rahmenClassName="mt-3 hidden md:block">
               <thead className="border-b border-line bg-sand/60 text-sm">
                 <tr>
                   <Kopf s="datum">Datum</Kopf>
@@ -231,8 +230,7 @@ export function BestellTabelle({
                   </Fragment>
                 ))}
               </tbody>
-            </table>
-          </div>
+            </Tabelle>
         </>
       )}
     </div>

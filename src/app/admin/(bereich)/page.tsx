@@ -8,6 +8,7 @@ import { Fortschritt } from "@/components/Fortschritt";
 import { Badge, Card } from "@/components/ui/misc";
 import { Button } from "@/components/ui/button";
 import { Fehlerzustand, Leerzustand, Ladezustand } from "@/components/ui/zustaende";
+import { Tabelle } from "@/components/ui/tabelle";
 import type { AdminDaten } from "@/data/api";
 import type { AktionStatus, Bestellposition, Bestellung } from "@/data/types";
 import { getProdukt } from "@/data/produkte";
@@ -120,9 +121,7 @@ export default function AdminPage() {
       ) : sichtbar.length === 0 ? (
         <Leerzustand className="mt-3" titel="Keine Aktionen in diesem Status" />
       ) : (
-        <div className="relative mt-3 overflow-x-auto rounded-xl border border-line bg-surface">
-          <table className="w-full min-w-[80rem] text-left text-[15px]">
-            <caption className="sr-only">Aktionen mit Status, Bestellschluss, offenem Betrag und Ansprechpartner</caption>
+        <Tabelle beschriftung="Aktionen mit Status, Bestellschluss, offenem Betrag und Ansprechpartner" className="min-w-[80rem]" rahmenClassName="mt-3">
             <thead className="border-b border-line bg-sand/60 text-sm">
               <tr>
                 <th scope="col" className="p-3">Gruppe</th>
@@ -198,8 +197,7 @@ export default function AdminPage() {
                 <td className="p-3" colSpan={2} />
               </tr>
             </tfoot>
-          </table>
-        </div>
+          </Tabelle>
       )}
       <p className="mt-3 text-sm text-ink-muted">
         „Provision uns“ = Verkaufspreis minus Anteil der Gruppe minus Kosten der gewählten Belohnungen auf dem Kampagnenweg (während der Sammelphase: Stand heute). Davon gehen noch Wareneinsatz, Verpackung und Versand der Sammellieferung ab – das ist ausdrücklich kein Gewinn.
@@ -219,7 +217,7 @@ export default function AdminPage() {
             <ul className="mt-4 space-y-2.5">
               {topProdukte.map((p) => (
                 <li key={p.produktId}>
-                  <div className="flex justify-between gap-3 text-[15px]">
+                  <div className="flex justify-between gap-3 text-fliess">
                     <span>{p.name}</span>
                     <span className="tabular shrink-0 font-semibold">{zahl(p.menge)}</span>
                   </div>
@@ -244,7 +242,7 @@ export default function AdminPage() {
                 <li key={a.id} className="py-3">
                   <p className="font-semibold">{a.name} <span className="font-normal text-ink-muted">· {a.gruppe || "ohne Gruppe"}</span></p>
                   <p className="text-sm text-ink-muted">{a.email} · {datumZeit(a.datum)}</p>
-                  <p className="mt-1 text-[15px]">{a.nachricht}</p>
+                  <p className="mt-1 text-fliess">{a.nachricht}</p>
                 </li>
               ))}
             </ul>
@@ -277,7 +275,7 @@ function BestellAenderungen({ bestellungen, aktionen }: { bestellungen: Bestellu
       ) : (
         <ul className="mt-4 divide-y divide-line">
           {eintraege.map(({ b, a }) => (
-            <li key={`${b.id}-${a.zeitpunkt}`} className="py-3 text-[15px]">
+            <li key={`${b.id}-${a.zeitpunkt}`} className="py-3 text-fliess">
               <p className="font-semibold">
                 {b.besteller.name} <span className="font-normal text-ink-muted">· {aktionen.find((x) => x.code === b.aktionCode)?.gruppenname ?? b.aktionCode} · {datumZeit(a.zeitpunkt)}</span>{" "}
                 <Badge ton={a.art === "storniert" ? "danger" : a.art === "bestaetigt" ? "money" : "warning"}>
@@ -311,7 +309,7 @@ function VerfalleneAufraeumen() {
     }
   };
   return (
-    <div className="mt-10 flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-line p-4" aria-live="polite">
+    <div className="mt-10 flex flex-wrap items-center gap-2 rounded-feld border border-dashed border-line p-4" aria-live="polite">
       <span className="text-sm text-ink-muted">Unbestätigte Sammel-Link-Bestellungen verfallen nach {BESTAETIGUNG_STUNDEN} Stunden bzw. mit Bestellschluss.</span>
       <Button size="sm" variant="secondary" onClick={aufraeumen}><Trash2 /> Verfallene löschen</Button>
       {meldung && <span className="text-sm font-semibold text-money">{meldung}</span>}
@@ -333,7 +331,7 @@ function DemoZuruecksetzen({ onFertig }: { onFertig: () => void }) {
     setFrage(false);
   };
   return (
-    <div className="mt-10 flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-line p-4" aria-live="polite">
+    <div className="mt-10 flex flex-wrap items-center gap-2 rounded-feld border border-dashed border-line p-4" aria-live="polite">
       <span className="text-sm text-ink-muted">Demo-Modus (DEMO_DATEN=true):</span>
       {frage ? (
         <>

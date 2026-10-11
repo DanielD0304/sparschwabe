@@ -49,8 +49,8 @@ export function ProduktAuswahl({ korb, onAendern, bisher }: AuswahlProps) {
           const max = obergrenze(p, bisher);
           const gp = grundpreisText(p);
           return (
-            <li key={p.id} className={cn("flex gap-3 rounded-2xl border bg-surface p-3 transition-colors", menge > 0 ? "border-primary" : "border-line")}>
-              <ProduktBild produkt={p} className="w-20 shrink-0 self-start rounded-xl min-[360px]:w-24 sm:w-32" />
+            <li key={p.id} className={cn("flex gap-3 rounded-card border bg-surface p-3 transition-colors", menge > 0 ? "border-primary" : "border-line")}>
+              <ProduktBild produkt={p} sizes="(min-width: 640px) 128px, 96px" className="w-20 shrink-0 self-start rounded-feld min-[360px]:w-24 sm:w-32" />
               <div className="flex min-w-0 flex-1 flex-col">
                 <p className="font-semibold leading-snug">{p.name}</p>
                 <p className="mt-0.5 line-clamp-2 text-sm text-ink-muted">{imKatalog(p) ? p.kurzbeschreibung : "Nicht mehr im Sortiment – nur noch weniger möglich."}</p>
@@ -99,8 +99,8 @@ export function ProduktRaster({ korb, onAendern, bisher }: AuswahlProps) {
         const m = korb[p.id] ?? 0;
         const max = obergrenze(p, bisher);
         return (
-          <li key={p.id} className={cn("flex items-center gap-2 rounded-xl border px-3 py-2", m > 0 ? "border-primary bg-primary-soft/40" : "border-line")}>
-            <span className="min-w-0 flex-1 text-[15px] leading-tight">
+          <li key={p.id} className={cn("flex items-center gap-2 rounded-feld border px-3 py-2", m > 0 ? "border-primary bg-primary-soft/40" : "border-line")}>
+            <span className="min-w-0 flex-1 text-fliess leading-tight">
               {p.name}
               {!imKatalog(p) && <span className="block text-xs text-ink-muted">nicht mehr im Sortiment</span>}
             </span>

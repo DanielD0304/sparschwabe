@@ -11,7 +11,9 @@
     "db:migrate": "node scripts/migrate.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
-    "pruefe:betrieb": "node scripts/betriebsmodus-pruefen.mjs"
+    "test:e2e": "playwright test",
+    "pruefe:betrieb": "node scripts/betriebsmodus-pruefen.mjs",
+    "pruefe:ladezeit": "node scripts/ladezeit-messen.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.8",
@@ -35,7 +37,9 @@
     "tailwind-merge": "^3.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.13.0",
     "@electric-sql/pglite-socket": "^0.2.11",
+    "@playwright/test": "^1.64.0",
     "@tailwindcss/postcss": "^4.1.13",
     "@types/node": "^22.18.0",
     "@types/nodemailer": "^8.0.2",
@@ -48,6 +52,13 @@
     "typescript": "^5.9.2",
     "vitest": "^5.0.3"
   },
+  "browserslist": [
+    "chrome >= 111",
+    "edge >= 111",
+    "firefox >= 128",
+    "safari >= 16.4",
+    "ios_saf >= 16.4"
+  ],
   "overrides": {
     "next": {
       "postcss": "^8.5.29"

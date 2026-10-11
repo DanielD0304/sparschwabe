@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Feld, Select } from "@/components/ui/form";
 import { Badge } from "@/components/ui/misc";
 import { Fehlerzustand, Leerzustand, Ladezustand } from "@/components/ui/zustaende";
+import { Tabelle } from "@/components/ui/tabelle";
 import { PROTOKOLL_LABEL, type ProtokollAktion, type ProtokollDaten } from "@/data/admin";
 import { useApi } from "@/lib/useApi";
 import { datumZeit } from "@/lib/utils";
@@ -42,9 +43,7 @@ export default function ProtokollPage() {
         <Leerzustand className="mt-6" titel="Keine Einträge" text={query ? "Für diesen Filter gibt es keine Einträge." : "Sobald jemand im internen Bereich etwas ändert, steht es hier."} />
       ) : (
         <>
-          <div className="mt-6 overflow-x-auto rounded-xl border border-line bg-surface">
-            <table className="w-full min-w-[46rem] text-left text-[15px]">
-              <caption className="sr-only">Änderungsprotokoll des internen Bereichs</caption>
+          <Tabelle beschriftung="Änderungsprotokoll des internen Bereichs" className="min-w-[46rem]" rahmenClassName="mt-6">
               <thead className="border-b border-line bg-sand/60 text-sm">
                 <tr>
                   <th scope="col" className="p-3">Zeitpunkt</th>
@@ -67,8 +66,7 @@ export default function ProtokollPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+            </Tabelle>
           {daten.begrenzt && <p className="mt-3 text-sm text-ink-muted">Es werden die neuesten {daten.eintraege.length} Einträge gezeigt. Ältere über den Filter eingrenzen.</p>}
         </>
       )}

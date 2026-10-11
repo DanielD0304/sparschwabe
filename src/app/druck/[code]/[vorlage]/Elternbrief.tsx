@@ -8,7 +8,7 @@ import { ZielBalken } from "./ZielBalken";
 export function ElternbriefBlatt({ aktion, url, herkunft, erreicht, stand }: { aktion: VorlagenAktion; url: string; herkunft: string; erreicht: number; stand: string }) {
   const brief = elternbrief(aktion, url);
   return (
-    <article className="druck-blatt mx-auto w-full max-w-[170mm] bg-white text-[15px] leading-relaxed text-ink print:text-[11pt]">
+    <article className="druck-blatt mx-auto w-full max-w-[170mm] bg-white text-fliess leading-relaxed text-ink print:text-[11pt]">
       <div className="flex items-start justify-between gap-6 text-sm print:text-[10pt]">
         <p>
           <strong>{aktion.gruppenname}</strong>
@@ -21,7 +21,7 @@ export function ElternbriefBlatt({ aktion, url, herkunft, erreicht, stand }: { a
       <p className="mt-5">{brief.anrede}</p>
       {brief.absaetze.map((a) => <p key={a} className="mt-3">{a}</p>)}
 
-      <div className="druck-block mt-6 flex items-center gap-6 rounded-xl border-2 border-ink p-5 print:rounded-[3mm]">
+      <div className="druck-block mt-6 flex items-center gap-6 rounded-feld border-2 border-ink p-5 print:rounded-[3mm]">
         <QrCode wert={url} label={`QR-Code zum Sammel-Link: ${url}`} className="w-32 shrink-0 print:w-[34mm]" />
         <div className="min-w-0 flex-1">
           <p className="font-bold">Hier bestellen</p>

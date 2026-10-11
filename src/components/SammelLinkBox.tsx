@@ -60,11 +60,11 @@ function LinkTeilen({
   useEffect(() => setUrl(absolut(pfad)), [pfad]);
 
   return (
-    <div className={cn("rounded-[var(--radius-card)] p-5 sm:p-6", dunkel ? "bg-ink text-white" : "border-2 border-primary/30 bg-primary-soft/50", className)}>
+    <div className={cn("rounded-card p-5 sm:p-6", dunkel ? "bg-ink text-white" : "border-2 border-primary/30 bg-primary-soft/50", className)}>
       <p className={cn("flex items-center gap-2 font-bold", dunkel ? "text-white" : "text-primary-hover")}>
         <Icon className="size-5" aria-hidden /> {titel}
       </p>
-      <p className={cn("mt-1 text-[15px]", dunkel ? "text-white/75" : "text-ink-muted")}>{text}</p>
+      <p className={cn("mt-1 text-fliess", dunkel ? "text-white/75" : "text-ink-muted")}>{text}</p>
       <div className="mt-4 flex flex-col gap-2 sm:flex-row">
         <label htmlFor={id} className="sr-only">{titel}</label>
         <input
@@ -72,7 +72,7 @@ function LinkTeilen({
           readOnly
           value={url}
           onFocus={(e) => e.currentTarget.select()}
-          className="tabular h-11 min-w-0 flex-1 rounded-full border border-line bg-white px-4 text-[15px] font-semibold text-ink"
+          className="tabular h-11 min-w-0 flex-1 rounded-full border border-line bg-white px-4 text-fliess font-semibold text-ink"
         />
         <Button type="button" variant={dunkel ? "secondary" : "primary"} onClick={() => kopieren(url)} aria-live="polite">
           {status === "ok" ? <><Check /> Kopiert</> : status === "fehler" ? <>Bitte manuell kopieren</> : <><Copy /> Kopieren</>}
