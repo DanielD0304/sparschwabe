@@ -148,7 +148,7 @@ export async function ladeAlles() {
     aktionen: a.map((r) => ({ ...zuAktion(r, tnProAktion.get(r.code) ?? []), verwaltungsToken: r.verwaltungsToken })),
     bestellungen: b.map(zuBestellung),
     kampagnen: k.map(zuKampagne),
-    kontaktanfragen: kontakt.map((x) => ({ ...x, datum: x.datum.toISOString() })) as Kontaktanfrage[],
+    kontaktanfragen: kontakt.map((x): Kontaktanfrage => ({ ...x, datum: x.datum.toISOString(), bearbeitetAm: x.bearbeitetAm?.toISOString() ?? null, wiedervorlage: x.wiedervorlage ?? null })),
     geaenderteBestellungen: geaendert.map(zuBestellung),
   };
 }
@@ -917,7 +917,8 @@ export async function kampagneLoeschen(id: string): Promise<{ name: string } | n
   return row ?? null;
 }
 
+// Nachricht aus dem Kontaktformular (Art „kontakt“). Andere Arten: anfrageSpeichern in src/server/anfragen.ts.
 export async function kontaktSpeichern(k: { name: string; email: string; gruppe: string; nachricht: string }) {
   const d = await db();
-  await d.insert(kontaktanfragen).values({ id: neueId("k"), ...k });
+  await d.insert(kontaktanfragen).values({ id: neueId("k"), art: "kontakt", ...k });
 }

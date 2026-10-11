@@ -304,6 +304,20 @@ nicht die Steuer; Sachleistungen erscheinen nicht. Dashboard, Rechnung, Seite de
   prüft das und dass keine öffentliche API Einkauf oder Deckungsbeitrag liefert). Fehlt ein Produkt, zählt es mit 0 €
   und die Seite weist darauf hin.
 
+## Anfragen: Kontakt, Rückruf, Musterpaket, Hersteller & Partner
+
+- **Öffentlich:** `/kontakt` mit Auswahl „Nachricht“, „Rückruf“ (Name, Telefon, Uhrzeit; E-Mail optional) und „Musterpaket“
+  (Gruppe und Versandadresse). Direktlinks: `/kontakt?art=rueckruf`, `/kontakt?art=musterpaket`. Für Unternehmen gibt es
+  `/partner` („Für Hersteller & Partner“, nur im Footer verlinkt): Produkt fürs Sortiment (Kategorie, Stand der
+  Pflichtangaben) oder Belohnung für den Kampagnenweg. Alle Formulare schicken an `POST /api/anfragen` (Feld `art`,
+  Prüfung in `src/lib/anfragen.ts`, Bot-Schutz, Rate-Limit). `POST /api/kontakt` bleibt für alte Formulare bestehen.
+- **Gespeichert** in `kontaktanfragen` (Spalten `art`, `daten` für art-spezifische Angaben). Das Team bekommt eine Mail;
+  im Mail-Protokoll steht nie ein Name oder Firmenname im Betreff.
+- **Intern:** `/admin/anfragen` mit Filter nach Art und Status (Neu, In Bearbeitung, Erledigt, Abgelehnt). Status,
+  Wiedervorlage-Datum und interne Notiz setzt die Rolle team; fällige Wiedervorlagen offener Anfragen stehen oben. Jede
+  Änderung kommt ins Protokoll (nur Art, Status, Wiedervorlage, ohne Inhalte). Die Übersicht `/admin` zeigt die offenen Anfragen.
+- **Löschfrist:** `LOESCHFRIST_TAGE` ab der letzten Bearbeitung (sonst ab Eingang); eine spätere Wiedervorlage hält die Anfrage.
+
 ## Empfehlungsprogramm (Werbeprämie)
 
 Wer uns Abschlussjahrgänge vermittelt, bekommt je abgeschlossener Aktion eine Prämie. Geld fließt nie über die Website.
@@ -323,8 +337,8 @@ Wer uns Abschlussjahrgänge vermittelt, bekommt je abgeschlossener Aktion eine P
   vermerken oder zurücknehmen. Beides steht im Protokoll.
 - **Datenschutz:** Werbende ohne laufende Aktion und ohne offene Prämie werden nach `LOESCHFRIST_TAGE` ab der letzten
   Aktivität anonymisiert (Beträge bleiben); Auskunft und Löschung auf Anfrage finden sie über die E-Mail-Adresse.
-- Betrag, Mindestmenge und Gruppentypen sind **Platzhalter**; die Teilnahmebedingungen auf `/empfehlen` rechtlich prüfen lassen
-  (u. a. steuerliche Behandlung der Prämien).
+- Betrag, Mindestmenge und Gruppentypen sind **Platzhalter**; die Teilnahmebedingungen auf `/empfehlen`
+  (`src/app/(site)/empfehlen/page.tsx`) vor dem Start rechtlich prüfen lassen (u. a. steuerliche Behandlung der Prämien).
 
 ## Löschkonzept
 
@@ -338,7 +352,7 @@ Wer uns Abschlussjahrgänge vermittelt, bekommt je abgeschlossener Aktion eine P
   auch bei Löschung auf Anfrage. Die Auskunft nennt ihre Nummern.
 - **Werbende** (Empfehlungsprogramm): Name und E-Mail werden nach derselben Frist ab der letzten Aktivität geleert, sobald keine
   geworbene Aktion mehr läuft und keine Prämie offen ist.
-- **Kontaktanfragen** und das **Mail-Protokoll** (`mail_log`, ohne Adressen) werden nach derselben Frist gelöscht,
+- **Anfragen** (Frist ab der letzten Bearbeitung, eine spätere Wiedervorlage hält sie) und das **Mail-Protokoll** (`mail_log`, ohne Adressen) werden nach derselben Frist gelöscht,
   verfallene unbestätigte Bestellungen im selben Lauf.
 - **Ausführung** (`src/server/loeschen.ts`):
   - täglich über `GET /api/cron/loeschen` mit Kopfzeile `Authorization: Bearer <CRON_SECRET>` (mind. 16 Zeichen; ohne
@@ -388,7 +402,7 @@ Die Tests liegen in `tests/`: Berechnungen (`src/lib/berechnungen.ts`), Prüfung
 Integrationstests für `src/server/repo.ts`, Datenbankregeln (Teilnehmende, Migrationen), Rate-Limits, Bot-Schutz, Sortiment (Pflichtangaben),
 Löschkonzept (`tests/server/loeschen.test.ts`), Zahlen- und Datumsformat wie `Intl` (`tests/lib/format.test.ts`), Produktfotos und Symbolbild (`tests/components/produktBild.test.ts`), Rechnung und Zahlung (`tests/lib/rechnung.test.ts`,
 `tests/server/rechnung.test.ts`, u. a. „Dashboard = Rechnung = offener Betrag“, lückenlose Nummern, Pflichtangaben im PDF), Einkauf und Packlisten (`tests/lib/einkauf.test.ts`, u. a. „Summe der
-Einkaufsliste = Summe aller Packlisten“), Lieferadresse und Erinnerung (`tests/server/lieferadresse.test.ts`), Kennzahlen (`tests/lib/kennzahlen.test.ts`, `tests/server/kennzahlen.test.ts`, u. a. „Einkaufspreise nie in öffentlichen APIs“), Betrieb (`tests/server/betrieb.test.ts`: Health-Check auch bei getrennter Datenbank, Fehlerberichte ohne personenbezogene Daten, Mail-Protokoll, Staging; `tests/lib/bereinigen.test.ts`), Rechtstexte (`tests/lib/markdown.test.ts`), Empfehlungsprogramm (`tests/server/empfehlung.test.ts`) und Betriebsmodus
+Einkaufsliste = Summe aller Packlisten“), Lieferadresse und Erinnerung (`tests/server/lieferadresse.test.ts`), Kennzahlen (`tests/lib/kennzahlen.test.ts`, `tests/server/kennzahlen.test.ts`, u. a. „Einkaufspreise nie in öffentlichen APIs“), Betrieb (`tests/server/betrieb.test.ts`: Health-Check auch bei getrennter Datenbank, Fehlerberichte ohne personenbezogene Daten, Mail-Protokoll, Staging; `tests/lib/bereinigen.test.ts`), Rechtstexte (`tests/lib/markdown.test.ts`), Empfehlungsprogramm (`tests/server/empfehlung.test.ts`), Anfragen (`tests/server/anfragen.test.ts`) und Betriebsmodus
 (`tests/server/betriebsmodus.test.ts` rendert die öffentlichen Seiten mit `NEXT_PUBLIC_PROTOTYP=false`).
 Die Datenbank-Tests laufen gegen eine frische PGlite-Datenbank im Arbeitsspeicher
 (`tests/hilfen/testDb.ts`) – `.daten/` und eine echte Datenbank werden nicht angefasst. Testdaten-Bausteine stehen in
@@ -561,6 +575,7 @@ Pflichtangaben stoppen zusätzlich `npm run dev` und `npm run build` mit einer L
 | Designsystem: Tokens, Bausteine, Schriften | `src/app/globals.css`, `src/components/ui/`, `src/app/schriften.ts`, `docs/design.md` |
 | Produktbilder und Galerie | `src/components/ProduktBild.tsx`, `src/components/ProduktGalerie.tsx`, `public/produkte/` |
 | Browser-Tests, Ladezeit-Messung | `playwright.config.ts`, `tests/e2e/`, `scripts/e2e-server.mjs`, `scripts/ladezeit-messen.mjs` |
+| Anfragen (Kontakt, Rückruf, Musterpaket, Hersteller & Partner) | `src/lib/anfragen.ts`, `src/server/anfragen.ts`, `src/app/api/anfragen/`, `src/app/api/admin/anfragen/`, `src/app/(site)/kontakt/`, `src/app/(site)/partner/`, `src/app/admin/(bereich)/anfragen/` |
 | Empfehlungsprogramm (Werbeprämie) | `src/lib/empfehlung.ts`, `src/server/empfehlungen.ts`, Prämie beim Abschluss in `statusSetzen` (`src/server/repo.ts`), `src/app/(site)/empfehlen/`, `src/app/api/empfehlen/`, `src/app/api/admin/empfehlungen/`, `src/app/admin/(bereich)/empfehlungen/` |
 | Einkauf, Packliste, Etiketten, Lieferadresse | `src/app/admin/(bereich)/einkauf/`, `src/app/admin/(bereich)/aktionen/[code]/packliste/`, `src/lib/lieferadresse.ts`, `src/app/api/cron/erinnerungen/`, Druck-CSS in `src/app/globals.css` |
 

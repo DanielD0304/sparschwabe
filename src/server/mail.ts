@@ -6,7 +6,8 @@ import path from "node:path";
 import nodemailer from "nodemailer";
 import { MAIL_EMPFAENGER, type MailEmpfaenger } from "@/data/admin";
 import { getProdukt } from "@/data/produkte";
-import type { Aktion, Bestellposition, Bestellung } from "@/data/types";
+import type { Aktion, Bestellposition, Bestellung, Kontaktanfrage } from "@/data/types";
+import { ANFRAGE_ART_LABEL, PARTNER_ANGEBOTE, PFLICHTANGABEN, RUECKRUF_ZEITEN } from "@/lib/anfragen";
 import { ANMELDELINK_MINUTEN } from "@/lib/adminAuth";
 import { bestaetigungFrist } from "@/lib/berechnungen";
 import { BRAND, EMPFEHLUNG_MIN_ARTIKEL, EMPFEHLUNG_PRAEMIE } from "@/lib/brand";
@@ -451,6 +452,42 @@ export function neueAktionTeamMail(aktion: Aktion): Mail {
 export function kontaktMail(k: { name: string; email: string; gruppe: string; nachricht: string }): Mail {
   const text = `Kontaktanfrage von ${k.name} <${k.email}>${k.gruppe ? ` (${k.gruppe})` : ""}:\n\n${k.nachricht}`;
   return { art: "kontaktanfrage", empfaenger: "team", betreffLog: "Kontaktanfrage", an: teamAdresse(), antwortAn: k.email, betreff: `Kontaktanfrage: ${k.name}`, text, html: `<pre style="font-family:Arial,sans-serif;white-space:pre-wrap">${html(text)}</pre>` };
+}
+
+// Rückruf, Musterpaket, Hersteller & Partner (AD-09, WE-06): kurze Übersicht ans Team, Bearbeitung unter /admin/anfragen.
+// Name, Firma und Adressen nie im Betreff fürs Protokoll.
+export function anfrageTeamMail(a: Kontaktanfrage): Mail {
+  const d = a.daten;
+  const zeilen = [
+    `${ANFRAGE_ART_LABEL[a.art]} – neue Anfrage`,
+    ``,
+    `Name:     ${a.name}`,
+    ...(a.email ? [`E-Mail:   ${a.email}`] : []),
+    ...(d.telefon ? [`Telefon:  ${d.telefon}`] : []),
+    ...(d.zeit ? [`Erreichbar: ${RUECKRUF_ZEITEN[d.zeit]}`] : []),
+    ...(a.gruppe ? [`Gruppe:   ${a.gruppe}`] : []),
+    ...(d.teilnehmer ? [`Gruppengröße: ca. ${d.teilnehmer}`] : []),
+    ...(d.adresse ? [`Versand an: ${adresseZeilen(d.adresse).join(", ")}`] : []),
+    ...(d.firma ? [`Firma:    ${d.firma}`] : []),
+    ...(d.website ? [`Website:  ${d.website}`] : []),
+    ...(d.angebot ? [`Angebot:  ${PARTNER_ANGEBOTE[d.angebot]}`] : []),
+    ...(d.kategorie ? [`Kategorie: ${d.kategorie}`] : []),
+    ...(d.pflichtangaben ? [`Pflichtangaben vorhanden: ${PFLICHTANGABEN[d.pflichtangaben]}`] : []),
+    ...(a.nachricht ? [``, a.nachricht] : []),
+    ``,
+    `Bearbeiten: ${SITE_URL}/admin/anfragen`,
+  ];
+  const text = zeilen.join("\n");
+  const titel = a.art === "partner" ? `${ANFRAGE_ART_LABEL[a.art]}: ${d.firma}` : `${ANFRAGE_ART_LABEL[a.art]}: ${a.name}`;
+  return {
+    art: `anfrage_${a.art}`, empfaenger: "team",
+    betreffLog: `Anfrage ${ANFRAGE_ART_LABEL[a.art]}`,
+    an: teamAdresse(),
+    antwortAn: a.email || undefined,
+    betreff: titel,
+    text,
+    html: `<pre style="font-family:Arial,sans-serif;white-space:pre-wrap">${html(text)}</pre>`,
+  };
 }
 
 // ---------- Ablauf der Aktion (Paket 10): Mail an die Kontaktperson bei Verlängerung, Pause, Storno und Lieferung ----------

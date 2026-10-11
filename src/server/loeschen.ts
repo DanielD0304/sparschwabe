@@ -35,7 +35,16 @@ export async function loeschfristAnwenden(jetzt = new Date()): Promise<LoeschErg
     .where(and(inArray(aktionen.status, ["abgeschlossen", "storniert"]), isNotNull(aktionen.abgeschlossenAm), lte(aktionen.abgeschlossenAm, grenze), isNull(aktionen.anonymisiertAm)));
   for (const { code } of faellig) await d.transaction((tx) => aktionAnonymisieren(tx, code, jetzt));
 
-  const anfragen = await d.delete(kontaktanfragen).where(lte(kontaktanfragen.datum, grenze)).returning({ id: kontaktanfragen.id });
+  // Anfragen (AD-09): Frist ab der letzten Bearbeitung; eine Wiedervorlage nach der Grenze hält die Anfrage noch fest
+  const anfragen = await d
+    .delete(kontaktanfragen)
+    .where(
+      and(
+        sql`coalesce(${kontaktanfragen.bearbeitetAm}, ${kontaktanfragen.datum}) <= ${grenze}`,
+        sql`(${kontaktanfragen.wiedervorlage} is null or ${kontaktanfragen.wiedervorlage} <= ${grenze.toISOString().slice(0, 10)})`,
+      ),
+    )
+    .returning({ id: kontaktanfragen.id });
   const verfallen = await verfalleneBestellungenLoeschen();
   // Mail-Protokoll (Paket 16): nach derselben Frist
   const mails = await d.delete(mailLog).where(lte(mailLog.zeitpunkt, grenze)).returning({ id: mailLog.id });
@@ -92,7 +101,7 @@ export type Auskunft = {
     datum: string;
     bestaetigtAm: string | null;
   }[];
-  kontaktanfragen: { id: string; name: string; email: string; gruppe: string; nachricht: string; datum: string }[];
+  kontaktanfragen: { id: string; art: string; name: string; email: string; gruppe: string; nachricht: string; daten: Record<string, unknown>; datum: string; status: string; notiz: string }[];
   notizen: { aktionCode: string; typ: string; text: string; zeitpunkt: string }[]; // Notizen des Teams zu Aktionen der Kontaktperson (Paket 10)
   // Empfehlungsprogramm: Anmeldung als werbende Person und Prämien (Beträge bleiben nach dem Löschen erhalten)
   werbende: { code: string; name: string; email: string; erstellt: string; praemien: { aktionCode: string; betrag: number; status: string; ausgezahltAm: string | null }[] }[];
@@ -138,7 +147,7 @@ export async function auskunft(email: string): Promise<Auskunft> {
       datum: b.datum.toISOString(),
       bestaetigtAm: b.bestaetigtAm?.toISOString() ?? null,
     })),
-    kontaktanfragen: anfragen.map((k) => ({ ...k, datum: k.datum.toISOString() })),
+    kontaktanfragen: anfragen.map((k) => ({ id: k.id, art: k.art, name: k.name, email: k.email, gruppe: k.gruppe, nachricht: k.nachricht, daten: k.daten, datum: k.datum.toISOString(), status: k.status, notiz: k.notiz })),
     notizen: notizen.map((n) => ({ aktionCode: n.aktionCode, typ: n.typ, text: n.text, zeitpunkt: n.zeitpunkt.toISOString() })),
     werbende: werb.map((w) => ({
       code: w.code,

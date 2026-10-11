@@ -2,7 +2,7 @@
 // kein Demo-Reset, keine vorhersehbaren Demo-Tokens. Das ausgelieferte HTML eines echten Builds prüft zusätzlich
 // scripts/betriebsmodus-pruefen.mjs (npm run pruefe:betrieb, läuft in der CI).
 import { eq } from "drizzle-orm";
-import { createElement, type ComponentType } from "react";
+import { createElement, type ComponentType, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { db } from "@/server/db";
@@ -45,6 +45,11 @@ function fundstellen(html: string): string[] {
 
 async function seite(modul: string, props: Record<string, unknown> = {}): Promise<string> {
   const { default: Seite } = (await import(modul)) as { default: ComponentType<Record<string, unknown>> };
+  // Async Server Components (z. B. Kontakt mit ?art=) vorher auflösen – renderToStaticMarkup kann nicht warten
+  if (Seite.constructor.name === "AsyncFunction") {
+    const knoten = await (Seite as unknown as (p: Record<string, unknown>) => Promise<ReactElement>)({ searchParams: Promise.resolve({}), ...props });
+    return renderToStaticMarkup(knoten);
+  }
   return renderToStaticMarkup(createElement(Seite, props));
 }
 
@@ -63,6 +68,8 @@ describe("Betriebsmodus: öffentliche Seiten", () => {
     ["Für Schulklassen", "@/app/(site)/fuer-schulklassen/page"],
     ["Über uns", "@/app/(site)/ueber-uns/page"],
     ["Kontakt", "@/app/(site)/kontakt/page"],
+    ["Für Hersteller & Partner", "@/app/(site)/partner/page"],
+    ["Empfehlen", "@/app/(site)/empfehlen/page"],
     ["Produkte", "@/app/(site)/produkte/page"],
     ["Aktion starten", "@/app/(site)/aktion-starten/page"],
     ["Seitenrahmen", "@/app/(site)/layout"],

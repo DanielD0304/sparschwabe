@@ -1,3 +1,5 @@
+import type { AnfrageArt, AnfrageDaten, AnfrageStatus } from "@/lib/anfragen";
+
 export type AktionTyp = "verein" | "schulklasse" | "abschlussjahrgang";
 // Ablauf einer Aktion (Paket 10). Gespeichert wird, was das Team setzt; „vorbereitung“, „laufend“ und „bestellschluss“
 // ergeben sich aus Start- und Enddatum (siehe aktionStatus in src/lib/berechnungen.ts). Erlaubte Wechsel: STATUS_UEBERGAENGE.
@@ -214,13 +216,21 @@ export type Praemie = {
 
 export type Werbende = { id: string; code: string; name: string; email: string; erstellt: string; anonymisiertAm: string | null };
 
+// Anfragen über die Website (Kontakt, Rückruf, Musterpaket, Hersteller & Partner), siehe src/lib/anfragen.ts.
 export type Kontaktanfrage = {
   id: string;
+  art: AnfrageArt;
   name: string;
   email: string;
   gruppe: string;
   nachricht: string;
+  daten: AnfrageDaten;
   datum: string;
+  status: AnfrageStatus;
+  wiedervorlage: string | null; // YYYY-MM-DD
+  notiz: string;
+  bearbeitetAm: string | null;
+  bearbeitetVonName: string | null;
 };
 
 export const AKTION_TYP_LABEL: Record<AktionTyp, string> = {

@@ -42,6 +42,7 @@ export const PROTOKOLL_LABEL = {
   sitzungen_beendet: "Sitzungen beendet",
   testfehler_ausgeloest: "Testfehler ausgelöst",
   testmail_gesendet: "Testmail gesendet",
+  anfrage_bearbeitet: "Anfrage bearbeitet",
   praemie_ausgezahlt: "Prämie als ausgezahlt vermerkt",
   praemie_auszahlung_zurueckgenommen: "Prämien-Auszahlung zurückgenommen",
 } as const;

@@ -10,6 +10,7 @@ import { Hinweis } from "@/components/ui/hinweis";
 import { dateiHerunterladen } from "@/lib/csv";
 import { apiSenden } from "@/lib/useApi";
 import { datumZeit } from "@/lib/utils";
+import { ANFRAGE_ART_LABEL, type AnfrageArt } from "@/lib/anfragen";
 import type { Auskunft, AuskunftLoeschErgebnis, LoeschErgebnis } from "@/server/loeschen";
 
 const mehrzahl = (n: number, eins: string, viele: string) => `${n} ${n === 1 ? eins : viele}`;
@@ -45,7 +46,7 @@ function Loeschfrist({ fristTage, onGeaendert, darfLoeschen }: { fristTage: numb
     <div className="mt-4" aria-live="polite">
       <p className="text-fliess text-ink-muted">
         {fristTage} Tage nach „Abschließen“ oder „Stornieren“ werden Kontaktdaten, Namen und E-Mail-Adressen der Bestellenden anonymisiert und Teilnehmende in
-        „Teilnehmer 1…n“ umbenannt. Mengen und Beträge bleiben. Kontaktanfragen werden nach {fristTage} Tagen gelöscht. Das läuft täglich
+        „Teilnehmer 1…n“ umbenannt. Mengen und Beträge bleiben. Anfragen werden {fristTage} Tage nach der letzten Bearbeitung gelöscht, werbende Personen ohne offene Prämie anonymisiert. Das läuft täglich
         automatisch (Cron){darfLoeschen && "; hier lässt es sich sofort auslösen"}.
       </p>
       {darfLoeschen && (
@@ -122,7 +123,7 @@ function AuskunftSuche({ onGeaendert, darfLoeschen }: { onGeaendert: () => void;
                     <li key={b.id}>Bestellung bei {b.gruppenname} ({b.aktionCode}) vom {datumZeit(b.datum)} als „{b.besteller.name}“, {b.status}</li>
                   ))}
                   {ergebnis.kontaktanfragen.map((k) => (
-                    <li key={k.id}>Kontaktanfrage vom {datumZeit(k.datum)}</li>
+                    <li key={k.id}>Anfrage ({ANFRAGE_ART_LABEL[k.art as AnfrageArt] ?? k.art}) vom {datumZeit(k.datum)}</li>
                   ))}
                   {ergebnis.werbende.map((w) => (
                     <li key={w.code}>
