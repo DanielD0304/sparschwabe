@@ -186,6 +186,16 @@ test("Dashboard: alle Bereiche", async ({ page }) => {
   }
 });
 
+test("Empfehlen: Seite und Formularfehler", async ({ page }) => {
+  await page.goto("/empfehlen");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await pruefeAxe(page, "Empfehlen");
+  await page.getByRole("button", { name: "Code per Mail bekommen" }).click();
+  const name = page.getByLabel("Vor- und Nachname");
+  await expect(name).toHaveAttribute("aria-invalid", "true");
+  await pruefeAxe(page, "Empfehlen mit Fehlern");
+});
+
 test("Produktseite mit Galerie oder Symbolbild", async ({ page }) => {
   await page.goto("/produkte/honig");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

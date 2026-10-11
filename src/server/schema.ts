@@ -58,6 +58,8 @@ export const aktionen = pgTable(
   rechnungsempfaenger: jsonb("rechnungsempfaenger").$type<Rechnungsempfaenger>(),
   // Paket 14: Start-Assistent im Dashboard – von Hand abgehakte Schritte (Schritt → Zeitpunkt). Keine Personendaten.
   startHaken: jsonb("start_haken").$type<StartHaken>().notNull().default({}),
+  // Empfehlungsprogramm: werbende Person (Empfehlungscode beim Anlegen). Nur intern; bleibt beim Anonymisieren der Aktion.
+  werbendeId: text("werbende_id").references((): AnyPgColumn => werbende.id, { onDelete: "set null" }),
   erstellt: timestamp("erstellt", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [check("aktionen_status_check", sql.raw(`${"status"} in (${AKTION_STATUS.map((s) => `'${s}'`).join(", ")})`))],
@@ -295,5 +297,46 @@ export const mailLog = pgTable(
     index("mail_log_zeitpunkt_idx").on(t.zeitpunkt),
     index("mail_log_status_idx").on(t.status, t.zeitpunkt),
     check("mail_log_status_check", sql`${t.status} in ('versendet', 'postausgang', 'fehler', 'unterdrueckt')`),
+  ],
+);
+
+// ---------- Empfehlungsprogramm (Werbeprämie) ----------
+
+// Werbende Personen: nur Name und E-Mail (volljährig bestätigt). „code“ steht im öffentlichen Empfehlungslink,
+// „statusToken“ ist geheim (Statusseite aus der Mail). Anonymisieren: Name/E-Mail leeren, Tokens neu würfeln.
+export const werbende = pgTable(
+  "werbende",
+  {
+    id: text("id").primaryKey(),
+    code: text("code").notNull().unique(),
+    statusToken: text("status_token").notNull().unique(),
+    name: text("name").notNull(),
+    email: text("email").notNull(),
+    volljaehrigBestaetigtAm: timestamp("volljaehrig_bestaetigt_am", { withTimezone: true }).notNull(),
+    erstellt: timestamp("erstellt", { withTimezone: true }).notNull().defaultNow(),
+    anonymisiertAm: timestamp("anonymisiert_am", { withTimezone: true }),
+  },
+  (t) => [uniqueIndex("werbende_email_uidx").on(sql`lower(${t.email})`).where(sql`${t.email} <> ''`)],
+);
+
+// Prämien: höchstens eine je Aktion, entsteht beim Abschluss der Aktion. Auszahlung bar oder per Überweisung außerhalb der
+// Website, vom Team vermerkt. Betrag wird beim Entstehen eingefroren.
+export const praemien = pgTable(
+  "praemien",
+  {
+    id: text("id").primaryKey(),
+    werbendeId: text("werbende_id").notNull().references(() => werbende.id),
+    aktionCode: text("aktion_code").notNull().unique().references(() => aktionen.code),
+    betrag: numeric("betrag", { precision: 12, scale: 2, mode: "number" }).notNull(),
+    verdientAm: timestamp("verdient_am", { withTimezone: true }).notNull().defaultNow(),
+    ausgezahltAm: date("ausgezahlt_am", { mode: "string" }),
+    auszahlungArt: text("auszahlung_art").$type<ZahlungsArt>(),
+    ausgezahltVonId: text("ausgezahlt_von_id").references(() => adminNutzer.id, { onDelete: "set null" }),
+    ausgezahltVonName: text("ausgezahlt_von_name"),
+  },
+  (t) => [
+    index("praemien_werbende_idx").on(t.werbendeId),
+    check("praemien_betrag_check", sql`${t.betrag} > 0`),
+    check("praemien_art_check", sql`${t.auszahlungArt} is null or ${t.auszahlungArt} in ('ueberweisung', 'bar')`),
   ],
 );

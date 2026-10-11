@@ -9,7 +9,7 @@ import { AKTION_STATUS, type Aktion, type AktionStatus } from "@/data/types";
 import { rechnungsKonfig, rechnungsKonfigFehler } from "@/lib/brand";
 import { protokollieren, protokollLaden, teamKurz } from "@/server/adminKonten";
 import { adminPruefen, jsonBody, ok, sicher } from "@/server/http";
-import { aktionAblaufMail, sendeMailSicher, type AblaufAenderung } from "@/server/mail";
+import { aktionAblaufMail, praemieTeamMail, praemieVerdientMail, sendeMailSicher, type AblaufAenderung } from "@/server/mail";
 import {
   Ablehnung,
   ansprechpartnerSetzen,
@@ -82,12 +82,14 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ code: 
 
     if ("status" in b) {
       if (!AKTION_STATUS.includes(b.status as AktionStatus)) throw new Ablehnung(400, "Ungültiger Status.");
-      const { aktion, token, vorher, nachher } = await statusSetzen(code, b.status as AktionStatus);
+      const { aktion, token, vorher, nachher, praemie } = await statusSetzen(code, b.status as AktionStatus);
       if (vorher !== nachher) {
         await protokollieren(nutzer, "status_geaendert", { aktionCode: aktion.code, details: { von: vorher, nach: nachher } });
         const mail = mailZumStatus(vorher, nachher);
         if (mail) await kontaktpersonInformieren(aktion, token, mail);
       }
+      // Empfehlungsprogramm: Prämie ist mit dem Abschluss entstanden – werbende Person und Team informieren
+      if (praemie) await Promise.all([sendeMailSicher(praemieVerdientMail(aktion, praemie)), sendeMailSicher(praemieTeamMail(aktion, praemie))]);
       return ok({ ok: true });
     }
 

@@ -42,6 +42,8 @@ export const PROTOKOLL_LABEL = {
   sitzungen_beendet: "Sitzungen beendet",
   testfehler_ausgeloest: "Testfehler ausgelöst",
   testmail_gesendet: "Testmail gesendet",
+  praemie_ausgezahlt: "Prämie als ausgezahlt vermerkt",
+  praemie_auszahlung_zurueckgenommen: "Prämien-Auszahlung zurückgenommen",
 } as const;
 export type ProtokollAktion = keyof typeof PROTOKOLL_LABEL;
 
@@ -65,7 +67,7 @@ export type ProtokollDaten = { eintraege: ProtokollEintrag[]; nutzer: { id: stri
 
 // ---------- Betrieb (Paket 16) ----------
 
-export const MAIL_EMPFAENGER = { team: "Team", kontaktperson: "Kontaktperson", bestellende: "Bestellende", intern: "Teammitglied (Anmeldung)" } as const;
+export const MAIL_EMPFAENGER = { team: "Team", kontaktperson: "Kontaktperson", bestellende: "Bestellende", werbende: "Werbende (Empfehlung)", intern: "Teammitglied (Anmeldung)" } as const;
 export type MailEmpfaenger = keyof typeof MAIL_EMPFAENGER;
 
 export const MAIL_STATUS = { versendet: "Versendet", postausgang: "Postausgang (ohne SMTP)", fehler: "Fehlgeschlagen", unterdrueckt: "Nicht gesendet" } as const;

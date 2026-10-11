@@ -36,12 +36,13 @@ import {
   type AktionPhase,
 } from "@/lib/berechnungen";
 import { AKTION_DAUER_TAGE, BESTAETIGUNG_STUNDEN, LIEFERADRESSE_ERINNERUNG_TAGE } from "@/lib/brand";
+import { codeNormalisieren, EMPFEHLUNG_CODE, empfehlungGilt, praemieBetrag, praemieHindernis } from "@/lib/empfehlung";
 import { gleicheAdresse, lieferadressePruefen } from "@/lib/lieferadresse";
 import { START_ASSISTENT_STATUS, startSchrittAbhakbar } from "@/lib/startAssistent";
 import { rechnungsempfaengerPruefen } from "@/lib/rechnungsempfaenger";
 import { neueId, neuerCode } from "@/lib/utils";
 import { db, type DbOderTx, type Tx } from "./db";
-import { adminNutzer, aktionen, aktionNotizen, bestellungen, kampagnen, kontaktanfragen, rechnungen, teilnehmer } from "./schema";
+import { adminNutzer, aktionen, aktionNotizen, bestellungen, kampagnen, kontaktanfragen, praemien, rechnungen, teilnehmer, werbende } from "./schema";
 
 const MAX_TEILNEHMER = 300;
 
@@ -74,6 +75,7 @@ function zuAktion(r: AktionRow, tn: Teilnehmer[]): Aktion {
     lieferadresse: r.lieferadresse ?? null,
     rechnungsempfaenger: r.rechnungsempfaenger ?? null,
     startHaken: r.startHaken ?? {},
+    werbendeId: r.werbendeId ?? null,
   };
 }
 
@@ -167,6 +169,7 @@ export type NeueAktionDaten = {
   schulleitungBestaetigtAm: Date | null;
   lieferadresse?: Lieferadresse | null; // optional beim Anlegen (Paket 11)
   rechnungsempfaenger?: Rechnungsempfaenger | null; // optional beim Anlegen (Paket 12)
+  empfehlungscode?: string; // Empfehlungsprogramm: gilt nur für EMPFEHLUNG_TYPEN, sonst ohne Wirkung
 };
 
 export async function aktionAnlegen(daten: NeueAktionDaten): Promise<{ aktion: Aktion; token: string }> {
@@ -174,6 +177,8 @@ export async function aktionAnlegen(daten: NeueAktionDaten): Promise<{ aktion: A
   if (daten.typ !== "verein" && !daten.schulleitungBestaetigtAm) throw new Ablehnung(400, "Bitte bestätige, dass die Schulleitung informiert und einverstanden ist.");
   const d = await db();
   const token = randomBytes(18).toString("base64url");
+  const { empfehlungscode, ...werte } = daten;
+  const werbendeId = await werbendeZumCode(d, empfehlungscode, daten);
   // Kollisionen sind bei 31^3 Zufallszeichen selten; bei Konflikt einfach neu würfeln.
   for (let versuch = 0; versuch < 5; versuch++) {
     const code = neuerCode(new Set(), daten.gruppenname);
@@ -182,7 +187,8 @@ export async function aktionAnlegen(daten: NeueAktionDaten): Promise<{ aktion: A
       .values({
         code,
         verwaltungsToken: token,
-        ...daten,
+        ...werte,
+        werbendeId,
         status: daten.startDatum.getTime() > Date.now() ? "vorbereitung" : "laufend",
         endDatum: new Date(daten.startDatum.getTime() + AKTION_DAUER_TAGE * 86_400_000),
         wegWahl: {},
@@ -192,6 +198,16 @@ export async function aktionAnlegen(daten: NeueAktionDaten): Promise<{ aktion: A
     if (row) return { aktion: zuAktion(row, []), token };
   }
   throw new Error("Konnte keinen freien Aktionscode finden.");
+}
+
+// Empfehlungscode → werbende Person. Unbekannte Codes, andere Gruppentypen und Selbstempfehlungen (gleiche E-Mail wie
+// die Kontaktperson) verhindern das Anlegen nicht – die Aktion entsteht dann einfach ohne Empfehlung.
+async function werbendeZumCode(d: DbOderTx, roh: string | undefined, daten: Pick<NeueAktionDaten, "typ" | "kontakt">): Promise<string | null> {
+  const code = codeNormalisieren(roh);
+  if (!EMPFEHLUNG_CODE.test(code) || !empfehlungGilt(daten.typ)) return null;
+  const [w] = await d.select({ id: werbende.id, email: werbende.email }).from(werbende).where(and(eq(werbende.code, code), isNull(werbende.anonymisiertAm)));
+  if (!w || w.email.trim().toLowerCase() === daten.kontakt.email.trim().toLowerCase()) return null;
+  return w.id;
 }
 
 // Verständlicher Grund, warum gerade nichts angenommen wird (pausiert, abgesagt, Bestellschluss).
@@ -625,7 +641,9 @@ export async function aenderbareAktion(tx: Tx, code: string) {
   return geladen;
 }
 
-export type StatusAenderung = { aktion: Aktion; token: string; vorher: AktionStatus; nachher: AktionStatus };
+// „praemie“: beim Abschluss neu entstandene Prämie (Empfehlungsprogramm), für die Mails an werbende Person und Team.
+export type StatusAenderung = { aktion: Aktion; token: string; vorher: AktionStatus; nachher: AktionStatus; praemie: NeuePraemie | null };
+export type NeuePraemie = { id: string; betrag: number; werbende: { name: string; email: string; statusToken: string } };
 
 // Status wechseln, nur entlang STATUS_UEBERGAENGE (ausgehend vom tatsächlichen Status, siehe aktionStatus).
 // „abgeschlossen“ und „storniert“ starten die Löschfrist (src/server/loeschen.ts). Gleicher Status = keine Änderung.
@@ -634,7 +652,7 @@ export async function statusSetzen(code: string, nach: AktionStatus, jetzt = Dat
   return d.transaction(async (tx) => {
     const { aktion, token } = await aenderbareAktion(tx, code);
     const vorher = aktionStatus(aktion, jetzt);
-    if (vorher === nach) return { aktion, token, vorher, nachher: nach };
+    if (vorher === nach) return { aktion, token, vorher, nachher: nach, praemie: null };
     if (!statusUebergangErlaubt(vorher, nach)) {
       throw new Ablehnung(409, `Von „${STATUS_LABEL[vorher]}“ geht es nicht direkt zu „${STATUS_LABEL[nach]}“.`);
     }
@@ -649,8 +667,28 @@ export async function statusSetzen(code: string, nach: AktionStatus, jetzt = Dat
       .where(eq(aktionen.code, aktion.code))
       .returning();
     const neu = zuAktion(row, aktion.teilnehmer);
-    return { aktion: neu, token, vorher, nachher: aktionStatus(neu, jetzt) };
+    // Empfehlungsprogramm: Prämie entsteht mit dem Abschluss; wird der Abschluss zurückgenommen, entfällt sie wieder
+    // (nur solange sie noch nicht ausgezahlt ist).
+    let praemie: NeuePraemie | null = null;
+    if (nach === "abgeschlossen") praemie = await praemieAnlegen(tx, neu, jetzt);
+    else if (vorher === "abgeschlossen") await tx.delete(praemien).where(and(eq(praemien.aktionCode, aktion.code), isNull(praemien.ausgezahltAm)));
+    return { aktion: neu, token, vorher, nachher: aktionStatus(neu, jetzt), praemie };
   });
+}
+
+async function praemieAnlegen(tx: Tx, aktion: Aktion, jetzt: number): Promise<NeuePraemie | null> {
+  if (!aktion.werbendeId) return null;
+  const [w] = await tx.select().from(werbende).where(eq(werbende.id, aktion.werbendeId));
+  const artikel = aktionKennzahlen(aktion, await ladeBestellungen(aktion.code, tx)).artikel;
+  const hindernis = praemieHindernis(aktion, w ? { email: w.email, anonymisiertAm: w.anonymisiertAm?.toISOString() ?? null } : null, artikel);
+  if (hindernis || !w) return null;
+  const betrag = praemieBetrag();
+  const [row] = await tx
+    .insert(praemien)
+    .values({ id: neueId("pr"), werbendeId: w.id, aktionCode: aktion.code, betrag, verdientAm: new Date(jetzt) })
+    .onConflictDoNothing()
+    .returning();
+  return row ? { id: row.id, betrag: row.betrag, werbende: { name: w.name, email: w.email, statusToken: w.statusToken } } : null;
 }
 
 // Bestellschluss einmalig um 1–7 Tage verlängern (ab dem bisherigen Bestellschluss), solange noch nicht eingekauft ist.

@@ -53,6 +53,8 @@ export type Aktion = {
   rechnungsempfaenger?: Rechnungsempfaenger | null;
   // Paket 14: Start-Assistent – von der Kontaktperson abgehakte Schritte (Schritt → ISO-Zeitpunkt)
   startHaken?: StartHaken;
+  // Empfehlungsprogramm: werbende Person, deren Code beim Anlegen angegeben wurde (nur intern, nie öffentlich)
+  werbendeId?: string | null;
 };
 
 // ---------- Start-Assistent (Paket 14) ----------
@@ -191,6 +193,26 @@ export type Kampagne = {
   budgetAnteil: number; // max. Anteil der Marge für Belohnungen, z. B. 0.25
   topVerkaeufer: { betrag: number; beschreibung: string } | null; // optional: Extra für Platz 1 jeder Aktion
 };
+
+// ---------- Empfehlungsprogramm (Werbeprämie) ----------
+// Werbende melden sich mit Name und E-Mail an und bekommen einen Empfehlungscode. Legt eine Gruppe damit eine Aktion an und
+// wird diese abgeschlossen, entsteht eine Prämie. Ausgezahlt wird außerhalb der Website; das Team vermerkt es im Admin.
+export type PraemieStatus = "offen" | "ausgezahlt";
+export const PRAEMIE_STATUS_LABEL: Record<PraemieStatus, string> = { offen: "Auszahlung offen", ausgezahlt: "Ausgezahlt" };
+
+export type Praemie = {
+  id: string;
+  werbendeId: string;
+  aktionCode: string;
+  betrag: number;
+  verdientAm: string;
+  status: PraemieStatus;
+  ausgezahltAm: string | null; // YYYY-MM-DD
+  auszahlungArt: ZahlungsArt | null;
+  ausgezahltVon: string | null;
+};
+
+export type Werbende = { id: string; code: string; name: string; email: string; erstellt: string; anonymisiertAm: string | null };
 
 export type Kontaktanfrage = {
   id: string;

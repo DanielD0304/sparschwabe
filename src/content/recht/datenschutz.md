@@ -37,6 +37,12 @@ Nicht bestätigte Bestellungen verfallen und werden gelöscht.
 
 Rechtsgrundlage: [Platzhalter: z. B. Art. 6 Abs. 1 lit. b DSGVO]
 
+### Empfehlungsprogramm
+
+Wenn du dich als werbende Person anmeldest: Name, E-Mail-Adresse, Zeitpunkt der Bestätigung, dass du volljährig bist, und dein Empfehlungscode. Legt eine Gruppe mit deinem Code eine Aktion an, speichern wir die Zuordnung. Du siehst über deinen persönlichen Link nur den Namen der Gruppe, den Stand der Aktion und deine Prämie – keine Kontaktdaten der Gruppe. Die Kontaktperson der Gruppe erfährt nicht, wer sie empfohlen hat. Für die Auszahlung (bar oder per Überweisung) melden wir uns per E-Mail bei dir; Bankdaten erfassen wir nicht über die Website.
+
+Rechtsgrundlage: [Platzhalter: z. B. Art. 6 Abs. 1 lit. b DSGVO]
+
 ### Kontaktformular
 
 Name, E-Mail-Adresse, optional Gruppe und deine Nachricht – um deine Anfrage zu beantworten.
@@ -69,6 +75,7 @@ Mit den Dienstleistern bestehen Verträge zur Auftragsverarbeitung. [Platzhalter
 
 - Aktionen und Bestellungen: Nach Abschluss einer Aktion (Lieferung und Abrechnung) oder nach ihrer Stornierung löschen wir nach {{LOESCHFRIST_TAGE}} Tagen alle Namen, E-Mail-Adressen, Telefonnummern und Lieferadressen sowie unsere internen Notizen zur Aktion. Teilnehmende werden in „Teilnehmer 1, 2, …“ umbenannt. Übrig bleiben nur Mengen und Beträge ohne Personenbezug.
 - Kontaktanfragen: Löschung nach {{LOESCHFRIST_TAGE}} Tagen.
+- Empfehlungsprogramm: Name und E-Mail-Adresse löschen wir {{LOESCHFRIST_TAGE}} Tage nach der letzten Aktivität (Anmeldung, Abschluss einer geworbenen Aktion oder Auszahlung), sobald keine Aktion mehr läuft und keine Prämie mehr offen ist. Übrig bleiben die Beträge der Prämien ohne Personenbezug.
 - Nicht bestätigte Bestellungen: Löschung nach Ablauf des Bestätigungslinks.
 - [Platzhalter: gesetzliche Aufbewahrungspflichten, z. B. für Rechnungen]
 

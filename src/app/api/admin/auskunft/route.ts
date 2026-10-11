@@ -18,6 +18,7 @@ export async function POST(req: Request) {
         aktionen: ergebnis.aktionenAlsKontaktperson.length,
         bestellungen: ergebnis.bestellungen.length,
         kontaktanfragen: ergebnis.kontaktanfragen.length,
+        werbende: ergebnis.werbende.length,
       },
     });
     return ok(ergebnis);

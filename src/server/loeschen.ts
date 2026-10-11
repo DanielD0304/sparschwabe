@@ -7,6 +7,7 @@ import type { Lieferadresse, Rechnungsempfaenger } from "@/data/types";
 import { db, type Tx } from "./db";
 import { aktionen, aktionNotizen, bestellungen, kontaktanfragen, mailLog, rechnungen, teilnehmer } from "./schema";
 import { verfalleneBestellungenLoeschen } from "./repo";
+import { werbendeLoeschenZurEmail, werbendeLoeschfristAnwenden, werbendeZurEmail } from "./empfehlungen";
 
 export const LOESCHFRIST_STANDARD_TAGE = 90;
 
@@ -21,7 +22,7 @@ export const ANONYM_KONTAKT = { name: "Anonymisiert", email: "", telefon: "" };
 
 const neuerToken = () => randomBytes(18).toString("base64url");
 
-export type LoeschErgebnis = { aktionen: number; kontaktanfragen: number; verfalleneBestellungen: number; mailProtokoll: number };
+export type LoeschErgebnis = { aktionen: number; kontaktanfragen: number; verfalleneBestellungen: number; mailProtokoll: number; werbende: number };
 
 // Ein Lauf: Aktionen, die seit mehr als LOESCHFRIST_TAGE abgeschlossen oder storniert sind, anonymisieren; Kontaktanfragen nach derselben Frist löschen.
 // Mehrfaches Ausführen ist unschädlich (bereits anonymisierte Aktionen werden übersprungen).
@@ -38,7 +39,9 @@ export async function loeschfristAnwenden(jetzt = new Date()): Promise<LoeschErg
   const verfallen = await verfalleneBestellungenLoeschen();
   // Mail-Protokoll (Paket 16): nach derselben Frist
   const mails = await d.delete(mailLog).where(lte(mailLog.zeitpunkt, grenze)).returning({ id: mailLog.id });
-  return { aktionen: faellig.length, kontaktanfragen: anfragen.length, verfalleneBestellungen: verfallen, mailProtokoll: mails.length };
+  // Empfehlungsprogramm: Werbende ohne offene Prämie und ohne laufende Aktion nach derselben Frist
+  const werbendeAnzahl = await werbendeLoeschfristAnwenden(grenze, jetzt);
+  return { aktionen: faellig.length, kontaktanfragen: anfragen.length, verfalleneBestellungen: verfallen, mailProtokoll: mails.length, werbende: werbendeAnzahl };
 }
 
 // Kontaktdaten und Lieferadresse leeren, Bestellende anonymisieren, Teilnehmende in „Teilnehmer 1…n“ umbenennen (Reihenfolge der Anmeldung).
@@ -91,6 +94,8 @@ export type Auskunft = {
   }[];
   kontaktanfragen: { id: string; name: string; email: string; gruppe: string; nachricht: string; datum: string }[];
   notizen: { aktionCode: string; typ: string; text: string; zeitpunkt: string }[]; // Notizen des Teams zu Aktionen der Kontaktperson (Paket 10)
+  // Empfehlungsprogramm: Anmeldung als werbende Person und Prämien (Beträge bleiben nach dem Löschen erhalten)
+  werbende: { code: string; name: string; email: string; erstellt: string; praemien: { aktionCode: string; betrag: number; status: string; ausgezahltAm: string | null }[] }[];
   laufendeAktionen: string[]; // Codes noch nicht abgeschlossener (und nicht stornierter) Aktionen, in denen die Person Kontaktperson ist
 };
 
@@ -101,7 +106,7 @@ const normal = (email: string) => email.trim().toLowerCase();
 export async function auskunft(email: string): Promise<Auskunft> {
   const e = normal(email);
   const d = await db();
-  const [akt, best, anfragen] = await Promise.all([
+  const [akt, best, anfragen, werb] = await Promise.all([
     d.select().from(aktionen).where(sql`lower(${aktionen.kontakt}->>'email') = ${e}`).orderBy(asc(aktionen.erstellt)),
     d
       .select({ b: bestellungen, gruppenname: aktionen.gruppenname })
@@ -110,6 +115,7 @@ export async function auskunft(email: string): Promise<Auskunft> {
       .where(sql`lower(${bestellungen.besteller}->>'email') = ${e}`)
       .orderBy(asc(bestellungen.datum)),
     d.select().from(kontaktanfragen).where(sql`lower(${kontaktanfragen.email}) = ${e}`).orderBy(asc(kontaktanfragen.datum)),
+    werbendeZurEmail(d, e),
   ]);
   const codes = akt.map((a) => a.code);
   const [notizen, rech] = codes.length
@@ -134,11 +140,18 @@ export async function auskunft(email: string): Promise<Auskunft> {
     })),
     kontaktanfragen: anfragen.map((k) => ({ ...k, datum: k.datum.toISOString() })),
     notizen: notizen.map((n) => ({ aktionCode: n.aktionCode, typ: n.typ, text: n.text, zeitpunkt: n.zeitpunkt.toISOString() })),
+    werbende: werb.map((w) => ({
+      code: w.code,
+      name: w.name,
+      email: w.email,
+      erstellt: w.erstellt,
+      praemien: w.praemien.map((p) => ({ aktionCode: p.aktionCode, betrag: p.betrag, status: p.status, ausgezahltAm: p.ausgezahltAm })),
+    })),
     laufendeAktionen: akt.filter((a) => a.status !== "abgeschlossen" && a.status !== "storniert").map((a) => a.code),
   };
 }
 
-export type AuskunftLoeschErgebnis = { aktionen: number; bestellungen: number; kontaktanfragen: number };
+export type AuskunftLoeschErgebnis = { aktionen: number; bestellungen: number; kontaktanfragen: number; werbende: number };
 
 // Löschen auf Anfrage: Kontaktanfragen und unbestätigte Bestellungen löschen, sonst anonymisieren (Beträge bleiben).
 // Betrifft nur die Daten zu dieser E-Mail-Adresse – andere Bestellende und Teilnehmende derselben Aktion bleiben unverändert.
@@ -154,7 +167,8 @@ export async function auskunftLoeschen(email: string): Promise<AuskunftLoeschErg
     const ids = (await tx.select({ id: bestellungen.id }).from(bestellungen).where(bestellerTreffer)).map((b) => b.id);
     for (const id of ids) await tx.update(bestellungen).set({ besteller: ANONYM_BESTELLER, zugriffsToken: neuerToken() }).where(eq(bestellungen.id, id));
     const anfragen = await tx.delete(kontaktanfragen).where(sql`lower(${kontaktanfragen.email}) = ${e}`).returning({ id: kontaktanfragen.id });
-    return { aktionen: akt.length, bestellungen: unbestaetigt.length + ids.length, kontaktanfragen: anfragen.length };
+    const werb = await werbendeLoeschenZurEmail(tx, e);
+    return { aktionen: akt.length, bestellungen: unbestaetigt.length + ids.length, kontaktanfragen: anfragen.length, werbende: werb };
   });
 }
 

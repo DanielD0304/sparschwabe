@@ -304,6 +304,28 @@ nicht die Steuer; Sachleistungen erscheinen nicht. Dashboard, Rechnung, Seite de
   prüft das und dass keine öffentliche API Einkauf oder Deckungsbeitrag liefert). Fehlt ein Produkt, zählt es mit 0 €
   und die Seite weist darauf hin.
 
+## Empfehlungsprogramm (Werbeprämie)
+
+Wer uns Abschlussjahrgänge vermittelt, bekommt je abgeschlossener Aktion eine Prämie. Geld fließt nie über die Website.
+
+- **Anmeldung** auf `/empfehlen` (öffentlich, Bot-Schutz, Rate-Limit): Name, E-Mail, „volljährig“ und Teilnahmebedingungen.
+  Per Mail kommen der Empfehlungscode (`E-XXXXXX`), der Link zum Weitergeben (`/aktion-starten?empfehlung=E-XXXXXX`) und ein
+  geheimer Statuslink (`/empfehlen/status/<token>`: geworbene Gruppen, Stand, Prämie – keine Kontaktdaten der Gruppe).
+  Gleiche Adresse noch einmal → dieselbe Mail mit demselben Code; die Antwort der Seite verrät nicht, ob es die Adresse gibt.
+- **Code beim Anlegen:** aus dem Link vorbelegt oder von Hand eingetippt, nur für die Typen in `EMPFEHLUNG_TYPEN`
+  (`src/lib/brand.ts`, derzeit Abschlussjahrgang). Unbekannte Codes, andere Typen und Selbstempfehlung (gleiche E-Mail wie die
+  Kontaktperson) verhindern das Anlegen nicht – die Aktion entsteht dann ohne Empfehlung. Nachträglich wird nichts zugeordnet.
+- **Prämie** (`praemien`, eine je Aktion) entsteht, wenn das Team die Aktion auf „Abgeschlossen“ setzt und mindestens
+  `EMPFEHLUNG_MIN_ARTIKEL` bestätigte Artikel verkauft wurden; Betrag `EMPFEHLUNG_PRAEMIE` wird eingefroren. Werbende Person
+  und Team bekommen eine Mail. Geht der Status zurück auf „Bezahlt“, entfällt eine noch nicht ausgezahlte Prämie.
+  Regeln: `praemieHindernis` in `src/lib/empfehlung.ts`.
+- **Auszahlung** bar oder per Überweisung außerhalb der Website; unter `/admin/empfehlungen` (Rolle team) mit Datum und Art
+  vermerken oder zurücknehmen. Beides steht im Protokoll.
+- **Datenschutz:** Werbende ohne laufende Aktion und ohne offene Prämie werden nach `LOESCHFRIST_TAGE` ab der letzten
+  Aktivität anonymisiert (Beträge bleiben); Auskunft und Löschung auf Anfrage finden sie über die E-Mail-Adresse.
+- Betrag, Mindestmenge und Gruppentypen sind **Platzhalter**; die Teilnahmebedingungen auf `/empfehlen` rechtlich prüfen lassen
+  (u. a. steuerliche Behandlung der Prämien).
+
 ## Löschkonzept
 
 - **Frist:** `LOESCHFRIST_TAGE` (Standard 90) nach „Abschließen“ oder „Stornieren“ einer Aktion (Zeitpunkt `abgeschlossen_am`; bei Aktionen,
@@ -314,6 +336,8 @@ nicht die Steuer; Sachleistungen erscheinen nicht. Dashboard, Rechnung, Seite de
   Rechnung. Anonymisierte Aktionen lassen sich nicht wieder öffnen. Ein abweichender Rechnungsempfänger an der Aktion wird
   ebenfalls geleert; **gestellte Rechnungen bleiben unverändert** (gesetzliche Aufbewahrungspflicht, in der Regel 10 Jahre),
   auch bei Löschung auf Anfrage. Die Auskunft nennt ihre Nummern.
+- **Werbende** (Empfehlungsprogramm): Name und E-Mail werden nach derselben Frist ab der letzten Aktivität geleert, sobald keine
+  geworbene Aktion mehr läuft und keine Prämie offen ist.
 - **Kontaktanfragen** und das **Mail-Protokoll** (`mail_log`, ohne Adressen) werden nach derselben Frist gelöscht,
   verfallene unbestätigte Bestellungen im selben Lauf.
 - **Ausführung** (`src/server/loeschen.ts`):
@@ -364,7 +388,7 @@ Die Tests liegen in `tests/`: Berechnungen (`src/lib/berechnungen.ts`), Prüfung
 Integrationstests für `src/server/repo.ts`, Datenbankregeln (Teilnehmende, Migrationen), Rate-Limits, Bot-Schutz, Sortiment (Pflichtangaben),
 Löschkonzept (`tests/server/loeschen.test.ts`), Zahlen- und Datumsformat wie `Intl` (`tests/lib/format.test.ts`), Produktfotos und Symbolbild (`tests/components/produktBild.test.ts`), Rechnung und Zahlung (`tests/lib/rechnung.test.ts`,
 `tests/server/rechnung.test.ts`, u. a. „Dashboard = Rechnung = offener Betrag“, lückenlose Nummern, Pflichtangaben im PDF), Einkauf und Packlisten (`tests/lib/einkauf.test.ts`, u. a. „Summe der
-Einkaufsliste = Summe aller Packlisten“), Lieferadresse und Erinnerung (`tests/server/lieferadresse.test.ts`), Kennzahlen (`tests/lib/kennzahlen.test.ts`, `tests/server/kennzahlen.test.ts`, u. a. „Einkaufspreise nie in öffentlichen APIs“), Betrieb (`tests/server/betrieb.test.ts`: Health-Check auch bei getrennter Datenbank, Fehlerberichte ohne personenbezogene Daten, Mail-Protokoll, Staging; `tests/lib/bereinigen.test.ts`), Rechtstexte (`tests/lib/markdown.test.ts`) und Betriebsmodus
+Einkaufsliste = Summe aller Packlisten“), Lieferadresse und Erinnerung (`tests/server/lieferadresse.test.ts`), Kennzahlen (`tests/lib/kennzahlen.test.ts`, `tests/server/kennzahlen.test.ts`, u. a. „Einkaufspreise nie in öffentlichen APIs“), Betrieb (`tests/server/betrieb.test.ts`: Health-Check auch bei getrennter Datenbank, Fehlerberichte ohne personenbezogene Daten, Mail-Protokoll, Staging; `tests/lib/bereinigen.test.ts`), Rechtstexte (`tests/lib/markdown.test.ts`), Empfehlungsprogramm (`tests/server/empfehlung.test.ts`) und Betriebsmodus
 (`tests/server/betriebsmodus.test.ts` rendert die öffentlichen Seiten mit `NEXT_PUBLIC_PROTOTYP=false`).
 Die Datenbank-Tests laufen gegen eine frische PGlite-Datenbank im Arbeitsspeicher
 (`tests/hilfen/testDb.ts`) – `.daten/` und eine echte Datenbank werden nicht angefasst. Testdaten-Bausteine stehen in
@@ -537,6 +561,7 @@ Pflichtangaben stoppen zusätzlich `npm run dev` und `npm run build` mit einer L
 | Designsystem: Tokens, Bausteine, Schriften | `src/app/globals.css`, `src/components/ui/`, `src/app/schriften.ts`, `docs/design.md` |
 | Produktbilder und Galerie | `src/components/ProduktBild.tsx`, `src/components/ProduktGalerie.tsx`, `public/produkte/` |
 | Browser-Tests, Ladezeit-Messung | `playwright.config.ts`, `tests/e2e/`, `scripts/e2e-server.mjs`, `scripts/ladezeit-messen.mjs` |
+| Empfehlungsprogramm (Werbeprämie) | `src/lib/empfehlung.ts`, `src/server/empfehlungen.ts`, Prämie beim Abschluss in `statusSetzen` (`src/server/repo.ts`), `src/app/(site)/empfehlen/`, `src/app/api/empfehlen/`, `src/app/api/admin/empfehlungen/`, `src/app/admin/(bereich)/empfehlungen/` |
 | Einkauf, Packliste, Etiketten, Lieferadresse | `src/app/admin/(bereich)/einkauf/`, `src/app/admin/(bereich)/aktionen/[code]/packliste/`, `src/lib/lieferadresse.ts`, `src/app/api/cron/erinnerungen/`, Druck-CSS in `src/app/globals.css` |
 
 ## Sicherheit und Datenschutz
