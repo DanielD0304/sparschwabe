@@ -2,7 +2,7 @@
 // Änderungen: Schema anpassen → `npm run db:generate` → Migration wird beim nächsten Start angewendet.
 import { sql } from "drizzle-orm";
 import { type AnyPgColumn, boolean, check, date, index, integer, jsonb, numeric, pgTable, real, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
-import type { AdminRolle, ProtokollAktion } from "@/data/admin";
+import type { AdminRolle, MailEmpfaenger, MailStatus, ProtokollAktion } from "@/data/admin";
 import type { RechnungInhalt } from "@/data/rechnung";
 import {
   AKTION_STATUS,
@@ -271,4 +271,29 @@ export const zahlungen = pgTable(
     erstellt: timestamp("erstellt", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("zahlungen_aktion_idx").on(t.aktionCode), check("zahlungen_betrag_check", sql`${t.betrag} > 0`), check("zahlungen_art_check", sql`${t.art} in ('ueberweisung', 'bar')`)],
+);
+
+// ---------- Betrieb (Paket 16) ----------
+
+// Protokoll aller Mails (Admin „Betrieb“): Art, Empfänger-Typ, Betreff, Status – ohne Empfängeradresse und ohne Inhalt.
+// Fehler nur als Code (z. B. EAUTH), nie der Text des Mailservers (kann Adressen enthalten). Löschfrist wie Kontaktanfragen.
+export const mailLog = pgTable(
+  "mail_log",
+  {
+    id: text("id").primaryKey(),
+    zeitpunkt: timestamp("zeitpunkt", { withTimezone: true }).notNull().defaultNow(),
+    art: text("art").notNull(),
+    empfaenger: text("empfaenger").$type<MailEmpfaenger>().notNull(),
+    betreff: text("betreff").notNull(),
+    status: text("status").$type<MailStatus>().notNull(),
+    // Staging: an STAGING_MAIL_AN umgeleitet
+    umgeleitet: boolean("umgeleitet").notNull().default(false),
+    fehler: text("fehler"),
+    aktionCode: text("aktion_code"),
+  },
+  (t) => [
+    index("mail_log_zeitpunkt_idx").on(t.zeitpunkt),
+    index("mail_log_status_idx").on(t.status, t.zeitpunkt),
+    check("mail_log_status_check", sql`${t.status} in ('versendet', 'postausgang', 'fehler', 'unterdrueckt')`),
+  ],
 );

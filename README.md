@@ -123,7 +123,36 @@ Datenbank und der Ordner `postausgang/` brauchen ein beschreibbares Dateisystem.
 billiger, aber jemand im Team muss Updates und Backups betreuen. Build-Befehl `npm run build`, Start `npm start`.
 Den Lösch-Cron dort als „Scheduled Task“ anlegen (siehe „Löschkonzept“).
 
-`NEXT_PUBLIC_*`-Variablen werden beim Build eingebaut – nach Änderung neu deployen.
+`NEXT_PUBLIC_*`-Variablen werden beim Build eingebaut – nach Änderung neu deployen. Das gilt auch für `UMGEBUNG` und
+`FEHLER_DSN` (Band, Indexierung und Browser-Fehlermelder entstehen beim Build).
+
+Überwachung, Backups, Wiederherstellung, Mail-Zustellbarkeit und die **Checkliste für den Livegang**: [`docs/betrieb.md`](docs/betrieb.md).
+
+## Staging (Testumgebung)
+
+Vor jedem größeren Release erst auf Staging prüfen. Staging ist eine zweite Installation mit **eigener Datenbank**:
+gelbes Band „TESTUMGEBUNG“ oben auf jeder Seite, nie indexierbar, und **alle Mails gehen an `STAGING_MAIL_AN`**
+(Betreff mit `[Staging]`; ohne die Variable verschickt Staging mit SMTP gar keine Mails).
+
+**Vercel + Neon**
+
+1. In Neon einen eigenen Branch oder eine eigene Datenbank `sparschwabe_staging` anlegen (nie die Produktionsdatenbank).
+2. Bei Vercel ein **zweites Projekt** aus demselben Repository anlegen (z. B. `sparschwabe-staging`), Production Branch
+   `staging` (oder `main`, wenn Produktion aus Tags/einem Release-Branch kommt), Region Frankfurt.
+3. Umgebungsvariablen wie in Produktion, aber: `UMGEBUNG=staging`, `STAGING_MAIL_AN=team@eure-domain.de`,
+   `DATABASE_URL` = Staging-Datenbank, eigenes `CRON_SECRET`, `NEXT_PUBLIC_SITE_URL=https://staging.eure-domain.de`,
+   `NEXT_PUBLIC_PROTOTYP=false`, `DEMO_DATEN=false` (oder `true` zum Vorführen), `NEXT_PUBLIC_INDEXIERUNG` weglassen.
+4. Domain `staging.eure-domain.de` verbinden; optional Vercel „Deployment Protection“ (Passwort/Vercel-Login) einschalten.
+5. Crons laufen über `vercel.json` auch auf Staging (eigene Datenbank, also unschädlich).
+
+**Hetzner + Coolify**
+
+1. In Coolify eine zweite Anwendung und eine zweite Postgres-Ressource (Staging) anlegen.
+2. Gleiche Build-/Start-Befehle, Umgebungsvariablen wie oben (Punkt 3), Domain `staging.eure-domain.de`.
+3. Scheduled Tasks für die Crons mit dem Staging-`CRON_SECRET`.
+
+**Ablauf:** auf Staging deployen → `/api/health` = 200 → `/admin/betrieb` ohne Konfigurationshinweise → Aktion anlegen,
+bestellen, bestätigen (Mails kommen bei `STAGING_MAIL_AN` an) → erst dann Produktion deployen.
 
 ## Interner Bereich: Konten, Rollen, Protokoll
 
@@ -145,6 +174,9 @@ Jedes Teammitglied hat ein eigenes Konto (Tabelle `admin_nutzer`). Ein Passwort 
 - **Protokoll** (`/admin/protokoll`): Jede schreibende Admin-API schreibt einen Eintrag (Zeitpunkt, Person, Aktion,
   betroffene Aktion bzw. Datensatz, Details), dazu Anmeldungen und der tägliche Lösch-Cron (als „System“). Filter nach
   Aktion und Person. Auskunft und Löschung auf Anfrage stehen dort nur mit Anzahlen, ohne die E-Mail-Adresse.
+- **Betrieb** (`/admin/betrieb`, alle Rollen): Umgebung, Version, Datenbank, Fehlerdienst, Konfigurationshinweise und
+  Mail-Protokoll (Empfänger-Typ, Betreff, Status – ohne Adresse und Inhalt; Filter „Nur fehlgeschlagene“). Rolle Admin:
+  „Testmail an mich“ (SPF/DKIM/DMARC prüfen) und „Testfehler auslösen“ (prüft Fehlerdienst und Bereinigung).
 
 **Ersteinrichtung:** Gibt es noch kein Konto, legt `ADMIN_ERSTE_EMAIL` beim ersten Start einen Admin an (Name = Teil vor
 dem @, auf der Seite „Team“ änderbar). Danach hat die Variable keine Wirkung mehr; weitere Konten legt ein Admin an.
@@ -282,7 +314,8 @@ nicht die Steuer; Sachleistungen erscheinen nicht. Dashboard, Rechnung, Seite de
   Rechnung. Anonymisierte Aktionen lassen sich nicht wieder öffnen. Ein abweichender Rechnungsempfänger an der Aktion wird
   ebenfalls geleert; **gestellte Rechnungen bleiben unverändert** (gesetzliche Aufbewahrungspflicht, in der Regel 10 Jahre),
   auch bei Löschung auf Anfrage. Die Auskunft nennt ihre Nummern.
-- **Kontaktanfragen** werden nach derselben Frist gelöscht, verfallene unbestätigte Bestellungen im selben Lauf.
+- **Kontaktanfragen** und das **Mail-Protokoll** (`mail_log`, ohne Adressen) werden nach derselben Frist gelöscht,
+  verfallene unbestätigte Bestellungen im selben Lauf.
 - **Ausführung** (`src/server/loeschen.ts`):
   - täglich über `GET /api/cron/loeschen` mit Kopfzeile `Authorization: Bearer <CRON_SECRET>` (mind. 16 Zeichen; ohne
     `CRON_SECRET` lehnt die Route ab). Vercel: `vercel.json` (täglich 03:00 UTC), Vercel sendet das Geheimnis selbst.
@@ -294,6 +327,7 @@ nicht die Steuer; Sachleistungen erscheinen nicht. Dashboard, Rechnung, Seite de
   Kontaktdaten anonymisiert. Ist die Person Kontaktperson einer laufenden Aktion, warnt die Seite vorher.
   Teilnehmende haben keine E-Mail-Adresse und sind darüber nicht auffindbar.
 - Nicht erfasst: Mails im Postfach des Teams und beim Mail-Dienst sowie `postausgang/` – dort gelten eigene Fristen.
+  Backups (`docs/betrieb.md`) werden nach 30 Tagen gelöscht; danach sind anonymisierte Daten auch dort weg.
 
 ## Betriebsmodus
 
@@ -328,7 +362,7 @@ Die Tests liegen in `tests/`: Berechnungen (`src/lib/berechnungen.ts`), Prüfung
 Integrationstests für `src/server/repo.ts`, Datenbankregeln (Teilnehmende, Migrationen), Rate-Limits, Bot-Schutz, Sortiment (Pflichtangaben),
 Löschkonzept (`tests/server/loeschen.test.ts`), Rechnung und Zahlung (`tests/lib/rechnung.test.ts`,
 `tests/server/rechnung.test.ts`, u. a. „Dashboard = Rechnung = offener Betrag“, lückenlose Nummern, Pflichtangaben im PDF), Einkauf und Packlisten (`tests/lib/einkauf.test.ts`, u. a. „Summe der
-Einkaufsliste = Summe aller Packlisten“), Lieferadresse und Erinnerung (`tests/server/lieferadresse.test.ts`), Kennzahlen (`tests/lib/kennzahlen.test.ts`, `tests/server/kennzahlen.test.ts`, u. a. „Einkaufspreise nie in öffentlichen APIs“), Rechtstexte (`tests/lib/markdown.test.ts`) und Betriebsmodus
+Einkaufsliste = Summe aller Packlisten“), Lieferadresse und Erinnerung (`tests/server/lieferadresse.test.ts`), Kennzahlen (`tests/lib/kennzahlen.test.ts`, `tests/server/kennzahlen.test.ts`, u. a. „Einkaufspreise nie in öffentlichen APIs“), Betrieb (`tests/server/betrieb.test.ts`: Health-Check auch bei getrennter Datenbank, Fehlerberichte ohne personenbezogene Daten, Mail-Protokoll, Staging; `tests/lib/bereinigen.test.ts`), Rechtstexte (`tests/lib/markdown.test.ts`) und Betriebsmodus
 (`tests/server/betriebsmodus.test.ts` rendert die öffentlichen Seiten mit `NEXT_PUBLIC_PROTOTYP=false`).
 Die Datenbank-Tests laufen gegen eine frische PGlite-Datenbank im Arbeitsspeicher
 (`tests/hilfen/testDb.ts`) – `.daten/` und eine echte Datenbank werden nicht angefasst. Testdaten-Bausteine stehen in
@@ -336,7 +370,8 @@ Die Datenbank-Tests laufen gegen eine frische PGlite-Datenbank im Arbeitsspeiche
 `@electric-sql/pglite-socket` dieselbe Test-Datenbank nutzen (braucht Node ≥ 22.18, lädt `src/server/zaehler.ts` direkt).
 
 Bei jedem Push und Pull Request prüft GitHub Actions (`.github/workflows/ci.yml`) `npm run typecheck`, `npm test`,
-`npm run build` und `npm run pruefe:betrieb` – ohne Zugriff auf eine externe Datenbank.
+`npm run build` und `npm run pruefe:betrieb` – ohne Zugriff auf eine externe Datenbank. Ein zweiter Job (`backup`) prüft
+Backup und Wiederherstellung mit `scripts/backup-pruefen.sh` gegen einen Postgres-16-Dienst in der CI.
 
 ## Produkt ergänzen, ändern, aus dem Katalog nehmen
 
@@ -416,6 +451,11 @@ Pflichtangaben stoppen zusätzlich `npm run dev` und `npm run build` mit einer L
 | `RECHNUNG_ZAHLUNGSZIEL_TAGE` | Zahlungsziel in Tagen (Standard 14) |
 | `RECHNUNG_NUMMER_FORMAT` | Nummernformat mit `{NR}` und optional `{JAHR}` (Standard `SW-{JAHR}-{NR}`). Nur vor der ersten Rechnung eines Jahres ändern |
 | `RECHNUNG_KLEINUNTERNEHMER` | `true` = Kleinunternehmerregelung (§ 19 UStG): keine Steuer ausweisen, Pflichthinweis drucken |
+| `UMGEBUNG` | `lokal` (Standard), `staging` oder `produktion` – siehe „Staging“ und `docs/betrieb.md` |
+| `STAGING_MAIL_AN` | Nur Staging: alle Mails gehen an diese Adresse |
+| `FEHLER_DSN` | Fehlerberichte an einen Sentry-kompatiblen Dienst in der EU (leer = aus) |
+| `FEHLERBERICHTE` | `aus` = Fehlerberichte trotz DSN abschalten |
+| `VERCEL_GIT_COMMIT_SHA`, `SOURCE_COMMIT`, `GIT_COMMIT` | Commit für Version in `/api/health` (Vercel bzw. Coolify setzen ihn selbst) |
 | `IP_KOPFZEILE` | Optional: Kopfzeile mit der Client-IP, wenn der Hoster eine eigene setzt (z. B. `cf-connecting-ip`). Siehe unten |
 
 `.env.local`, `.daten/` und `postausgang/` sind in `.gitignore` – nicht einchecken, nicht weitergeben.
@@ -438,6 +478,7 @@ Pflichtangaben stoppen zusätzlich `npm run dev` und `npm run build` mit einer L
 | Übergabeliste (Dashboard, Druck, Teilnehmende) | `uebergabeliste` in `src/lib/berechnungen.ts`, `src/app/(site)/aktion/[code]/Uebergabe.tsx`, `src/app/uebergabe/[code]/`, `src/app/s/[code]/uebergabe/`, `src/app/api/aktionen/[code]/uebergabe/`, `src/app/api/s/[code]/uebergabe/` |
 | Start-Assistent, Textvorlagen, Druckmaterial | `src/lib/startAssistent.ts`, `src/lib/vorlagen.ts`, `src/lib/qr.ts`, `src/components/QrCode.tsx`, `src/app/(site)/aktion/[code]/StartAssistent.tsx`, `src/app/(site)/aktion/[code]/Materialien.tsx`, `src/app/druck/[code]/`, `src/app/api/aktionen/[code]/start/` |
 | Kennzahlen, Deckungsbeitrag, Kalkulationsannahmen | `src/lib/kennzahlen.ts`, `src/server/kalkulation.ts`, `src/app/api/admin/kennzahlen/`, `src/app/admin/(bereich)/kennzahlen/`, `kennzahlenAlsCsv` in `src/lib/csv.ts` |
+| Betrieb: Health-Check, Logging, Fehlerberichte, Mail-Protokoll, Staging, Backups | `src/app/api/health/`, `src/server/log.ts`, `src/server/fehlerbericht.ts`, `src/lib/bereinigen.ts`, `src/instrumentation.ts`, `src/components/FehlerMelder.tsx`, `src/app/api/fehler/`, `src/server/betrieb.ts`, `src/app/admin/(bereich)/betrieb/`, `src/lib/umgebung.ts`, `scripts/backup.sh`, `scripts/wiederherstellen.sh`, `docs/betrieb.md` |
 | Einkauf, Packliste, Etiketten, Lieferadresse | `src/app/admin/(bereich)/einkauf/`, `src/app/admin/(bereich)/aktionen/[code]/packliste/`, `src/lib/lieferadresse.ts`, `src/app/api/cron/erinnerungen/`, Druck-CSS in `src/app/globals.css` |
 
 ## Sicherheit und Datenschutz
@@ -451,6 +492,8 @@ Pflichtangaben stoppen zusätzlich `npm run dev` und `npm run build` mit einer L
 - Jede Bestellung hat einen eigenen zufälligen Zugriffsschlüssel (18 Byte); er steht nur in der Mail an die bestellende
   Person und wird nie an Dashboard oder Admin ausgegeben. Die Seite `/bestellung/…` zeigt nur diese eine Bestellung
   (ohne E-Mail-Adresse); bestätigt wird per Knopf, damit Link-Vorschauen von Mailprogrammen nichts auslösen.
+- Logs (JSON) und Fehlerberichte enthalten keine personenbezogenen Daten: Texte laufen durch `bereinigen()`, gesendet
+  werden nur Typ, Meldung, Stack, Routen-Muster und Anfrage-ID (Details in `docs/betrieb.md`).
 - Dashboard nur mit Verwaltungslink (zufälliger Schlüssel) oder Admin-Sitzung; Admin-APIs prüfen Sitzung und Rolle
   (`adminPruefen`). Ändern im Dashboard über die Admin-Sitzung (ohne Verwaltungslink) braucht mindestens die Rolle „Team“.
   Anmeldelinks und Sitzungsschlüssel stehen nur als SHA-256-Hash in der Datenbank.

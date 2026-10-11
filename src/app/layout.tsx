@@ -2,9 +2,12 @@ import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/bricolage-grotesque";
 import "./globals.css";
-import { PrototypHinweis } from "@/components/SiteChrome";
+import { FehlerMelder } from "@/components/FehlerMelder";
+import { PrototypHinweis, StagingBand } from "@/components/SiteChrome";
 import { BRAND, PROTOTYP } from "@/lib/brand";
 import { INDEXIERUNG, SITE_URL, STANDARD_BESCHREIBUNG, STARTSEITE_TITEL } from "@/lib/seo";
+import { istStaging } from "@/lib/umgebung";
+import { fehlerberichteAktiv } from "@/server/fehlerbericht";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -25,6 +28,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="de">
       <body className="flex min-h-dvh flex-col antialiased">
+        {istStaging() && <StagingBand />}
         <a
           href="#inhalt"
           className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-ink focus:px-4 focus:py-2 focus:text-white"
@@ -33,6 +37,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </a>
         <div className="flex flex-1 flex-col">{children}</div>
         {PROTOTYP && <PrototypHinweis />}
+        {fehlerberichteAktiv() && <FehlerMelder />}
       </body>
     </html>
   );

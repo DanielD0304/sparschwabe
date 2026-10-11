@@ -15,6 +15,11 @@ export async function cookies() {
   return { get: (name: string) => (name === ADMIN_COOKIE && sitzung ? { name, value: sitzung } : undefined) };
 }
 
+// Anfrage-Kopfzeilen (sicher() liest daraus die Anfrage-ID) – in Tests leer.
+export async function headers() {
+  return new Headers();
+}
+
 let nr = 0;
 
 export async function alsNutzer(rolle: AdminRolle, name = `Test ${rolle} ${++nr}`) {

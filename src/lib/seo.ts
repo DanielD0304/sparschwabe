@@ -5,7 +5,8 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3
 
 // Solange die Firma nicht existiert, bleibt die Seite für Suchmaschinen gesperrt.
 // Zum Livegang NEXT_PUBLIC_INDEXIERUNG=true setzen – alles andere (Sitemap, Metadaten, strukturierte Daten) ist vorbereitet.
-export const INDEXIERUNG = process.env.NEXT_PUBLIC_INDEXIERUNG === "true";
+// Staging (UMGEBUNG=staging, Paket 16) ist nie indexierbar, auch wenn die Variable gesetzt ist.
+export const INDEXIERUNG = process.env.NEXT_PUBLIC_INDEXIERUNG === "true" && process.env.UMGEBUNG?.trim().toLowerCase() !== "staging";
 
 export const STANDARD_BESCHREIBUNG =
   "Spendenaktion ohne Risiko für Vereine, Schulklassen und Abijahrgänge: Bestellungen sammeln, 5 € pro Artikel behalten, wir liefern genau das Bestellte – keine Restware. Mit Sammel-Link für Verwandte per WhatsApp.";

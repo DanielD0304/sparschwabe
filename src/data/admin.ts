@@ -40,6 +40,8 @@ export const PROTOKOLL_LABEL = {
   nutzer_angelegt: "Teammitglied angelegt",
   nutzer_geaendert: "Teammitglied geändert",
   sitzungen_beendet: "Sitzungen beendet",
+  testfehler_ausgeloest: "Testfehler ausgelöst",
+  testmail_gesendet: "Testmail gesendet",
 } as const;
 export type ProtokollAktion = keyof typeof PROTOKOLL_LABEL;
 
@@ -60,3 +62,34 @@ export type ProtokollEintrag = {
 };
 
 export type ProtokollDaten = { eintraege: ProtokollEintrag[]; nutzer: { id: string; name: string }[]; begrenzt: boolean };
+
+// ---------- Betrieb (Paket 16) ----------
+
+export const MAIL_EMPFAENGER = { team: "Team", kontaktperson: "Kontaktperson", bestellende: "Bestellende", intern: "Teammitglied (Anmeldung)" } as const;
+export type MailEmpfaenger = keyof typeof MAIL_EMPFAENGER;
+
+export const MAIL_STATUS = { versendet: "Versendet", postausgang: "Postausgang (ohne SMTP)", fehler: "Fehlgeschlagen", unterdrueckt: "Nicht gesendet" } as const;
+export type MailStatus = keyof typeof MAIL_STATUS;
+
+export type MailLogEintrag = {
+  id: string;
+  zeitpunkt: string;
+  art: string;
+  empfaenger: MailEmpfaenger;
+  betreff: string;
+  status: MailStatus;
+  umgeleitet: boolean;
+  fehler: string | null;
+  aktionCode: string | null;
+};
+
+export type BetriebDaten = {
+  umgebung: "lokal" | "staging" | "produktion";
+  version: string;
+  commit: string | null;
+  datenbank: { ok: boolean; art: "postgres" | "pglite"; dauerMs: number };
+  fehlerdienst: { aktiv: boolean; host: string | null };
+  mail: { smtp: boolean; absender: string; stagingAn: boolean };
+  hinweise: string[];
+  mails: { eintraege: MailLogEintrag[]; letzte7Tage: Record<MailStatus, number>; begrenzt: boolean };
+};

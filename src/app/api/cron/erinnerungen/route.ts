@@ -1,5 +1,6 @@
 // Tägliche Erinnerungen – vom Cron des Hosters aufgerufen (Vercel Cron oder Coolify, siehe README), geschützt über CRON_SECRET.
 // Paket 11: Mail an die Kontaktperson, wenn kurz vor dem Bestellschluss die Lieferadresse noch fehlt (einmal je Aktion).
+import { log } from "@/server/log";
 import { cronBerechtigt, fehler, ok, sicher } from "@/server/http";
 import { lieferadresseErinnerungMail, sendeMailSicher } from "@/server/mail";
 import { faelligeAdressErinnerungen } from "@/server/repo";
@@ -13,7 +14,7 @@ async function ausfuehren(req: Request) {
     const faellig = await faelligeAdressErinnerungen();
     for (const { aktion, token } of faellig) await sendeMailSicher(lieferadresseErinnerungMail(aktion, token));
     const ergebnis = { lieferadresse: faellig.length };
-    console.info("[erinnerungen]", JSON.stringify(ergebnis));
+    log("info", "cron_erinnerungen", { ergebnis });
     return ok(ergebnis);
   });
 }
