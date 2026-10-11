@@ -304,6 +304,17 @@ nicht die Steuer; Sachleistungen erscheinen nicht. Dashboard, Rechnung, Seite de
   prüft das und dass keine öffentliche API Einkauf oder Deckungsbeitrag liefert). Fehlt ein Produkt, zählt es mit 0 €
   und die Seite weist darauf hin.
 
+## Mails
+
+- **Alle Vorlagen** stehen in `src/server/mailvorlagen.ts`; jede beschreibt Empfänger, Betreff und Inhalt als
+  **Bausteine** (Absatz, Knopf mit Ersatz-Link, Link, Tabelle, Kleingedrucktes, vorformatierter Block für Team-Mails).
+- **Gemeinsames Layout** (`mailInhalt` in `src/server/mailLayout.ts`): Kopf mit Marke, Inhalt, Fuß mit Website, Impressum
+  und Datenschutz – als HTML (Tabellen und Inline-Styles, damit Outlook und Webmailer es gleich zeigen, lange Links
+  brechen auf dem Handy um) und als Textfassung mit denselben Links. Eingaben werden im HTML immer maskiert.
+- **Neue Mail:** Funktion in `mailvorlagen.ts` ergänzen, mit `sendeMailSicher()` aus `@/server/mail` verschicken und in
+  `tests/server/mailvorlagen.test.ts` in die Liste aufnehmen (der Test schlägt sonst fehl).
+- Ansehen lokal: Mail auslösen und die `.eml` aus `postausgang/` im Mailprogramm öffnen.
+
 ## Anfragen: Kontakt, Rückruf, Musterpaket, Hersteller & Partner
 
 - **Öffentlich:** `/kontakt` mit Auswahl „Nachricht“, „Rückruf“ (Name, Telefon, Uhrzeit; E-Mail optional) und „Musterpaket“
@@ -402,7 +413,7 @@ Die Tests liegen in `tests/`: Berechnungen (`src/lib/berechnungen.ts`), Prüfung
 Integrationstests für `src/server/repo.ts`, Datenbankregeln (Teilnehmende, Migrationen), Rate-Limits, Bot-Schutz, Sortiment (Pflichtangaben),
 Löschkonzept (`tests/server/loeschen.test.ts`), Zahlen- und Datumsformat wie `Intl` (`tests/lib/format.test.ts`), Produktfotos und Symbolbild (`tests/components/produktBild.test.ts`), Rechnung und Zahlung (`tests/lib/rechnung.test.ts`,
 `tests/server/rechnung.test.ts`, u. a. „Dashboard = Rechnung = offener Betrag“, lückenlose Nummern, Pflichtangaben im PDF), Einkauf und Packlisten (`tests/lib/einkauf.test.ts`, u. a. „Summe der
-Einkaufsliste = Summe aller Packlisten“), Lieferadresse und Erinnerung (`tests/server/lieferadresse.test.ts`), Kennzahlen (`tests/lib/kennzahlen.test.ts`, `tests/server/kennzahlen.test.ts`, u. a. „Einkaufspreise nie in öffentlichen APIs“), Betrieb (`tests/server/betrieb.test.ts`: Health-Check auch bei getrennter Datenbank, Fehlerberichte ohne personenbezogene Daten, Mail-Protokoll, Staging; `tests/lib/bereinigen.test.ts`), Rechtstexte (`tests/lib/markdown.test.ts`), Empfehlungsprogramm (`tests/server/empfehlung.test.ts`), Anfragen (`tests/server/anfragen.test.ts`) und Betriebsmodus
+Einkaufsliste = Summe aller Packlisten“), Lieferadresse und Erinnerung (`tests/server/lieferadresse.test.ts`), Kennzahlen (`tests/lib/kennzahlen.test.ts`, `tests/server/kennzahlen.test.ts`, u. a. „Einkaufspreise nie in öffentlichen APIs“), Betrieb (`tests/server/betrieb.test.ts`: Health-Check auch bei getrennter Datenbank, Fehlerberichte ohne personenbezogene Daten, Mail-Protokoll, Staging; `tests/lib/bereinigen.test.ts`), Rechtstexte (`tests/lib/markdown.test.ts`), Empfehlungsprogramm (`tests/server/empfehlung.test.ts`), Anfragen (`tests/server/anfragen.test.ts`), Mailvorlagen (`tests/server/mailvorlagen.test.ts`) und Betriebsmodus
 (`tests/server/betriebsmodus.test.ts` rendert die öffentlichen Seiten mit `NEXT_PUBLIC_PROTOTYP=false`).
 Die Datenbank-Tests laufen gegen eine frische PGlite-Datenbank im Arbeitsspeicher
 (`tests/hilfen/testDb.ts`) – `.daten/` und eine echte Datenbank werden nicht angefasst. Testdaten-Bausteine stehen in
@@ -560,7 +571,7 @@ Pflichtangaben stoppen zusätzlich `npm run dev` und `npm run build` mit einer L
 | Datenbankschema, Verbindung, Startdaten | `src/server/schema.ts`, `src/server/db.ts`, `src/server/seed.ts` |
 | Datenzugriff (Lesen/Schreiben, Regeln) | `src/server/repo.ts` |
 | API-Routen | `src/app/api/` (öffentlich: `s/`, `bestellung/`, `oeffentlich`, `kontakt`, `verwaltungslink`; Gruppe: `aktionen/`; intern: `admin/`) |
-| E-Mails | `src/server/mail.ts` |
+| E-Mails: Versand, Vorlagen, Layout | `src/server/mail.ts` (Versand, Staging, Mail-Protokoll), `src/server/mailvorlagen.ts` (alle Vorlagen), `src/server/mailLayout.ts` (gemeinsamer Rahmen und Bausteine) |
 | Alle abgeleiteten Zahlen (Erlös, Provision, Kampagnenweg, Rechner) | `src/lib/berechnungen.ts` |
 | Markenname, Geschäftsannahmen, Prototyp-Schalter, Text des Bestell-Buttons (`BESTELL_BUTTON`) | `src/lib/brand.ts` |
 | Produkte, Demo-Daten, Kampagnenweg-Vorlage | `src/data/` |
