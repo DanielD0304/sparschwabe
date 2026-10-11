@@ -88,7 +88,7 @@ export default function Startseite() {
             <p className="text-sm font-semibold text-ink-muted">Beispiel: 25 Leute, je 8 Verkäufe</p>
             <p className="tabular mt-2 font-display text-5xl font-extrabold text-money sm:text-6xl">{euro(1000)}</p>
             <p className="mt-1 text-ink-muted">für eure Kasse</p>
-            <div className="mt-6 space-y-2 border-t border-line pt-5 text-[15px]">
+            <div className="mt-6 space-y-2 border-t border-line pt-5 text-fliess">
               <div className="flex justify-between"><span>200 Artikel × 5,00 €</span><span className="tabular font-semibold">{euro(1000)}</span></div>
               <div className="flex justify-between text-ink-muted"><span>bei anderen: 200 × 4,00 €</span><span className="tabular">{euro(800)}</span></div>
               <div className="flex justify-between font-semibold text-money"><span>Unterschied</span><span className="tabular">+ {euro(200)}</span></div>
@@ -101,7 +101,7 @@ export default function Startseite() {
       <Abschnitt eyebrow="So einfach" titel="Drei Schritte bis zum Geld" className="bg-surface">
         <ol className="grid gap-5 md:grid-cols-3">
           {SCHRITTE.map((s, i) => (
-            <li key={s.titel} className="relative rounded-[var(--radius-card)] bg-sand/70 p-6">
+            <li key={s.titel} className="relative rounded-card bg-sand/70 p-6">
               <span className="font-display text-6xl font-extrabold text-primary/25" aria-hidden>{i + 1}</span>
               <s.icon className="absolute right-6 top-6 size-8 text-primary" aria-hidden />
               <h3 className="mt-1 text-xl font-bold">{s.titel}</h3>
@@ -118,7 +118,7 @@ export default function Startseite() {
       <section className="bg-ink py-14 text-white sm:py-20">
         <Container className="grid items-center gap-10 lg:grid-cols-2">
           <div>
-            <p className="text-sm font-bold uppercase tracking-[0.12em] text-[#f7a58c]">Gibt’s nur bei uns</p>
+            <p className="text-sm font-bold uppercase tracking-[0.12em] text-primary-auf-dunkel">Gibt’s nur bei uns</p>
             <h2 className="mt-2 text-3xl font-bold sm:text-4xl">Oma wohnt in Kiel? Kein Problem.</h2>
             <p className="mt-4 text-lg text-white/80">
               Jede Aktion bekommt einen eigenen <strong className="text-white">Sammel-Link</strong>. Einmal in die
@@ -127,17 +127,17 @@ export default function Startseite() {
             </p>
             <ul className="mt-6 space-y-3">
               {["Kein Zettelchaos: jede bestätigte Bestellung landet direkt im Dashboard", "Kommt mit in die Sammellieferung – dem richtigen Kind zugeordnet", "Ihr seht jede Bestellung live im Dashboard"].map((t) => (
-                <li key={t} className="flex gap-3"><Check className="mt-0.5 size-5 shrink-0 text-[#8fe3b5]" aria-hidden />{t}</li>
+                <li key={t} className="flex gap-3"><Check className="mt-0.5 size-5 shrink-0 text-money-auf-dunkel" aria-hidden />{t}</li>
               ))}
             </ul>
             <BeispielSammelLink />
           </div>
           {/* Handy-Mockup einer WhatsApp-Nachricht */}
-          <div className="mx-auto w-full max-w-sm rounded-[2rem] border-8 border-white/10 bg-[#efe7dc] p-4 text-ink shadow-2xl">
+          <div className="mx-auto w-full max-w-sm rounded-[2rem] border-8 border-white/10 bg-chat p-4 text-ink shadow-2xl">
             <div className="flex items-center gap-2 border-b border-black/10 pb-3 text-sm font-semibold">
-              <MessageCircle className="size-5 text-[#1a7f4b]" aria-hidden /> Familie Weber 👨‍👩‍👧‍👦
+              <MessageCircle className="size-5 text-whatsapp" aria-hidden /> Familie Weber 👨‍👩‍👧‍👦
             </div>
-            <div className="mt-4 ml-auto max-w-[85%] rounded-2xl rounded-tr-sm bg-[#d9fdd3] p-3 text-[15px] shadow-sm">
+            <div className="mt-4 ml-auto max-w-[85%] rounded-2xl rounded-tr-sm bg-chat-eigen p-3 text-fliess shadow-sm">
               Hallo zusammen! Wir sammeln für neue Trikots ⚽ Wer mag, kann hier bestellen – pro Artikel gehen 5 € an unsere Mannschaft:
               <span className="mt-2 flex items-center gap-2 rounded-lg bg-white/70 p-2 text-sm">
                 <Link2 className="size-4 shrink-0 text-primary" aria-hidden />
@@ -145,7 +145,7 @@ export default function Startseite() {
               </span>
               <span className="mt-1 block text-right text-xs text-ink-muted">18:42 ✓✓</span>
             </div>
-            <div className="mt-3 max-w-[70%] rounded-2xl rounded-tl-sm bg-white p-3 text-[15px] shadow-sm">
+            <div className="mt-3 max-w-[70%] rounded-2xl rounded-tl-sm bg-white p-3 text-fliess shadow-sm">
               Hab 2× Socken und den Honig genommen 😊
               <span className="mt-1 block text-right text-xs text-ink-muted">Oma Gisela · 18:51</span>
             </div>
@@ -179,8 +179,8 @@ export default function Startseite() {
 
       {/* Vergleich */}
       <Abschnitt eyebrow="Ehrlicher Vergleich" titel="Mehr für eure Kasse" intro="Das Prinzip ist bekannt. Wir machen es für euch besser.">
-        <div className="overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface">
-          <table className="w-full text-left text-[15px]">
+        <div className="overflow-hidden rounded-card border border-line bg-surface">
+          <table className="w-full text-left text-fliess">
             <caption className="sr-only">Vergleich mit anderen Anbietern</caption>
             <thead>
               <tr className="border-b border-line bg-sand/60">
@@ -209,7 +209,7 @@ export default function Startseite() {
       {/* Vereinsedition */}
       <section className="py-14 sm:py-20">
         <Container>
-          <div className="grid items-center gap-6 rounded-[var(--radius-card)] bg-primary p-8 text-white sm:p-12 lg:grid-cols-[1fr_auto]">
+          <div className="grid items-center gap-6 rounded-card bg-primary p-8 text-white sm:p-12 lg:grid-cols-[1fr_auto]">
             <div>
               <p className="flex items-center gap-2 text-sm font-bold uppercase tracking-[0.12em] text-white/80"><Sparkles className="size-4" aria-hidden /> Vereinsedition</p>
               <h2 className="mt-2 text-3xl font-bold sm:text-4xl">Socken im Vereinslogo. Trinkflaschen mit Abi-Motto.</h2>
@@ -226,7 +226,7 @@ export default function Startseite() {
       <Abschnitt eyebrow="Häufige Fragen" titel="Kurz beantwortet" className="bg-surface">
         <div className="grid gap-3 md:grid-cols-2">
           {FAQ.slice(0, 4).map((f) => (
-            <details key={f.frage} className="rounded-2xl border border-line bg-background p-5">
+            <details key={f.frage} className="rounded-card border border-line bg-background p-5">
               <summary className="cursor-pointer text-lg font-semibold">{f.frage}</summary>
               <p className="mt-3 text-ink-muted">{f.antwort}</p>
             </details>

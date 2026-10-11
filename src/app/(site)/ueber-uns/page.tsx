@@ -10,7 +10,7 @@ export default function UeberUns() {
     <>
       <Seitenkopf eyebrow="Über uns" titel="Warum wir das machen" />
       <Container className="max-w-3xl py-12">
-        <div className="space-y-5 text-[17px] leading-relaxed">
+        <div className="space-y-5 text-lesen">
           <p>
             Wir kennen das aus eigener Erfahrung: Der Verein braucht neue Trikots, die Klasse will auf Fahrt, der Abiball wird
             teurer als gedacht. Also wird gebacken, Waffeln verkauft, Flohmarkt organisiert – viel Arbeit für wenig Geld.
@@ -23,7 +23,7 @@ export default function UeberUns() {
         {PROTOTYP && (
           <Card className="mt-10 border-dashed bg-warning-soft">
             <p className="font-bold">Platzhalter</p>
-            <p className="mt-1 text-[15px]">
+            <p className="mt-1 text-fliess">
               Hier würden Team, Gründungsgeschichte und Kontaktpersonen stehen. {BRAND} ist ein Arbeitstitel, die Firma existiert noch nicht.
             </p>
           </Card>

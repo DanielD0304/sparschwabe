@@ -81,8 +81,8 @@ export default function MitmachenPage() {
 
   return (
     <div className="mx-auto max-w-xl px-4 py-6 sm:py-10">
-      <section className="rounded-[var(--radius-card)] bg-ink p-5 text-white sm:p-7">
-        <p className="text-sm font-semibold text-[#f7a58c]">Mitmachen · Bestellschluss {datum(aktion.endDatum)}</p>
+      <section className="rounded-card bg-ink p-5 text-white sm:p-7">
+        <p className="text-sm font-semibold text-primary-auf-dunkel">Mitmachen · Bestellschluss {datum(aktion.endDatum)}</p>
         <h1 className="mt-2 text-[1.6rem] font-bold leading-tight sm:text-3xl">
           {aktion.gruppenname} sammelt für {aktion.projekt}
         </h1>
@@ -104,7 +104,7 @@ export default function MitmachenPage() {
       ) : (
         <Card className="mt-6">
           <h2 className="flex items-center gap-2 text-xl font-bold"><UserPlus className="size-5 text-primary" aria-hidden /> Hol dir deinen Bestell-Link</h2>
-          <p className="mt-1 text-[15px] text-ink-muted">
+          <p className="mt-1 text-fliess text-ink-muted">
             Trag deinen Namen ein. Du bekommst einen Link, den du an Familie und Freunde schickst – alles, was darüber bestellt
             wird, zählt für dich und landet nach Bestellschluss in deiner Tüte.
           </p>
@@ -137,14 +137,14 @@ function PersoenlicherLink({ aktion, ich, onNeu }: { aktion: OeffentlicheAktion[
   return (
     <Card className="mt-6 border-2 border-money/40">
       <p className="flex items-center gap-2 font-bold text-money"><Check className="size-5" aria-hidden /> Du bist dabei, {ich.name}!</p>
-      <p className="mt-1 text-[15px] text-ink-muted">Das ist dein persönlicher Bestell-Link. Speicher ihn dir oder schick ihn direkt weiter:</p>
+      <p className="mt-1 text-fliess text-ink-muted">Das ist dein persönlicher Bestell-Link. Speicher ihn dir oder schick ihn direkt weiter:</p>
       <label htmlFor="mein-link" className="sr-only">Dein persönlicher Link</label>
       <input
         id="mein-link"
         readOnly
         value={url}
         onFocus={(e) => e.currentTarget.select()}
-        className="mt-4 h-11 w-full rounded-full border border-line bg-white px-4 text-[15px] font-semibold"
+        className="mt-4 h-11 w-full rounded-full border border-line bg-white px-4 text-fliess font-semibold"
       />
       <div className="mt-3 flex flex-col gap-2 sm:flex-row">
         <Button type="button" onClick={() => kopieren(url)} className="flex-1" aria-live="polite">

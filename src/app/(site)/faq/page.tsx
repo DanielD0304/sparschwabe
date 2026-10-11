@@ -30,9 +30,9 @@ export default function FaqPage() {
             <h2 id={`faq-${kat}`} className="text-2xl font-bold">{kat}</h2>
             <div className="mt-4 space-y-3">
               {FAQ.filter((f) => f.kategorie === kat).map((f) => (
-                <details key={f.frage} className="group rounded-2xl border border-line bg-surface p-5 open:shadow-sm">
+                <details key={f.frage} className="group rounded-card border border-line bg-surface p-5 open:shadow-sm">
                   <summary className="cursor-pointer text-lg font-semibold">{f.frage}</summary>
-                  <p className="mt-3 text-[17px] text-ink-muted">{f.antwort}</p>
+                  <p className="mt-3 text-lesen text-ink-muted">{f.antwort}</p>
                 </details>
               ))}
             </div>

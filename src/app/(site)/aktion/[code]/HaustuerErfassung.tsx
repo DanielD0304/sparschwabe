@@ -1,10 +1,11 @@
 "use client";
 
-import { Check, Loader2, Store, X } from "lucide-react";
+import { Loader2, Store, X } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Feld, Input, Select } from "@/components/ui/form";
 import { Card } from "@/components/ui/misc";
+import { Hinweis } from "@/components/ui/hinweis";
 import { korbAendern, positionenAusKorb, ProduktRaster, type Korb } from "@/components/ProduktAuswahl";
 import type { Aktion } from "@/data/types";
 import { bestellWerte } from "@/lib/berechnungen";
@@ -64,8 +65,8 @@ export function HaustuerErfassung({ aktion, token, onGespeichert }: { aktion: Ak
 
   if (!offen) {
     return (
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border border-dashed border-primary/40 bg-primary-soft/40 p-4">
-        <p className="text-[15px]">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-dashed border-primary/40 bg-primary-soft/40 p-4">
+        <p className="text-fliess">
           <strong>Haustür-Bestellungen eintragen:</strong> Alles, was hier bis zum Bestellschluss steht, liefern wir vorsortiert.
         </p>
         <Button size="sm" onClick={() => { setOffen(true); setGespeichert(null); }}>
@@ -86,16 +87,16 @@ export function HaustuerErfassung({ aktion, token, onGespeichert }: { aktion: Ak
       </div>
 
       {gespeichert && (
-        <p role="status" className="mt-4 flex items-center gap-2 rounded-xl bg-money-soft px-4 py-3 text-[15px] font-medium text-money">
-          <Check className="size-4" aria-hidden /> Gespeichert – {gespeichert}. Nächste Bestellung?
-        </p>
+        <Hinweis ton="erfolg" symbol className="mt-4 font-medium">
+          Gespeichert – {gespeichert}. Nächste Bestellung?
+        </Hinweis>
       )}
 
       {aktion.teilnehmer.length === 0 && (
-        <p className="mt-4 rounded-xl bg-warning-soft px-4 py-3 text-[15px]">
+        <Hinweis ton="warnung" className="mt-4">
           Es hat sich noch niemand eingetragen. Schickt zuerst den <strong>Mitmachen-Link</strong> (Tab „Team“) in eure Gruppe –
           dann könnt ihr hier auswählen, wer verkauft hat.
-        </p>
+        </Hinweis>
       )}
 
       <form noValidate onSubmit={speichern} className="mt-4 space-y-5">
@@ -117,14 +118,14 @@ export function HaustuerErfassung({ aktion, token, onGespeichert }: { aktion: Ak
         </div>
 
         <fieldset>
-          <legend className="text-[15px] font-semibold">Artikel</legend>
+          <legend className="text-fliess font-semibold">Artikel</legend>
           <ProduktRaster korb={korb} onAendern={aendern} />
           {fehler.korb && <p role="alert" className="mt-2 text-sm font-medium text-danger">{fehler.korb}</p>}
         </fieldset>
 
-        {serverFehler && <p role="alert" className="rounded-xl bg-danger-soft p-3 text-sm font-medium text-danger">{serverFehler}</p>}
+        {serverFehler && <Hinweis ton="fehler">{serverFehler}</Hinweis>}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-          <p className="tabular text-[15px]">
+          <p className="tabular text-fliess">
             {w.artikel} Artikel · {euro(w.umsatz)} bar kassieren · <strong className="text-money">{euro(w.gruppenanteil)} für euch</strong>
           </p>
           <Button type="submit" disabled={sendet}>

@@ -42,7 +42,7 @@ export function ZielgruppenSeite({ inhalt }: { inhalt: ZielgruppenInhalt }) {
             return (
               <Card key={b.titel} className="flex flex-col">
                 <h3 className="text-lg font-bold">{b.titel}</h3>
-                <p className="text-[15px] text-ink-muted">{b.wofuer}</p>
+                <p className="text-fliess text-ink-muted">{b.wofuer}</p>
                 <p className="tabular mt-4 font-display text-4xl font-extrabold text-money">{euro(r.erloes)}</p>
                 <p className="tabular mt-1 text-sm text-ink-muted">
                   {b.gruppe} × {b.verkaeufe} Verkäufe = {zahl(r.artikelGesamt)} Artikel × Ø {euro(r.durchschnittAnteil)}
@@ -60,7 +60,7 @@ export function ZielgruppenSeite({ inhalt }: { inhalt: ZielgruppenInhalt }) {
         <div className={PROTOTYP ? "grid gap-8 lg:grid-cols-[1.2fr_1fr]" : undefined}>
           <ul className="space-y-4">
             {inhalt.vorteile.map((v) => (
-              <li key={v} className="flex gap-3 text-[17px]">
+              <li key={v} className="flex gap-3 text-lesen">
                 <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-money-soft"><Check className="size-4 text-money" aria-hidden /></span>
                 {v}
               </li>
@@ -68,7 +68,7 @@ export function ZielgruppenSeite({ inhalt }: { inhalt: ZielgruppenInhalt }) {
           </ul>
           {/* Erfundene Zitate nur im Prototyp – im Betrieb erst mit echten, freigegebenen Stimmen */}
           {PROTOTYP && (
-            <figure className="rounded-[var(--radius-card)] bg-primary-soft p-6">
+            <figure className="rounded-card bg-primary-soft p-6">
               <Quote className="size-8 text-primary" aria-hidden />
               <blockquote className="mt-2 text-lg font-medium">{inhalt.zitat.text}</blockquote>
               <figcaption className="mt-3 text-sm text-ink-muted">{inhalt.zitat.wer} <span className="italic">(fiktives Beispiel)</span></figcaption>

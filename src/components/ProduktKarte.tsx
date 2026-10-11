@@ -11,7 +11,7 @@ export function ProduktKarte({ produkt }: { produkt: Produkt }) {
   return (
     <Link
       href={`/produkte/${produkt.id}`}
-      className="group flex flex-col overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface transition-shadow hover:shadow-lg"
+      className="group flex flex-col overflow-hidden rounded-card border border-line bg-surface transition-shadow hover:shadow-lg"
     >
       <div className="overflow-hidden">
         <ProduktBild produkt={produkt} className="transition-transform duration-300 group-hover:scale-[1.03]" />
@@ -26,7 +26,7 @@ export function ProduktKarte({ produkt }: { produkt: Produkt }) {
           )}
         </div>
         <h3 className="mt-3 text-lg font-bold leading-snug group-hover:text-primary">{produkt.name}</h3>
-        <p className="mt-1 flex-1 text-[15px] text-ink-muted">{produkt.kurzbeschreibung}</p>
+        <p className="mt-1 flex-1 text-fliess text-ink-muted">{produkt.kurzbeschreibung}</p>
         <div className="mt-4 flex items-end justify-between gap-3 border-t border-line pt-4">
           <div>
             <div className="text-xs text-ink-muted">Verkaufspreis</div>

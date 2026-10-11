@@ -36,6 +36,7 @@ export function produktFehler(p: Produkt): string[] {
   }
   for (const bild of p.bilder ?? []) {
     if (!bild.startsWith("/produkte/")) f.push(`${name}: Bild „${bild}“ muss unter /produkte/ liegen`);
+    if (!/\.(jpe?g|webp|avif|png)$/i.test(bild)) f.push(`${name}: Bild „${bild}“ muss JPG, WebP, AVIF oder PNG sein`);
   }
   return f;
 }

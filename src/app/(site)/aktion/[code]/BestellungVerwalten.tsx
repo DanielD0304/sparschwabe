@@ -6,6 +6,7 @@ import { korbAendern, korbAusPositionen, positionenAusKorb, ProduktRaster, type 
 import { Button } from "@/components/ui/button";
 import { Feld, Input, Select } from "@/components/ui/form";
 import { Badge } from "@/components/ui/misc";
+import { Hinweis } from "@/components/ui/hinweis";
 import { getProdukt } from "@/data/produkte";
 import type { Aktion, BestellAenderung, Bestellposition, Bestellung } from "@/data/types";
 import { bestellWerte } from "@/lib/berechnungen";
@@ -60,14 +61,14 @@ export function BestellungVerwalten({
   };
 
   return (
-    <div className="space-y-4 rounded-xl bg-sand/40 p-4 text-[15px]">
+    <div className="space-y-4 rounded-feld bg-sand/40 p-4 text-fliess">
       {meldung && <p role="status" className="flex items-center gap-2 font-medium text-money"><Check className="size-4" aria-hidden /> {meldung}</p>}
-      {fehler && <p role="alert" className="rounded-xl bg-danger-soft p-3 text-sm font-medium text-danger">{fehler}</p>}
+      {fehler && <Hinweis ton="fehler">{fehler}</Hinweis>}
 
       {modus === "bearbeiten" ? (
         <BearbeitenFormular aktion={aktion} b={b} sendet={sendet} onAbbrechen={() => setModus("ansicht")} onSpeichern={(body) => senden("PATCH", body, "Änderung gespeichert.")} />
       ) : modus === "stornieren" ? (
-        <div className="rounded-xl border border-danger/40 bg-surface p-4">
+        <div className="rounded-feld border border-danger/40 bg-surface p-4">
           <p className="font-semibold">Bestellung von {b.besteller.name} wirklich stornieren?</p>
           <p className="mt-1 text-sm text-ink-muted">Sie zählt dann nicht mehr und wird nicht geliefert. Das lässt sich nicht rückgängig machen.</p>
           <div className="mt-3 flex flex-wrap gap-2">

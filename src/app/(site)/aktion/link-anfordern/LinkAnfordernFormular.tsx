@@ -7,6 +7,7 @@ import { useBotSchutz } from "@/components/BotSchutz";
 import { Button } from "@/components/ui/button";
 import { Feld, Input } from "@/components/ui/form";
 import { Card, Container, Seitenkopf } from "@/components/ui/misc";
+import { Hinweis } from "@/components/ui/hinweis";
 import { apiSenden } from "@/lib/useApi";
 
 // „Link verloren?“: Aktionscode + E-Mail der Kontaktperson → neuer Verwaltungslink per Mail. Die Antwort ist immer neutral.
@@ -62,7 +63,7 @@ export function LinkAnfordernFormular({ code: start }: { code: string }) {
               <Feld id="l-email" label="E-Mail der Kontaktperson" fehler={fehler.email}>
                 <Input type="email" value={email} onChange={(e) => { setEmail(e.target.value); setFehler((x) => ({ ...x, email: undefined })); }} autoComplete="email" />
               </Feld>
-              {serverFehler && <p role="alert" className="rounded-xl bg-danger-soft p-3 text-sm font-medium text-danger">{serverFehler}</p>}
+              {serverFehler && <Hinweis ton="fehler">{serverFehler}</Hinweis>}
               <Button type="submit" size="lg" className="w-full sm:w-auto" disabled={status === "sendet"}>
                 {status === "sendet" ? <><Loader2 className="animate-spin" /> Wird gesendet …</> : "Neuen Link anfordern"}
               </Button>

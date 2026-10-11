@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Feld, Input, Textarea } from "@/components/ui/form";
 import { Badge, Card } from "@/components/ui/misc";
 import { Fehlerzustand, Ladezustand, Leerzustand } from "@/components/ui/zustaende";
+import { Hinweis } from "@/components/ui/hinweis";
 import { erzeugeDemoKampagnen } from "@/data/demo";
 import { SPUR_LABEL, SPUREN, type Kampagne, type Spur } from "@/data/types";
 import { aktionKennzahlen, kampagnenBudget, wegStand } from "@/lib/berechnungen";
@@ -100,7 +101,7 @@ function pruefe(e: Entwurf): Fehler {
 function BudgetBox({ k }: { k: Omit<Kampagne, "id"> }) {
   const b = kampagnenBudget(k as Kampagne);
   return (
-    <dl className="grid grid-cols-2 gap-3 rounded-xl bg-sand/60 p-4 text-sm sm:grid-cols-4">
+    <dl className="grid grid-cols-2 gap-3 rounded-feld bg-sand/60 p-4 text-sm sm:grid-cols-4">
       <div><dt className="text-ink-muted">Marge bis zum Ziel</dt><dd className="tabular text-lg font-bold">{euro(b.margeBisZiel)}</dd></div>
       <div><dt className="text-ink-muted">Belohnungs-Budget ({Math.round(k.budgetAnteil * 100)} %)</dt><dd className="tabular text-lg font-bold">{euro(b.budget)}</dd></div>
       <div><dt className="text-ink-muted">Günstigster Weg</dt><dd className="tabular text-lg font-bold">{euro(b.guenstigster)}</dd></div>
@@ -221,7 +222,7 @@ export default function KampagnenPage() {
             </Feld>
 
             <fieldset className="grid gap-4 sm:grid-cols-[1fr_1fr_2fr]">
-              <legend className="mb-2 text-[15px] font-semibold">Budget (wie im Finanzplan, Tab „Stufen“)</legend>
+              <legend className="mb-2 text-fliess font-semibold">Budget (wie im Finanzplan, Tab „Stufen“)</legend>
               <Feld id="k-marge" label="Marge pro Artikel (€)" hinweis="Finanzplan: Fazit">
                 <Input type="number" step="0.01" min={0} value={entwurf.margeProArtikel} onChange={(e) => setE({ margeProArtikel: e.target.value })} />
               </Feld>
@@ -232,7 +233,7 @@ export default function KampagnenPage() {
             </fieldset>
 
             <fieldset>
-              <legend className="text-[15px] font-semibold">Ziel (oben, alle Wege enden hier)</legend>
+              <legend className="text-fliess font-semibold">Ziel (oben, alle Wege enden hier)</legend>
               <div className="mt-2 grid gap-3 sm:grid-cols-[8rem_1fr_7rem_7rem]">
                 <Feld id="z-ab" label="ab Artikeln"><Input type="number" min={1} value={entwurf.ziel.abArtikeln} onChange={(e) => setE({ ziel: { ...entwurf.ziel, abArtikeln: e.target.value } })} /></Feld>
                 <Feld id="z-titel" label="Belohnung"><Input value={entwurf.ziel.titel} onChange={(e) => setE({ ziel: { ...entwurf.ziel, titel: e.target.value } })} /></Feld>
@@ -243,11 +244,11 @@ export default function KampagnenPage() {
             </fieldset>
 
             <fieldset>
-              <legend className="text-[15px] font-semibold">Stufen</legend>
+              <legend className="text-fliess font-semibold">Stufen</legend>
               <p className="text-sm text-ink-muted">„Kosten“ = was uns die Belohnung kostet (0 € = Partnerleistung). „Kasse“ = davon direkt in die Kasse der Gruppe.</p>
               <div className="mt-3 space-y-3">
                 {entwurf.stufen.map((st, i) => (
-                  <div key={i} className="rounded-xl border border-line p-3">
+                  <div key={i} className="rounded-feld border border-line p-3">
                     <div className="flex items-end gap-2">
                       <div className="w-32">
                         <label htmlFor={`st-${i}`} className="text-sm font-medium">ab Artikeln</label>
@@ -264,8 +265,8 @@ export default function KampagnenPage() {
                           <label htmlFor={`st-${i}-${sp}-t`} className="sr-only">{SPUR_LABEL[sp]}: Belohnung</label>
                           <Input id={`st-${i}-${sp}-t`} className="mt-1 h-10 text-sm" value={st.optionen[sp].titel} onChange={(e) => setOption(i, sp, { titel: e.target.value })} />
                           <div className="mt-1 grid grid-cols-2 gap-1">
-                            <label className="text-[11px] text-ink-muted">Kosten €<Input type="number" min={0} className="h-9 text-sm" value={st.optionen[sp].kosten} onChange={(e) => setOption(i, sp, { kosten: e.target.value })} /></label>
-                            <label className="text-[11px] text-ink-muted">Kasse €<Input type="number" min={0} className="h-9 text-sm" value={st.optionen[sp].bonusKasse} onChange={(e) => setOption(i, sp, { bonusKasse: e.target.value })} /></label>
+                            <label className="text-mini text-ink-muted">Kosten €<Input type="number" min={0} className="h-9 text-sm" value={st.optionen[sp].kosten} onChange={(e) => setOption(i, sp, { kosten: e.target.value })} /></label>
+                            <label className="text-mini text-ink-muted">Kasse €<Input type="number" min={0} className="h-9 text-sm" value={st.optionen[sp].bonusKasse} onChange={(e) => setOption(i, sp, { bonusKasse: e.target.value })} /></label>
                           </div>
                         </div>
                       ))}
@@ -279,11 +280,11 @@ export default function KampagnenPage() {
               {fehler.stufen && <p role="alert" className="mt-2 text-sm font-medium text-danger">{fehler.stufen}</p>}
             </fieldset>
 
-            <fieldset className="rounded-xl bg-sand/60 p-4">
+            <fieldset className="rounded-feld bg-sand/60 p-4">
               <legend className="sr-only">Extra für Platz 1</legend>
               <label className="flex items-center gap-2 font-semibold">
                 <input type="checkbox" className="size-4 accent-[var(--color-primary)]" checked={entwurf.topAktiv} onChange={(e) => setE({ topAktiv: e.target.checked })} />
-                <Crown className="size-4 text-[#b7791f]" aria-hidden /> Zusätzlich: Extra für Platz 1 jeder Aktion (nicht im Finanzplan)
+                <Crown className="size-4 text-gold-dunkel" aria-hidden /> Zusätzlich: Extra für Platz 1 jeder Aktion (nicht im Finanzplan)
               </label>
               {entwurf.topAktiv && (
                 <div className="mt-3 grid gap-4 sm:grid-cols-[10rem_1fr]">
@@ -293,7 +294,7 @@ export default function KampagnenPage() {
               )}
             </fieldset>
 
-            <label className="flex items-center gap-2 text-[15px] font-medium">
+            <label className="flex items-center gap-2 text-fliess font-medium">
               <input type="checkbox" className="size-4 accent-[var(--color-primary)]" checked={entwurf.aktiv} onChange={(e) => setE({ aktiv: e.target.checked })} />
               Aktiv
             </label>
@@ -306,7 +307,7 @@ export default function KampagnenPage() {
         </Card>
       )}
 
-      {serverFehler && <p role="alert" className="mt-6 rounded-xl bg-danger-soft p-3 text-sm font-medium text-danger">{serverFehler}</p>}
+      {serverFehler && <Hinweis ton="fehler" className="mt-6">{serverFehler}</Hinweis>}
 
       <div className="mt-8 space-y-4">
         {kampagnen.length === 0 ? (

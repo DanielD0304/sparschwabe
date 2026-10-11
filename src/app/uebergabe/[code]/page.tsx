@@ -73,14 +73,14 @@ function UebergabeDruck() {
 function DruckBlock({ block, gruppe, code, kontakt, stand, neueSeite }: { block: UebergabeBlock; gruppe: string; code: string; kontakt: string; stand: string; neueSeite: boolean }) {
   const ohne = block.teilnehmerId === null;
   return (
-    <section className={`${neueSeite ? "druck-seite mt-10 print:mt-0" : "mt-6 print:mt-0"} rounded-xl border border-line bg-surface p-6 print:rounded-none print:border-0 print:p-0`}>
+    <section className={`${neueSeite ? "druck-seite mt-10 print:mt-0" : "mt-6 print:mt-0"} rounded-feld border border-line bg-surface p-6 print:rounded-none print:border-0 print:p-0`}>
       <p className="text-sm font-semibold uppercase tracking-wider text-ink-muted">Übergabeliste · {gruppe} · {code} · Stand {datumZeit(stand)}</p>
       <h1 className="mt-1 text-2xl font-bold">{ohne ? "Sammel-Link-Bestellungen (Kontaktperson)" : `Für ${block.name}`}</h1>
-      <p className="mt-1 text-[15px]">
+      <p className="mt-1 text-fliess">
         {zahl(block.anzahl)} {block.anzahl === 1 ? "Bestellung" : "Bestellungen"} · zu kassieren {euro(block.zuKassieren)}
         {block.kassiert > 0 && ` · davon schon kassiert ${euro(block.kassiert)}`}. Bring die Ware vorbei, kassiere bar und hak beides ab.
       </p>
-      <table className="mt-4 w-full text-left text-[15px] print:text-[10pt]">
+      <table className="mt-4 w-full text-left text-fliess print:text-[10pt]">
         <thead className="border-b-2 border-ink text-sm">
           <tr>
             <th scope="col" className="py-1.5 pr-2">Für</th>
@@ -116,7 +116,7 @@ function DruckBlock({ block, gruppe, code, kontakt, stand, neueSeite }: { block:
 
 function Kaestchen({ an }: { an: boolean }) {
   return (
-    <span className="mx-auto grid size-4 place-items-center border border-ink text-[11px] leading-none font-bold" role="img" aria-label={an ? "erledigt" : "offen"}>
+    <span className="mx-auto grid size-4 place-items-center border border-ink text-mini leading-none font-bold" role="img" aria-label={an ? "erledigt" : "offen"}>
       {an ? "✓" : ""}
     </span>
   );

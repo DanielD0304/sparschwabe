@@ -37,7 +37,7 @@ export function Abrechnung({
         <h2 className="flex items-center gap-2 text-xl font-bold"><Receipt className="size-5" aria-hidden /> Abrechnung</h2>
         {bezahlt ? <Badge ton="money">Bezahlt</Badge> : vorlaeufig ? <Badge ton="warning">Vorläufig</Badge> : <Badge ton="primary">Rechnung {rechnung?.nummer}</Badge>}
       </div>
-      <p className="mt-1 text-[15px] text-ink-muted">
+      <p className="mt-1 text-fliess text-ink-muted">
         {vorlaeufig
           ? sammeln
             ? "Stand heute – ändert sich mit jeder Bestellung. Die Rechnung bekommst du nach der Lieferung."
@@ -45,7 +45,7 @@ export function Abrechnung({
           : `Rechnung vom ${rechnung?.datum ? tag(rechnung.datum) : ""}.`}
       </p>
 
-      <dl className="mt-4 divide-y divide-line rounded-xl border border-line text-[15px]">
+      <dl className="mt-4 divide-y divide-line rounded-feld border border-line text-fliess">
         <Zeile label="Gesamtumsatz eurer Gruppe" wert={euro(b.umsatzGruppe)} hinweis="zahlen eure Bestellenden bei der Übergabe" />
         <Zeile label="Euer Anteil" wert={euro(b.gruppenanteil)} ton="money" hinweis="bleibt bei euch" />
         {boni > 0 && <Zeile label="Boni aus dem Kampagnenweg" wert={euro(boni)} ton="money" hinweis="ziehen wir von der Rechnung ab" />}
@@ -55,10 +55,10 @@ export function Abrechnung({
       </dl>
 
       {bezahlt ? (
-        <p className="mt-4 rounded-xl bg-money-soft p-3 text-[15px] font-semibold text-money">Eure Zahlung ist bei uns eingegangen – danke!</p>
+        <p className="mt-4 rounded-feld bg-money-soft p-3 text-fliess font-semibold text-money">Eure Zahlung ist bei uns eingegangen – danke!</p>
       ) : (
         stand.betrag > 0 && (
-          <div className="mt-4 rounded-xl bg-sand/50 p-4 text-[15px]">
+          <div className="mt-4 rounded-feld bg-sand/50 p-4 text-fliess">
             <p>
               <strong>So zahlst du:</strong> bar an unser Team oder per Überweisung – eine Online-Zahlung gibt es nicht.{" "}
               {abrechnung.faelligAm ? (
@@ -87,7 +87,7 @@ export function Abrechnung({
       {rechnungen.length > 0 && (
         <ul className="mt-4 space-y-2">
           {rechnungen.map((r) => (
-            <li key={r.id} className="flex flex-wrap items-center gap-2 text-[15px]">
+            <li key={r.id} className="flex flex-wrap items-center gap-2 text-fliess">
               <a
                 href={pdf(r.id)}
                 target="_blank"

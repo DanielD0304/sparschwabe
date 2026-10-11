@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Feld, Input, Select } from "@/components/ui/form";
 import { Badge, Card } from "@/components/ui/misc";
 import { Fehlerzustand, Leerzustand, Ladezustand } from "@/components/ui/zustaende";
+import { Tabelle } from "@/components/ui/tabelle";
 import { AKTION_TYP_LABEL, SPUR_LABEL, SPUREN, type AktionTyp } from "@/data/types";
 import { STATUS_LABEL, STATUS_TON } from "@/lib/berechnungen";
 import { csvHerunterladen, kennzahlenAlsCsv } from "@/lib/csv";
@@ -133,7 +134,7 @@ function Inhalt({ d }: { d: KennzahlenDaten }) {
 
       <Card className="mt-10 border-dashed">
         <h2 className="flex flex-wrap items-center gap-2 text-xl font-bold">Annahmen für den Deckungsbeitrag <Badge ton="warning">keine echten Werte</Badge></h2>
-        <p className="mt-2 text-[15px]">
+        <p className="mt-2 text-fliess">
           Deckungsbeitrag = Rechnungsbetrag netto (vor Gutschriften) − Einkauf − Kosten des Kampagnenwegs (alle gewählten Belohnungen inkl. Geld-Boni, Ziel und Platz 1)
           − Packen ({euro(d.annahmen.packenJeArtikel)} je Artikel) − Betreuung ({euro(d.annahmen.betreuungJeAktion)} je Aktion).
         </p>
@@ -157,9 +158,7 @@ function Monate({ d }: { d: KennzahlenDaten }) {
       {d.monate.length === 0 ? (
         <Leerzustand className="mt-3" titel="Keine Daten" />
       ) : (
-        <div className="mt-3 overflow-x-auto rounded-xl border border-line bg-surface">
-          <table className="w-full min-w-[36rem] text-left text-[15px]">
-            <caption className="sr-only">Gestartete, abgeschlossene und stornierte Aktionen je Monat</caption>
+        <Tabelle beschriftung="Gestartete, abgeschlossene und stornierte Aktionen je Monat" className="min-w-[36rem]" rahmenClassName="mt-3">
             <thead className="border-b border-line bg-sand/60 text-sm">
               <tr>
                 <th scope="col" className="p-3">Monat</th>
@@ -186,8 +185,7 @@ function Monate({ d }: { d: KennzahlenDaten }) {
                 </tr>
               ))}
             </tbody>
-          </table>
-        </div>
+          </Tabelle>
       )}
       <p className="mt-2 text-sm text-ink-muted">Gestartet nach Startdatum, abgeschlossen und storniert nach dem Tag des Statuswechsels. Balken: blau gestartet, grün abgeschlossen, rot storniert.</p>
     </section>
@@ -202,9 +200,7 @@ function Aktionen({ d }: { d: KennzahlenDaten }) {
       <h2 id="kennzahlen-aktionen" className="mt-10 flex flex-wrap items-center gap-2 text-xl font-bold">
         Deckungsbeitrag je Aktion <Badge ton="warning">Annahmen</Badge>
       </h2>
-      <div className="relative mt-3 overflow-x-auto rounded-xl border border-line bg-surface">
-        <table className="w-full min-w-[78rem] text-left text-[15px]">
-          <caption className="sr-only">Kennzahlen und Deckungsbeitrag je Aktion</caption>
+      <Tabelle beschriftung="Kennzahlen und Deckungsbeitrag je Aktion" className="min-w-[78rem]" rahmenClassName="mt-3">
           <thead className="border-b border-line bg-sand/60 text-sm">
             <tr>
               <th scope="col" className="p-3">Gruppe</th>
@@ -264,8 +260,7 @@ function Aktionen({ d }: { d: KennzahlenDaten }) {
               <td className="tabular p-3 text-right">{euro(d.geld.offen)}</td>
             </tr>
           </tfoot>
-        </table>
-      </div>
+        </Tabelle>
       <p className="mt-2 text-sm text-ink-muted">„Umwandlung“ = eingetragene Teilnehmende mit mindestens einer Bestellung. „Pauschalen“ = Packen und Betreuung.</p>
     </section>
   );
@@ -291,9 +286,7 @@ function Kampagnen({ d }: { d: KennzahlenDaten }) {
                 <Kachel label="Kosten je Aktion" wert={euro(k.kostenJeAktion)} unter={`Budget ${euro(k.budgetJeAktion)} je Aktion`} klein />
                 <Kachel label="Teuerste Aktion" wert={euro(k.kostenMax)} unter={`${zahl(k.ueberBudget)} über dem Budget je Aktion`} gefahr={k.ueberBudget > 0} klein />
               </dl>
-              <div className="mt-4 overflow-x-auto rounded-xl border border-line">
-                <table className="w-full min-w-[36rem] text-left text-[15px]">
-                  <caption className="sr-only">Gewählte Spuren je Stufe – {k.name}</caption>
+              <Tabelle beschriftung={`Gewählte Spuren je Stufe – ${k.name}`} className="min-w-[36rem]" rahmenClassName="mt-4">
                   <thead className="border-b border-line bg-sand/60 text-sm">
                     <tr>
                       <th scope="col" className="p-3">Stufe</th>
@@ -317,8 +310,7 @@ function Kampagnen({ d }: { d: KennzahlenDaten }) {
                       </tr>
                     ))}
                   </tbody>
-                </table>
-              </div>
+                </Tabelle>
             </Card>
           ))}
         </div>
@@ -335,9 +327,7 @@ function Produkte({ d }: { d: KennzahlenDaten }) {
       {d.produkte.length === 0 ? (
         <Leerzustand className="mt-3" titel="Noch keine Verkäufe" />
       ) : (
-        <div className="mt-3 overflow-x-auto rounded-xl border border-line bg-surface">
-          <table className="w-full min-w-[52rem] text-left text-[15px]">
-            <caption className="sr-only">Verkaufte Produkte nach Menge</caption>
+        <Tabelle beschriftung="Verkaufte Produkte nach Menge" className="min-w-[52rem]" rahmenClassName="mt-3">
             <thead className="border-b border-line bg-sand/60 text-sm">
               <tr>
                 <th scope="col" className="p-3">Produkt</th>
@@ -367,8 +357,7 @@ function Produkte({ d }: { d: KennzahlenDaten }) {
                 </tr>
               ))}
             </tbody>
-          </table>
-        </div>
+          </Tabelle>
       )}
     </section>
   );

@@ -136,7 +136,7 @@ export function RechtstextInhalt({ bloecke }: { bloecke: Block[] }) {
             );
           }
           case "zitat":
-            return <blockquote key={k} className="mt-4 rounded-xl border-l-4 border-primary/40 bg-sand/60 p-4">{zeilenMitUmbruch(b.zeilen, k)}</blockquote>;
+            return <blockquote key={k} className="mt-4 rounded-feld border-l-4 border-primary/40 bg-sand/60 p-4">{zeilenMitUmbruch(b.zeilen, k)}</blockquote>;
           case "linie":
             return <hr key={k} className="my-8 border-line" />;
         }

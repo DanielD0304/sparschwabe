@@ -2,8 +2,9 @@
 
 /* Warme, konkrete Palette: Ziegelrot als Primärfarbe, Tannengrün nur für Geldbeträge. */
 @theme {
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Bricolage Grotesque Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  /* Schriften kommen über next/font (src/app/schriften.ts) als CSS-Variablen */
+  --font-sans: var(--schrift-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--schrift-bricolage), var(--schrift-inter), ui-sans-serif, system-ui, sans-serif;
 
   --color-background: #fffcf8;
   --color-surface: #ffffff;
@@ -17,15 +18,58 @@
   --color-primary-hover: #97341a;
   --color-primary-soft: #fbe9e2;
   --color-primary-foreground: #ffffff;
+  --color-primary-auf-dunkel: #f7a58c; /* Akzent auf ink, 7.9:1 */
 
   --color-money: #16613f; /* 6.9:1 auf background */
+  --color-money-hover: #0f4d31;
   --color-money-soft: #e3f1e8;
+  --color-money-auf-dunkel: #8fe3b5; /* Beträge auf ink, 11:1 */
 
   --color-danger: #b42318;
+  --color-danger-hover: #8f1c13;
   --color-danger-soft: #fdecea;
+  --color-warning: #7a4b00; /* Text auf warning-soft, 7.6:1 */
   --color-warning-soft: #fdf3dc;
 
-  --radius-card: 1.25rem;
+  /* Kampagnenweg: Gold für Ziel und Platz 1 (Flächen und Symbole, Text immer in gold-text) */
+  --color-gold: #f5c542;
+  --color-gold-dunkel: #bf9000;
+  --color-gold-text: #7a5c00;
+  --color-gold-soft: #fffaf0;
+  --color-gold-flaeche: #fff2cc;
+  --color-silber: #d9d4cc; /* Platz 2 */
+  --color-bronze: #e3b58c; /* Platz 3 */
+
+  /* Spuren des Kampagnenwegs (Farben wie im Finanzplan), Text jeweils mit AA-Kontrast auf der Fläche */
+  --color-spur-kasse: #2f5d8a;
+  --color-spur-kasse-text: #1f4466;
+  --color-spur-kasse-soft: #ddebf7;
+  --color-spur-service: #4f6b28;
+  --color-spur-service-text: #3b521c;
+  --color-spur-service-soft: #e4edd0;
+  --color-spur-erlebnis: #a4502a;
+  --color-spur-erlebnis-text: #7f3a1b;
+  --color-spur-erlebnis-soft: #fce4d6;
+
+  /* Fremdmarken und Sonderflächen */
+  --color-whatsapp: #1a7f4b; /* 5.1:1 mit Weiß */
+  --color-whatsapp-hover: #136b3e;
+  --color-chat: #efe7dc; /* Chat-Mockup auf der Startseite */
+  --color-chat-eigen: #d9fdd3;
+  --color-staging: #fde047;
+
+  /* Fließtext in Karten, Listen und Formularen (zwischen text-sm und text-base) */
+  --text-fliess: 0.9375rem;
+  --text-fliess--line-height: 1.5;
+  /* Längere Lesetexte (Produktbeschreibung, FAQ, Rechtstexte) */
+  --text-lesen: 1.0625rem;
+  --text-lesen--line-height: 1.65;
+  /* Sehr knappe Beschriftungen in dichten Rastern (Kampagnenweg) – nur, wo es nicht anders passt */
+  --text-mini: 0.6875rem;
+  --text-mini--line-height: 1.35;
+
+  --radius-feld: 0.75rem; /* Eingabefelder, Hinweise, kleine Flächen */
+  --radius-card: 1.25rem; /* Karten und große Flächen */
 }
 
 @layer base {

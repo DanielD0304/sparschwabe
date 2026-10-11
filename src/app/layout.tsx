@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource-variable/inter";
-import "@fontsource-variable/bricolage-grotesque";
 import "./globals.css";
+import { bricolage, inter } from "./schriften";
 import { FehlerMelder } from "@/components/FehlerMelder";
 import { PrototypHinweis, StagingBand } from "@/components/SiteChrome";
 import { BRAND, PROTOTYP } from "@/lib/brand";
@@ -26,7 +25,7 @@ export const viewport: Viewport = { themeColor: "#fffcf8" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="de">
+    <html lang="de" className={`${inter.variable} ${bricolage.variable}`}>
       <body className="flex min-h-dvh flex-col antialiased">
         {istStaging() && <StagingBand />}
         <a

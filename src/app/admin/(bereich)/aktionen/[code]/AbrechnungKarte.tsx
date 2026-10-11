@@ -1,11 +1,14 @@
 "use client";
 
-import { FileText, Mail, Receipt, Trash2, TriangleAlert } from "lucide-react";
+import { FileText, Mail, Receipt, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { BestaetigungsDialog } from "@/components/ui/dialog";
+import { Tabelle } from "@/components/ui/tabelle";
 import { Feld, Input, Select } from "@/components/ui/form";
 import { Badge, Card } from "@/components/ui/misc";
 import { Leerzustand } from "@/components/ui/zustaende";
+import { Hinweis } from "@/components/ui/hinweis";
 import type { AdminAktionDaten } from "@/data/api";
 import type { RechnungKurz } from "@/data/rechnung";
 import { type AktionStatus, type Rechnungsempfaenger, ZAHLUNGS_ART_LABEL, ZAHLUNGS_ARTEN, type ZahlungsArt } from "@/data/types";
@@ -44,6 +47,7 @@ export function AbrechnungKarte({
   const [vorschlag, setVorschlag] = useState(false);
   const [hinweis, meldung] = useState<{ text: string; ok: boolean } | null>(null);
   const [frage, setFrage] = useState<string | null>(null); // ID der Rechnung, die storniert werden soll
+  const [loeschen, setLoeschen] = useState<(typeof zahlungen)[number] | null>(null); // Zahlung, die gelöscht werden soll
   useEffect(() => {
     if (status !== "geliefert") setVorschlag(false);
   }, [status]);
@@ -73,14 +77,13 @@ export function AbrechnungKarte({
       <p className="text-sm text-ink-muted">Bezahlt wird bar oder per Überweisung außerhalb der Website. Hier stellst du die Rechnung und vermerkst Zahlungseingänge.</p>
 
       {daten.rechnungKonfigFehler.length > 0 && (
-        <p className="mt-3 flex items-start gap-2 rounded-xl bg-warning-soft p-3 text-sm">
-          <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-          <span>Für vollständige Rechnungen fehlt in der Konfiguration noch: {daten.rechnungKonfigFehler.join(", ")}.</span>
-        </p>
+        <Hinweis ton="warnung" symbol className="mt-3">
+          Für vollständige Rechnungen fehlt in der Konfiguration noch: {daten.rechnungKonfigFehler.join(", ")}.
+        </Hinweis>
       )}
 
       {hinweis && (
-        <p role={hinweis.ok ? "status" : "alert"} className={cn("mt-3 rounded-xl p-3 text-sm font-medium", hinweis.ok ? "bg-money-soft text-money" : "bg-danger-soft text-danger")}>
+        <p role={hinweis.ok ? "status" : "alert"} className={cn("mt-3 rounded-feld p-3 text-sm font-medium", hinweis.ok ? "bg-money-soft text-money" : "bg-danger-soft text-danger")}>
           {hinweis.text}
         </p>
       )}
@@ -94,9 +97,8 @@ export function AbrechnungKarte({
 
       <details className="mt-4">
         <summary className="cursor-pointer text-sm font-semibold text-primary">Berechnung ansehen ({zahl(b.artikel)} Artikel)</summary>
-        <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[34rem] text-left text-sm">
-            <caption className="sr-only">Positionen der Rechnung</caption>
+        <div className="mt-3">
+          <Tabelle beschriftung="Positionen der Rechnung" className="min-w-[34rem] text-sm" ohneRahmen>
             <thead className="border-b border-line text-ink-muted">
               <tr>
                 <th scope="col" className="py-1.5 pr-2">Artikel</th>
@@ -117,7 +119,7 @@ export function AbrechnungKarte({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </Tabelle>
           <dl className="ml-auto mt-2 max-w-sm space-y-1 text-sm">
             {b.steuern.map((s) => (
               <div key={s.satz} className="flex justify-between gap-4 text-ink-muted"><dt>Netto {s.satz} % · USt {euro(s.steuer)}</dt><dd className="tabular">{euro(s.netto)}</dd></div>
@@ -174,7 +176,7 @@ export function AbrechnungKarte({
                     )}
                   </div>
                   {frage === r.id && (
-                    <div className="mt-2 rounded-xl border border-line bg-sand/40 p-3">
+                    <div className="mt-2 rounded-feld border border-line bg-sand/40 p-3">
                       <p className="text-sm font-semibold">Rechnung {r.nummer} stornieren? Es entsteht eine Stornorechnung mit eigener Nummer; danach kannst du eine neue Rechnung erstellen.</p>
                       <div className="mt-2 flex gap-2">
                         <Button size="sm" variant="danger" onClick={async () => { setFrage(null); await senden(`${basis}/rechnungen/${r.id}`, "POST", { aktion: "stornieren" }, "Rechnung storniert, Stornorechnung erstellt."); }}>
@@ -205,7 +207,7 @@ export function AbrechnungKarte({
           ) : (
             <ul className="mt-2 divide-y divide-line">
               {zahlungen.map((z) => (
-                <li key={z.id} className="flex items-start gap-3 py-2.5 text-[15px]">
+                <li key={z.id} className="flex items-start gap-3 py-2.5 text-fliess">
                   <div className="flex-1">
                     <p><strong className="tabular">{euro(z.betrag)}</strong> · {ZAHLUNGS_ART_LABEL[z.art]} · <span className="tabular">{tag(z.datum)}</span></p>
                     <p className="text-sm text-ink-muted">{z.notiz && <>{z.notiz} · </>}vermerkt von {z.erfasstVon}</p>
@@ -215,7 +217,7 @@ export function AbrechnungKarte({
                       type="button"
                       className="rounded-full p-1.5 text-ink-muted hover:bg-danger-soft hover:text-danger"
                       aria-label={`Zahlung über ${euro(z.betrag)} vom ${tag(z.datum)} löschen`}
-                      onClick={() => window.confirm(`Zahlung über ${euro(z.betrag)} löschen?`) && senden(`${basis}/zahlungen/${z.id}`, "DELETE", undefined, "Zahlung gelöscht.")}
+                      onClick={() => setLoeschen(z)}
                     >
                       <Trash2 className="size-4" aria-hidden />
                     </button>
@@ -224,8 +226,20 @@ export function AbrechnungKarte({
               ))}
             </ul>
           )}
+          <BestaetigungsDialog
+            offen={!!loeschen}
+            titel="Zahlung löschen?"
+            text={loeschen && <>Die Zahlung über <strong className="tabular">{euro(loeschen.betrag)}</strong> vom {tag(loeschen.datum)} wird entfernt. Das lässt sich nicht rückgängig machen.</>}
+            bestaetigen="Zahlung löschen"
+            gefaehrlich
+            onAbbrechen={() => setLoeschen(null)}
+            onBestaetigen={() => {
+              if (loeschen) senden(`${basis}/zahlungen/${loeschen.id}`, "DELETE", undefined, "Zahlung gelöscht.");
+              setLoeschen(null);
+            }}
+          />
           {vorschlag && status === "geliefert" && (
-            <div role="status" className="mt-3 rounded-xl border border-money/30 bg-money-soft p-3">
+            <div role="status" className="mt-3 rounded-feld border border-money/30 bg-money-soft p-3">
               <p className="text-sm font-semibold">Der Rechnungsbetrag ist bezahlt. Aktion auf „Bezahlt“ setzen?</p>
               <div className="mt-2 flex gap-2">
                 <Button size="sm" variant="money" onClick={async () => { meldung(null); if (await statusSetzen("bezahlt")) setVorschlag(false); }}>Ja, als bezahlt markieren</Button>
@@ -251,7 +265,7 @@ export function AbrechnungKarte({
 
 function Wert({ label, wert, unter, ton }: { label: string; wert: string; unter?: string; ton?: "danger" | "money" }) {
   return (
-    <div className="rounded-xl bg-sand/50 p-3">
+    <div className="rounded-feld bg-sand/50 p-3">
       <dt className="text-sm text-ink-muted">{label}</dt>
       <dd className={cn("tabular mt-0.5 font-display text-xl font-bold", ton === "danger" && "text-danger", ton === "money" && "text-money")}>{wert}</dd>
       {unter && <dd className="text-sm font-semibold text-danger">{unter}</dd>}
@@ -268,7 +282,7 @@ function ZahlungFormular({ vorschlag, onSpeichern }: { vorschlag: number; onSpei
   useEffect(() => setZ((alt) => ({ ...alt, betrag: vorschlag > 0 ? vorschlag.toFixed(2).replace(".", ",") : "" })), [vorschlag]);
   return (
     <form
-      className="mt-4 grid gap-3 rounded-xl border border-line p-3 sm:grid-cols-2"
+      className="mt-4 grid gap-3 rounded-feld border border-line p-3 sm:grid-cols-2"
       onSubmit={async (e) => {
         e.preventDefault();
         setLaeuft(true);
@@ -321,9 +335,9 @@ function Empfaenger({
   const setAdresse = (k: keyof Rechnungsempfaenger["adresse"], v: string) => setE({ ...e, adresse: { ...e.adresse, [k]: v } });
 
   return (
-    <div className="mt-6 rounded-xl bg-sand/50 p-3">
+    <div className="mt-6 rounded-feld bg-sand/50 p-3">
       <p className="text-sm font-semibold text-ink-muted">Rechnung an{aktion.rechnungsempfaenger ? "" : " (Gruppe, Kontaktperson, Lieferadresse)"}</p>
-      {aktuell ? empfaengerZeilen(aktuell).map((z) => <p key={z} className="text-[15px]">{z}</p>) : <p className="text-[15px] font-semibold text-danger">Anschrift fehlt – bitte Lieferadresse oder Rechnungsempfänger eintragen.</p>}
+      {aktuell ? empfaengerZeilen(aktuell).map((z) => <p key={z} className="text-fliess">{z}</p>) : <p className="text-fliess font-semibold text-danger">Anschrift fehlt – bitte Lieferadresse oder Rechnungsempfänger eintragen.</p>}
       {!gesperrt && (
         <details className="mt-2">
           <summary className="cursor-pointer text-sm font-semibold text-primary">Abweichenden Rechnungsempfänger eintragen</summary>

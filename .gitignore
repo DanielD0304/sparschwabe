@@ -1,6 +1,11 @@
 node_modules
 .next
 .next-betrieb
+.next-e2e
+
+# Browser-Tests (Playwright)
+test-results/
+playwright-report/
 out
 next-env.d.ts
 *.tsbuildinfo

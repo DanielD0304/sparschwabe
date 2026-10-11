@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Fehlerzustand, Leerzustand, Ladezustand } from "@/components/ui/zustaende";
+import { Hinweis } from "@/components/ui/hinweis";
 import type { AdminAktionDaten } from "@/data/api";
 import type { Aktion } from "@/data/types";
 import { aktionStatus, lieferDatum, packliste, STATUS_LABEL, type MengenZeile, type PackBlock } from "@/lib/berechnungen";
@@ -47,7 +48,7 @@ export default function PacklistePage() {
           <ArrowLeft className="size-4" aria-hidden /> {aktion.gruppenname}
         </Link>
         <div className="flex flex-wrap items-center gap-2">
-          <label className="mr-2 flex items-center gap-2 text-[15px]">
+          <label className="mr-2 flex items-center gap-2 text-fliess">
             <input type="checkbox" className="size-4 accent-[var(--color-primary)]" checked={beilagen} onChange={(e) => setBeilagen(e.target.checked)} />
             Beilage je Tüte mitdrucken
           </label>
@@ -58,16 +59,16 @@ export default function PacklistePage() {
         </div>
       </div>
       {(status === "vorbereitung" || status === "laufend" || status === "pausiert") && (
-        <p className="mt-4 rounded-xl bg-warning-soft p-3 text-sm print:hidden">
+        <Hinweis ton="warnung" className="mt-4 print:hidden">
           Der Bestellschluss ist noch nicht erreicht ({STATUS_LABEL[status]}). Die Packliste zeigt den Stand von jetzt und kann sich noch ändern.
-        </p>
+        </Hinweis>
       )}
 
       {/* Kopf */}
       <header className="druck-block mt-6 border-b-2 border-ink pb-4 print:mt-0">
         <p className="text-sm font-semibold uppercase tracking-wider text-ink-muted">Packliste · Stand {datumZeit(stand)}</p>
         <h1 className="mt-1 text-3xl font-bold print:text-2xl">{aktion.gruppenname} <span className="tabular text-ink-muted">{aktion.code}</span></h1>
-        <dl className="mt-4 grid gap-x-6 gap-y-3 text-[15px] sm:grid-cols-2 print:grid-cols-2 print:text-[10.5pt]">
+        <dl className="mt-4 grid gap-x-6 gap-y-3 text-fliess sm:grid-cols-2 print:grid-cols-2 print:text-[10.5pt]">
           <Angabe titel="Lieferung an">
             <p className="font-semibold">{aktion.kontakt.name || "–"}</p>
             {aktion.lieferadresse ? (
@@ -134,7 +135,7 @@ function Angabe({ titel, children }: { titel: string; children: React.ReactNode 
 // Produkte mit Menge und Abhak-Kästchen.
 function MengenTabelle({ zeilen, artikel, klein }: { zeilen: MengenZeile[]; artikel: number; klein?: boolean }) {
   return (
-    <table className={cn("mt-2 w-full text-left", klein ? "text-sm print:text-[9.5pt]" : "text-[15px] print:text-[10pt]")}>
+    <table className={cn("mt-2 w-full text-left", klein ? "text-sm print:text-[9.5pt]" : "text-fliess print:text-[10pt]")}>
       <thead className="sr-only">
         <tr><th scope="col">Produkt</th><th scope="col">Menge</th><th scope="col">Gepackt</th></tr>
       </thead>
@@ -161,7 +162,7 @@ function MengenTabelle({ zeilen, artikel, klein }: { zeilen: MengenZeile[]; arti
 function TueteBlock({ block, code }: { block: PackBlock; code: string }) {
   const ohne = block.teilnehmerId === null;
   return (
-    <div className={cn("druck-block rounded-xl border border-line bg-surface p-4 print:rounded-none print:border-ink print:p-2.5", ohne && "border-dashed")}>
+    <div className={cn("druck-block rounded-feld border border-line bg-surface p-4 print:rounded-none print:border-ink print:p-2.5", ohne && "border-dashed")}>
       <div className="flex items-baseline justify-between gap-2">
         <h3 className="text-lg font-bold print:text-[11.5pt]">{block.name}</h3>
         <span className="tabular shrink-0 text-sm text-ink-muted">{code} · {zahl(block.artikel)} Artikel</span>
@@ -185,14 +186,14 @@ function TueteBlock({ block, code }: { block: PackBlock; code: string }) {
 function Beilage({ aktion, block }: { aktion: Aktion; block: PackBlock }) {
   const summe = block.bestellungen.reduce((s, b) => s + b.betrag, 0);
   return (
-    <section className="druck-seite mt-10 rounded-xl border border-line bg-surface p-6 print:mt-0 print:rounded-none print:border-0 print:p-0">
+    <section className="druck-seite mt-10 rounded-feld border border-line bg-surface p-6 print:mt-0 print:rounded-none print:border-0 print:p-0">
       <p className="text-sm font-semibold uppercase tracking-wider text-ink-muted">{aktion.gruppenname} · {aktion.code}</p>
       <h2 className="mt-1 text-2xl font-bold">{block.teilnehmerId ? `Für ${block.name}` : "Sammel-Link-Bestellungen (Kontaktperson)"}</h2>
-      <p className="mt-1 text-[15px]">
+      <p className="mt-1 text-fliess">
         In dieser Tüte: {zahl(block.artikel)} Artikel aus {block.bestellungen.length} {block.bestellungen.length === 1 ? "Bestellung" : "Bestellungen"}.
         Bitte bring die Ware vorbei und kassiere bar bei der Übergabe.
       </p>
-      <table className="mt-4 w-full text-left text-[15px] print:text-[10pt]">
+      <table className="mt-4 w-full text-left text-fliess print:text-[10pt]">
         <thead className="border-b-2 border-ink text-sm">
           <tr>
             <th scope="col" className="py-1.5 pr-2">Für</th>

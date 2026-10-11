@@ -6,10 +6,16 @@ export type ApiFehler = { status: number; text: string };
 
 // Lädt JSON von der eigenen API. Mit `intervall` wird regelmäßig nachgeladen (nur wenn der Tab sichtbar ist),
 // damit neue Bestellungen von anderen Geräten ohne Neuladen erscheinen.
-export function useApi<T>(url: string | null, { intervall }: { intervall?: number } = {}) {
-  const [daten, setDaten] = useState<T | null>(null);
-  const [fehler, setFehler] = useState<ApiFehler | null>(null);
-  const [laedt, setLaedt] = useState(!!url);
+// `start`/`startFehler`: vom Server schon mitgelieferter Stand (Sammel-Link) – dann ist die Seite sofort bedienbar,
+// und es wird erst mit dem nächsten Intervall nachgeladen.
+export function useApi<T>(
+  url: string | null,
+  { intervall, start, startFehler }: { intervall?: number; start?: T | null; startFehler?: ApiFehler | null } = {},
+) {
+  const vorgeladen = useRef(start != null || startFehler != null);
+  const [daten, setDaten] = useState<T | null>(start ?? null);
+  const [fehler, setFehler] = useState<ApiFehler | null>(startFehler ?? null);
+  const [laedt, setLaedt] = useState(!!url && !vorgeladen.current);
   const aktuell = useRef(url);
   aktuell.current = url;
 
@@ -34,8 +40,12 @@ export function useApi<T>(url: string | null, { intervall }: { intervall?: numbe
 
   useEffect(() => {
     if (!url) return;
-    setLaedt(true);
-    laden();
+    if (vorgeladen.current) {
+      vorgeladen.current = false; // nur beim ersten Mal; ändert sich die URL, wird normal geladen
+    } else {
+      setLaedt(true);
+      laden();
+    }
     if (!intervall) return;
     const id = setInterval(() => {
       if (!document.hidden) laden();

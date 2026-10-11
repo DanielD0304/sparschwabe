@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Feld, Input, Select } from "@/components/ui/form";
 import { Badge, Card } from "@/components/ui/misc";
 import { Fehlerzustand, Ladezustand } from "@/components/ui/zustaende";
+import { Tabelle } from "@/components/ui/tabelle";
 import { ADMIN_ROLLEN, type AdminRolle, ROLLE_LABEL, type TeamDaten } from "@/data/admin";
 import { apiSenden, useApi } from "@/lib/useApi";
 import { datum } from "@/lib/utils";
@@ -51,16 +52,14 @@ export default function TeamPage() {
       </p>
 
       {meldung && (
-        <p role={meldung.ok ? "status" : "alert"} className={`mt-6 rounded-xl p-3 text-sm font-medium ${meldung.ok ? "bg-money-soft text-money" : "bg-danger-soft text-danger"}`}>
+        <p role={meldung.ok ? "status" : "alert"} className={`mt-6 rounded-feld p-3 text-sm font-medium ${meldung.ok ? "bg-money-soft text-money" : "bg-danger-soft text-danger"}`}>
           {meldung.text}
         </p>
       )}
 
       {darfVerwalten && <NeuesKonto onAnlegen={(n) => ausfuehren(() => apiSenden("/api/admin/team", "POST", n), `${n.name} ist angelegt und kann sich jetzt unter /admin/login anmelden.`)} />}
 
-      <div className="mt-6 overflow-x-auto rounded-xl border border-line bg-surface">
-        <table className="w-full min-w-[56rem] text-left text-[15px]">
-          <caption className="sr-only">Konten des internen Bereichs</caption>
+      <Tabelle beschriftung="Konten des internen Bereichs" className="min-w-[56rem]" rahmenClassName="mt-6">
           <thead className="border-b border-line bg-sand/60 text-sm">
             <tr>
               <th scope="col" className="p-3">Name</th>
@@ -130,12 +129,11 @@ export default function TeamPage() {
               </tr>
             ))}
           </tbody>
-        </table>
-      </div>
+        </Tabelle>
 
       <dl className="mt-6 grid gap-2 text-sm sm:grid-cols-3">
         {ADMIN_ROLLEN.map((r) => (
-          <div key={r} className="rounded-xl border border-line p-3">
+          <div key={r} className="rounded-feld border border-line p-3">
             <dt className="font-semibold">{ROLLE_LABEL[r]}</dt>
             <dd className="text-ink-muted">{ROLLE_TEXT[r]}</dd>
           </div>

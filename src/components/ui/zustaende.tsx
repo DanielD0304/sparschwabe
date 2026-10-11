@@ -14,7 +14,7 @@ export function Leerzustand({
   className?: string;
 }) {
   return (
-    <div className={cn("flex flex-col items-center rounded-2xl border border-dashed border-line bg-sand/40 px-6 py-10 text-center", className)}>
+    <div className={cn("flex flex-col items-center rounded-card border border-dashed border-line bg-sand/40 px-6 py-10 text-center", className)}>
       <Inbox className="size-8 text-ink-muted" aria-hidden />
       <p className="mt-3 font-semibold">{titel}</p>
       {text && <p className="mt-1 max-w-sm text-sm text-ink-muted">{text}</p>}
@@ -35,7 +35,7 @@ export function Fehlerzustand({
   className?: string;
 }) {
   return (
-    <div role="alert" className={cn("flex flex-col items-center rounded-2xl border border-danger/30 bg-danger-soft px-6 py-10 text-center", className)}>
+    <div role="alert" className={cn("flex flex-col items-center rounded-card border border-danger/30 bg-danger-soft px-6 py-10 text-center", className)}>
       <AlertTriangle className="size-8 text-danger" aria-hidden />
       <p className="mt-3 font-semibold">{titel}</p>
       {text && <p className="mt-1 max-w-sm text-sm text-ink-muted">{text}</p>}
@@ -45,7 +45,7 @@ export function Fehlerzustand({
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div aria-hidden className={cn("animate-pulse rounded-xl bg-sand-dark/60", className)} />;
+  return <div aria-hidden className={cn("animate-pulse rounded-feld bg-sand-dark/60", className)} />;
 }
 
 export function Ladezustand({ zeilen = 3, className }: { zeilen?: number; className?: string }) {

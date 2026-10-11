@@ -28,7 +28,7 @@ describe("rechtstextLesen", () => {
         '<p class="mt-3">Zeile eins<br/>Zeile zwei weiter</p>' +
         '<ul class="mt-3 space-y-1.5 pl-6 list-disc"><li><strong>fett</strong> und <em>kursiv</em></li><li><a href="/datenschutz" class="font-semibold text-primary hover:underline">Datenschutz</a></li></ul>' +
         '<ol class="mt-3 space-y-1.5 pl-6 list-decimal"><li>eins</li><li>zwei</li></ol>' +
-        '<blockquote class="mt-4 rounded-xl border-l-4 border-primary/40 bg-sand/60 p-4">Hinweis</blockquote>' +
+        '<blockquote class="mt-4 rounded-feld border-l-4 border-primary/40 bg-sand/60 p-4">Hinweis</blockquote>' +
         '<hr class="my-8 border-line"/>' +
         '<h3 class="mt-6 text-lg font-bold">Klein</h3>',
     );

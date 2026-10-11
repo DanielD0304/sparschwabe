@@ -26,11 +26,42 @@ const ICONS: Record<ProduktIcon, LucideIcon> = {
   karten: Mail,
 };
 
-// Erstes Foto aus produkt.bilder (liegt unter public/produkte/), sonst lokal generierter Platzhalter: Produktfarbe + Icon.
-export function ProduktBild({ produkt, className }: { produkt: Produkt; className?: string }) {
-  const foto = produkt.bilder?.[0];
+// Foto aus produkt.bilder (liegt unter public/produkte/, Format siehe README „Produktfotos“), sonst lokal generierter
+// Platzhalter: Produktfarbe + Icon. „nr“ wählt das Foto (Galerie), „sizes“ die angezeigte Breite für das passende srcset.
+export const BILD_BREITE = 1200;
+export const BILD_HOEHE = 900; // 4:3
+
+export function produktFotoAlt(produkt: Produkt, nr: number) {
+  const anzahl = produkt.bilder?.length ?? 0;
+  return anzahl > 1 ? `${produkt.name}, Foto ${nr + 1} von ${anzahl}` : produkt.name;
+}
+
+export function ProduktBild({
+  produkt,
+  nr = 0,
+  sizes = "(min-width: 1024px) 30vw, (min-width: 640px) 50vw, 100vw",
+  vorrang = false,
+  className,
+}: {
+  produkt: Produkt;
+  nr?: number;
+  sizes?: string;
+  vorrang?: boolean; // größtes Bild oben auf der Seite: sofort laden (LCP)
+  className?: string;
+}) {
+  const foto = produkt.bilder?.[nr];
   if (foto) {
-    return <Image src={foto} alt={produkt.name} width={800} height={600} className={cn("block aspect-[4/3] h-auto w-full object-cover", className)} />;
+    return (
+      <Image
+        src={foto}
+        alt={produktFotoAlt(produkt, nr)}
+        width={BILD_BREITE}
+        height={BILD_HOEHE}
+        sizes={sizes}
+        priority={vorrang}
+        className={cn("block aspect-[4/3] h-auto w-full bg-sand object-cover", className)}
+      />
+    );
   }
   const Icon = ICONS[produkt.icon];
   const id = `pb-${produkt.id}`;

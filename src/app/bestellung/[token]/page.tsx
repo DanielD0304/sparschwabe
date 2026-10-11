@@ -87,7 +87,7 @@ export default function BestellungSeite() {
     return (
       <div className="mx-auto max-w-2xl px-4 pb-36 pt-8">
         <h1 className="text-2xl font-bold sm:text-3xl">Bestellung ändern</h1>
-        <p className="mt-2 text-[15px] text-ink-muted">
+        <p className="mt-2 text-fliess text-ink-muted">
           Pass die Mengen an und speichere. Das geht bis zum Bestellschluss am {datum(aktion.endDatum)}. Name und E-Mail lassen sich nicht ändern.
         </p>
         <ProduktAuswahl korb={korb} bisher={korbAusPositionen(bestellung.positionen)} onAendern={(id, delta) => setKorb((k) => korbAendern(k, id, delta))} />
@@ -129,7 +129,7 @@ export default function BestellungSeite() {
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-8">
-      <div className={cn("rounded-[var(--radius-card)] p-6 text-center text-white sm:p-10", kopf.ton)} aria-live="polite">
+      <div className={cn("rounded-card p-6 text-center text-white sm:p-10", kopf.ton)} aria-live="polite">
         <div className="mx-auto grid size-14 place-items-center rounded-full bg-white/20"><Icon className="size-8" aria-hidden /></div>
         <h1 className="mt-4 text-3xl font-bold">{kopf.titel}</h1>
         <p className="mt-2 text-white/85">{kopf.text}</p>
@@ -142,14 +142,14 @@ export default function BestellungSeite() {
         {meldung && <p className="mt-3 font-semibold">{meldung}</p>}
       </div>
 
-      <div className="mt-6 rounded-[var(--radius-card)] border border-line bg-surface p-5">
+      <div className="mt-6 rounded-card border border-line bg-surface p-5">
         <h2 className="text-lg font-bold">Deine Bestellung bei {aktion.gruppenname}</h2>
         <p className="mt-1 text-sm text-ink-muted">
           {bestellung.besteller.name} · bestellt am {datumZeit(bestellung.datum)}
           {bestellung.verkauftVon && ` · bei ${bestellung.verkauftVon}`}
           {zustand === "bestaetigt" && bestellung.bestaetigtAm && ` · bestätigt am ${datumZeit(bestellung.bestaetigtAm)}`}
         </p>
-        <ul className="mt-3 space-y-1.5 text-[15px]">
+        <ul className="mt-3 space-y-1.5 text-fliess">
           {bestellung.positionen.map((p) => {
             const pr = getProdukt(p.produktId);
             if (!pr) return null;
@@ -176,7 +176,7 @@ export default function BestellungSeite() {
         </div>
       )}
       {aenderbar && modus === "storno" && (
-        <div className="mt-6 rounded-[var(--radius-card)] border border-line bg-danger-soft p-5" role="group" aria-labelledby="storno-frage">
+        <div className="mt-6 rounded-card border border-line bg-danger-soft p-5" role="group" aria-labelledby="storno-frage">
           <p id="storno-frage" className="font-semibold">Bestellung wirklich stornieren?</p>
           <p className="mt-1 text-sm">Sie zählt dann nicht mehr und wird nicht geliefert. Das lässt sich nicht rückgängig machen – du kannst aber jederzeit neu bestellen.</p>
           <div className="mt-4 flex flex-wrap gap-2">
@@ -188,7 +188,7 @@ export default function BestellungSeite() {
         </div>
       )}
       {zustand === "bestaetigt" && !aenderbar && (
-        <p className="mt-6 rounded-xl bg-sand/70 p-4 text-center text-[15px]">
+        <p className="mt-6 rounded-feld bg-sand/70 p-4 text-center text-fliess">
           Der Bestellschluss ist vorbei. Änderungen bitte direkt mit {aktion.gruppenname} klären.
         </p>
       )}

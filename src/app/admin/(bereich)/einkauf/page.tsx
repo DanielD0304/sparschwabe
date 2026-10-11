@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Feld, Input } from "@/components/ui/form";
 import { Badge, Card } from "@/components/ui/misc";
 import { Fehlerzustand, Leerzustand, Ladezustand } from "@/components/ui/zustaende";
+import { Tabelle } from "@/components/ui/tabelle";
 import type { AdminDaten } from "@/data/api";
 import { aktionStatus, einkaufsliste, fuerEinkauf, STATUS_LABEL, STATUS_TON } from "@/lib/berechnungen";
 import { csvHerunterladen, einkaufslisteAlsCsv } from "@/lib/csv";
@@ -69,7 +70,7 @@ export default function EinkaufPage() {
           <Feld id="einkauf-bis" label="Bestellschluss bis">
             <Input type="date" className="w-44" value={bis} onChange={(e) => setBis(e.target.value)} />
           </Feld>
-          <label className="flex h-12 items-center gap-2 text-[15px]">
+          <label className="flex h-12 items-center gap-2 text-fliess">
             <input type="checkbox" className="size-4 accent-[var(--color-primary)]" checked={mitEingekauft} onChange={(e) => setMitEingekauft(e.target.checked)} />
             Auch schon eingekaufte zeigen
           </label>
@@ -81,7 +82,7 @@ export default function EinkaufPage() {
         ) : (
           <fieldset className="mt-5">
             <legend className="text-sm font-semibold text-ink-muted">Aktionen ({gewaehlt.length} von {kandidaten.length} ausgewählt)</legend>
-            <ul className="mt-2 divide-y divide-line rounded-xl border border-line">
+            <ul className="mt-2 divide-y divide-line rounded-feld border border-line">
               {kandidaten.map((a) => {
                 const status = aktionStatus(a);
                 const artikel = liste.aktionen.find((x) => x.code === a.code)?.artikel;
@@ -120,9 +121,7 @@ export default function EinkaufPage() {
           {liste.zeilen.length === 0 ? (
             <Leerzustand className="mt-3" titel="Keine Bestellungen" text="Die ausgewählten Aktionen haben keine bestätigten Bestellungen." />
           ) : (
-            <div className="relative mt-3 overflow-x-auto rounded-xl border border-line bg-surface print:overflow-visible print:rounded-none print:border-0">
-              <table className="w-full text-left text-[15px] print:text-[9.5pt]">
-                <caption className="sr-only">Menge je Produkt und Aktion</caption>
+            <Tabelle beschriftung="Menge je Produkt und Aktion" className="print:text-[9.5pt]" rahmenClassName="mt-3">
                 <thead className="border-b border-line bg-sand/60 text-sm print:bg-transparent">
                   <tr>
                     <th scope="col" className="p-3 print:p-1.5">Produkt</th>
@@ -159,8 +158,7 @@ export default function EinkaufPage() {
                     <td className="hidden print:table-cell" />
                   </tr>
                 </tfoot>
-              </table>
-            </div>
+              </Tabelle>
           )}
           <p className="mt-3 text-sm text-ink-muted print:hidden">
             Gepackt wird je Aktion nach der Packliste. Danach die Aktion auf ihrer Seite als „eingekauft“ markieren.

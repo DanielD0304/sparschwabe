@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Feld, Input } from "@/components/ui/form";
 import { Card } from "@/components/ui/misc";
+import { Hinweis } from "@/components/ui/hinweis";
 import { dateiHerunterladen } from "@/lib/csv";
 import { apiSenden } from "@/lib/useApi";
 import { datumZeit } from "@/lib/utils";
@@ -42,7 +43,7 @@ function Loeschfrist({ fristTage, onGeaendert, darfLoeschen }: { fristTage: numb
   };
   return (
     <div className="mt-4" aria-live="polite">
-      <p className="text-[15px] text-ink-muted">
+      <p className="text-fliess text-ink-muted">
         {fristTage} Tage nach „Abschließen“ oder „Stornieren“ werden Kontaktdaten, Namen und E-Mail-Adressen der Bestellenden anonymisiert und Teilnehmende in
         „Teilnehmer 1…n“ umbenannt. Mengen und Beträge bleiben. Kontaktanfragen werden nach {fristTage} Tagen gelöscht. Das läuft täglich
         automatisch (Cron){darfLoeschen && "; hier lässt es sich sofort auslösen"}.
@@ -104,10 +105,10 @@ function AuskunftSuche({ onGeaendert, darfLoeschen }: { onGeaendert: () => void;
         <Button type="submit" variant="secondary"><Search /> Suchen</Button>
       </form>
       <div aria-live="polite">
-        {fehler && <p role="alert" className="mt-3 rounded-xl bg-danger-soft p-3 text-sm font-medium text-danger">{fehler}</p>}
+        {fehler && <Hinweis ton="fehler" className="mt-3">{fehler}</Hinweis>}
         {meldung && <p className="mt-3 text-sm font-semibold text-money">{meldung}</p>}
         {ergebnis && (
-          <div className="mt-4 rounded-xl bg-sand/50 p-4 text-[15px]">
+          <div className="mt-4 rounded-feld bg-sand/50 p-4 text-fliess">
             {anzahl === 0 ? (
               <p>Zu <strong>{ergebnis.email}</strong> ist nichts gespeichert.</p>
             ) : (
@@ -125,10 +126,10 @@ function AuskunftSuche({ onGeaendert, darfLoeschen }: { onGeaendert: () => void;
                   ))}
                 </ul>
                 {ergebnis.laufendeAktionen.length > 0 && (
-                  <p className="mt-3 rounded-xl bg-warning-soft p-3 text-sm">
+                  <Hinweis ton="warnung" className="mt-3">
                     <strong>Achtung:</strong> Die Person ist Kontaktperson einer noch nicht abgeschlossenen Aktion ({ergebnis.laufendeAktionen.join(", ")}).
                     Ohne Kontaktdaten können wir dort weder liefern noch abrechnen – vorher klären.
-                  </p>
+                  </Hinweis>
                 )}
                 <div className="mt-4 flex flex-wrap items-center gap-2">
                   <Button

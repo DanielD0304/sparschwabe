@@ -5,7 +5,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 const feldBasis =
-  "w-full rounded-xl border border-line bg-surface px-3.5 text-base text-ink placeholder:text-ink-muted/70 transition-colors focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-primary/40 aria-[invalid=true]:border-danger aria-[invalid=true]:bg-danger-soft/40";
+  "w-full rounded-feld border border-line bg-surface px-3.5 text-base text-ink placeholder:text-ink-muted/70 transition-colors focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-primary/40 aria-[invalid=true]:border-danger aria-[invalid=true]:bg-danger-soft/40";
 
 export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
   ({ className, ...props }, ref) => <input ref={ref} className={cn(feldBasis, "h-12", className)} {...props} />,
@@ -33,7 +33,7 @@ export const Label = React.forwardRef<
   React.ElementRef<typeof LabelPrimitive.Root>,
   React.ComponentPropsWithoutRef<typeof LabelPrimitive.Root>
 >(({ className, ...props }, ref) => (
-  <LabelPrimitive.Root ref={ref} className={cn("text-[15px] font-semibold text-ink", className)} {...props} />
+  <LabelPrimitive.Root ref={ref} className={cn("text-fliess font-semibold text-ink", className)} {...props} />
 ));
 Label.displayName = "Label";
 

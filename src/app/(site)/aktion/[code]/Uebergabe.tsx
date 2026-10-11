@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/misc";
 import { Leerzustand } from "@/components/ui/zustaende";
+import { Hinweis } from "@/components/ui/hinweis";
 import type { DashboardDaten } from "@/data/api";
 import type { Aktion } from "@/data/types";
 import { uebergabeErledigt, type UebergabeBestellung, type UebergabeFeld } from "@/lib/berechnungen";
@@ -66,7 +67,7 @@ export function Uebergabe({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="flex items-center gap-2 text-xl font-bold"><HandCoins className="size-5" aria-hidden /> Übergabe</h2>
-          <p className="mt-1 max-w-2xl text-[15px] text-ink-muted">
+          <p className="mt-1 max-w-2xl text-fliess text-ink-muted">
             Wer bringt welche Bestellung vorbei, und ist das Geld schon da? Hak hier ab, was übergeben und kassiert ist – so braucht ihr
             keine eigene Liste.
           </p>
@@ -83,7 +84,7 @@ export function Uebergabe({
         <Summe label="Offene Übergaben" wert={`${zahl(s.offeneUebergaben)} von ${zahl(s.anzahl)}`} />
       </dl>
 
-      <p className="flex items-start gap-2 rounded-xl bg-sand/70 p-3 text-[15px]">
+      <p className="flex items-start gap-2 rounded-feld bg-sand/70 p-3 text-fliess">
         <Info className="mt-0.5 size-4 shrink-0 text-ink-muted" aria-hidden />
         <span>
           Der Betrag an uns richtet sich nach der <strong>Rechnung</strong> (Abschnitt „Abrechnung“), nicht danach, wie viel ihr schon kassiert
@@ -92,11 +93,11 @@ export function Uebergabe({
       </p>
 
       {!abhaken && (
-        <p className="rounded-xl bg-warning-soft p-3 text-sm">
+        <Hinweis ton="warnung">
           {token ? "Die Aktion ist anonymisiert – die Liste lässt sich nicht mehr ändern." : "Nur lesen: Haken setzen geht nur über den Verwaltungslink der Kontaktperson."}
-        </p>
+        </Hinweis>
       )}
-      {fehler && <p role="alert" className="rounded-xl bg-danger-soft p-3 text-sm font-medium text-danger">{fehler}</p>}
+      {fehler && <Hinweis ton="fehler">{fehler}</Hinweis>}
 
       <fieldset className="flex flex-wrap gap-1 rounded-full border border-line bg-surface p-1 text-sm font-semibold sm:w-fit">
         <legend className="sr-only">Anzeigen</legend>
@@ -147,7 +148,7 @@ export function Uebergabe({
                         const an = wert(b, feld);
                         const zeit = feld === "uebergeben" ? b.uebergebenAm : b.kassiertAm;
                         return (
-                          <label key={feld} className={cn("flex min-h-9 items-center gap-2 text-[15px]", abhaken ? "cursor-pointer" : "cursor-default")}>
+                          <label key={feld} className={cn("flex min-h-9 items-center gap-2 text-fliess", abhaken ? "cursor-pointer" : "cursor-default")}>
                             <input
                               type="checkbox"
                               className="size-5 accent-[var(--color-money)]"
@@ -174,7 +175,7 @@ export function Uebergabe({
 
 function Summe({ label, wert, ton }: { label: string; wert: string; ton?: "money" | "primary" }) {
   return (
-    <div className="rounded-xl border border-line bg-surface p-4">
+    <div className="rounded-feld border border-line bg-surface p-4">
       <dt className="text-sm text-ink-muted">{label}</dt>
       <dd className={cn("tabular mt-1 font-display text-2xl font-bold", ton === "money" && "text-money", ton === "primary" && "text-primary")}>{wert}</dd>
     </div>

@@ -4,7 +4,7 @@ import { getProdukt } from "@/data/produkte";
 import type { Aktion, Bestellposition, Bestellung, Kampagne } from "@/data/types";
 import { aktionKennzahlen, wegStand } from "@/lib/berechnungen";
 import { kurzName } from "@/lib/utils";
-import { Ablehnung } from "./repo";
+import { Ablehnung, ladeAktion, ladeBestellungen, ladeKampagnen } from "./repo";
 
 // „schluessel“ aus dem persönlichen Link: liefert nur den gekürzten Namen dieser einen Person zurück.
 export function oeffentlicheAktion(aktion: Aktion, bestellungen: Bestellung[], kampagnen: Kampagne[], schluessel?: string | null): OeffentlicheAktion {
@@ -29,6 +29,14 @@ export function oeffentlicheAktion(aktion: Aktion, bestellungen: Bestellung[], k
       : null,
     persoenlich: oeffentlicherTeilnehmer(aktion, schluessel),
   };
+}
+
+// Für API (/api/s/CODE) und die vorgerenderte Sammel-Link-Seite; null = Aktion gibt es nicht.
+export async function ladeOeffentlicheAktion(code: string, schluessel?: string | null): Promise<OeffentlicheAktion | null> {
+  const geladen = await ladeAktion(code);
+  if (!geladen) return null;
+  const [bestellungen, kampagnen] = await Promise.all([ladeBestellungen(code), ladeKampagnen()]);
+  return oeffentlicheAktion(geladen.aktion, bestellungen, kampagnen, schluessel);
 }
 
 export function oeffentlicherTeilnehmer(aktion: Aktion, schluessel?: string | null): { name: string } | null {

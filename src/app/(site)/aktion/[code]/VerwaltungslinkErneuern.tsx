@@ -28,10 +28,10 @@ export function VerwaltungslinkErneuern({ aktion, token, onNeu }: { aktion: Akti
   };
 
   return (
-    <div className="mt-10 rounded-[var(--radius-card)] border border-dashed border-line p-4" aria-live="polite">
+    <div className="mt-10 rounded-card border border-dashed border-line p-4" aria-live="polite">
       <div className="flex flex-wrap items-center gap-3">
         <KeyRound className="size-5 shrink-0 text-ink-muted" aria-hidden />
-        <p className="min-w-0 flex-1 text-[15px]">
+        <p className="min-w-0 flex-1 text-fliess">
           <strong>Verwaltungslink weitergeleitet?</strong> Erneuern sperrt den bisherigen Link sofort. Den neuen schicken wir an {aktion.kontakt.email}.
         </p>
         {!frage ? (

@@ -13,6 +13,7 @@ import { MitmachenLinkBox, SammelLinkBox } from "@/components/SammelLinkBox";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, Container } from "@/components/ui/misc";
 import { Fehlerzustand, Ladezustand } from "@/components/ui/zustaende";
+import { Hinweis } from "@/components/ui/hinweis";
 import { AKTION_TYP_LABEL, type Aktion, type AktionStatus } from "@/data/types";
 import { aktionKennzahlen, aktionPhase, aktionStatus, lieferDatum, STATUS_LABEL, STATUS_TON, wegStand } from "@/lib/berechnungen";
 import { adresseZeilen } from "@/lib/lieferadresse";
@@ -149,17 +150,17 @@ function Dashboard() {
 
       <Container className="py-6 sm:py-10">
         {neuBanner && (
-          <div role="status" className="mb-6 flex items-start gap-3 rounded-[var(--radius-card)] border border-money/30 bg-money-soft p-5">
+          <div role="status" className="mb-6 flex items-start gap-3 rounded-card border border-money/30 bg-money-soft p-5">
             <PartyPopper className="mt-0.5 size-6 shrink-0 text-money" aria-hidden />
             <div className="flex-1">
               <p className="font-bold text-money">Eure Aktion ist angelegt!</p>
-              <p className="mt-1 text-[15px]">
+              <p className="mt-1 text-fliess">
                 Aktionscode <strong className="tabular">{aktion.code}</strong>. Als Nächstes: den <strong>Mitmachen-Link</strong> (Tab
                 „Team“) in die Gruppe schicken – jede:r trägt sich ein und bekommt den eigenen Bestell-Link. Nach Bestellschluss am{" "}
                 {datum(aktion.endDatum)} liefern wir alles in einer Lieferung an {aktion.kontakt.name}, pro Person vorsortiert. Eure
                 Bestellenden zahlen bar bei der Übergabe; unsere Rechnung zahlst du danach bar oder per Überweisung.
               </p>
-              <p className="mt-3 flex items-start gap-2 rounded-xl bg-white/70 p-3 text-sm">
+              <p className="mt-3 flex items-start gap-2 rounded-feld bg-white/70 p-3 text-sm">
                 <KeyRound className="mt-0.5 size-4 shrink-0 text-money" aria-hidden />
                 <span>
                   <strong>Diese Seite ist euer Verwaltungslink</strong> – speichert sie als Lesezeichen. Wir haben ihn auch an{" "}
@@ -189,7 +190,7 @@ function Dashboard() {
               <span className="tabular pb-2 text-ink-muted">Ziel: <strong className="text-ink">{euroGanz(aktion.zielbetrag)}</strong></span>
             </div>
             <Fortschritt anteil={k.fortschritt} groesse="lg" label="Fortschritt zum Zielbetrag" className="mt-4" />
-            <p className="tabular mt-2 text-[15px] font-semibold">
+            <p className="tabular mt-2 text-fliess font-semibold">
               {k.fortschritt >= 1 ? (
                 <span className="text-money">🎉 Ziel erreicht – {Math.round(k.fortschritt * 100)} %! {euro(k.gruppenanteil - aktion.zielbetrag)} über dem Ziel.</span>
               ) : (
@@ -228,7 +229,7 @@ function Dashboard() {
         {weg && (
           <div className="mt-6">
             {/* Wählen geht bis zur Abrechnung; danach ist der Weg fest. */}
-            {wahlFehler && <p role="alert" className="mb-3 rounded-xl bg-danger-soft p-3 text-sm font-medium text-danger">{wahlFehler}</p>}
+            {wahlFehler && <Hinweis ton="fehler" className="mb-3">{wahlFehler}</Hinweis>}
             <KampagnenwegKarte stand={weg} onWaehlen={phase !== "abgeschlossen" && phase !== "storniert" ? wegWaehlen : undefined} />
           </div>
         )}
@@ -312,7 +313,7 @@ function Dashboard() {
           {aktiverTab === "verteilung" && (
             <div>
               <h2 className="text-xl font-bold">Packliste: Wer bekommt welche Ware?</h2>
-              <p className="mb-4 mt-1 text-[15px] text-ink-muted">
+              <p className="mb-4 mt-1 text-fliess text-ink-muted">
                 So packen wir eure Lieferung nach Bestellschluss: eine Tüte pro Person, mit Namen beschriftet – inklusive der
                 Sammel-Link-Bestellungen. Jede:r bringt die Ware zu den eigenen Kund:innen und kassiert bar bei der Übergabe.
                 Insgesamt {zahl(k.artikel)} Artikel{sammeln ? " (Stand heute, kann sich bis zum Bestellschluss noch ändern)" : ""}.
@@ -364,33 +365,33 @@ function AblaufKarte({ aktion, status, artikel }: { aktion: Aktion; status: Akti
         {status === "laufend" ? "Bestellschluss in" : status === "vorbereitung" ? "Start der Aktion" : "Ablauf"}
       </p>
       {status === "laufend" && <Countdown ende={aktion.endDatum} className="mt-3" />}
-      {status === "vorbereitung" && <p className="mt-2 text-[15px]">Am {datum(aktion.startDatum)} geht es los.</p>}
-      {status === "pausiert" && <p className="mt-2 text-[15px]">Die Aktion ist gerade pausiert. Wir melden uns, sobald es weitergeht.</p>}
-      {status === "storniert" && <p className="mt-2 text-[15px]">Die Aktion wurde storniert. Es wird nichts geliefert und nichts berechnet.</p>}
+      {status === "vorbereitung" && <p className="mt-2 text-fliess">Am {datum(aktion.startDatum)} geht es los.</p>}
+      {status === "pausiert" && <p className="mt-2 text-fliess">Die Aktion ist gerade pausiert. Wir melden uns, sobald es weitergeht.</p>}
+      {status === "storniert" && <p className="mt-2 text-fliess">Die Aktion wurde storniert. Es wird nichts geliefert und nichts berechnet.</p>}
       {(status === "bestellschluss" || status === "eingekauft") && (
-        <div className="mt-3 rounded-xl bg-primary-soft p-4" role="status">
+        <div className="mt-3 rounded-feld bg-primary-soft p-4" role="status">
           <p className="flex items-center gap-2 text-sm font-semibold text-primary-hover"><Truck className="size-4" aria-hidden /> {aktion.liefertermin ? "Liefertermin" : "Lieferung voraussichtlich"}</p>
           <p className="mt-1 font-display text-3xl font-bold">{aktion.liefertermin ? termin : `bis ${termin}`}</p>
-          <p className="mt-1 text-[15px]">
+          <p className="mt-1 text-fliess">
             {status === "eingekauft" ? "Die Ware ist eingekauft." : `Bestellschluss war am ${datum(aktion.endDatum)}. Wir kaufen jetzt genau die bestellte Menge ein.`} Wir liefern{" "}
             <strong className="tabular">{zahl(artikel)} Artikel</strong> in einer Lieferung an {aktion.kontakt.name}, pro Person vorsortiert.
           </p>
         </div>
       )}
       {(status === "geliefert" || status === "bezahlt") && (
-        <p className="mt-2 text-[15px]">
+        <p className="mt-2 text-fliess">
           Geliefert{aktion.liefertermin ? ` am ${termin}` : ""}. Jetzt verteilt ihr die Ware und kassiert bei der Übergabe.
           {status === "bezahlt" ? " Eure Zahlung an uns ist eingegangen – danke!" : " Unsere Rechnung zahlst du bar oder per Überweisung."}
         </p>
       )}
-      {status === "abgeschlossen" && <p className="mt-2 text-[15px]">Geliefert, verteilt und abgerechnet. Danke fürs Mitmachen!</p>}
+      {status === "abgeschlossen" && <p className="mt-2 text-fliess">Geliefert, verteilt und abgerechnet. Danke fürs Mitmachen!</p>}
       {status !== "storniert" && (
         <ol className="mt-4 space-y-2 border-t border-line pt-4">
           {ABLAUF.map((titel, i) => {
             const fertig = i < aktuell;
             const jetzt = i === aktuell;
             return (
-              <li key={titel} className="flex items-center gap-2.5 text-[15px]" aria-current={jetzt ? "step" : undefined}>
+              <li key={titel} className="flex items-center gap-2.5 text-fliess" aria-current={jetzt ? "step" : undefined}>
                 <span
                   className={cn(
                     "grid size-6 shrink-0 place-items-center rounded-full text-xs font-bold",
@@ -431,12 +432,12 @@ function LieferadresseKarte({
         <MapPin className="size-4" aria-hidden /> Lieferadresse
       </p>
       {aktion.lieferadresse ? (
-        <div className="mt-2 text-[15px]">
+        <div className="mt-2 text-fliess">
           <p className="font-semibold">{aktion.kontakt.name}</p>
           {adresseZeilen(aktion.lieferadresse).map((z) => <p key={z}>{z}</p>)}
         </div>
       ) : (
-        <p className="mt-2 text-[15px]">
+        <p className="mt-2 text-fliess">
           <strong>Wohin sollen wir liefern?</strong> Bitte trag die Adresse bis zum Bestellschluss am {datum(aktion.endDatum)} ein – wir liefern alles in
           einer Lieferung an dich.
         </p>
@@ -469,7 +470,7 @@ function AnsprechpartnerKarte({ person }: { person: NonNullable<DashboardDaten["
         <UserRound className="size-4" aria-hidden /> Eure Ansprechperson
       </p>
       <p className="mt-2 text-lg font-bold">{person.name}</p>
-      <ul className="mt-1 space-y-1 text-[15px]">
+      <ul className="mt-1 space-y-1 text-fliess">
         {person.telefon && (
           <li className="flex items-center gap-2"><Phone className="size-4 text-ink-muted" aria-hidden /><a className="text-primary hover:underline" href={`tel:${person.telefon}`}>{person.telefon}</a></li>
         )}
