@@ -16,6 +16,8 @@ const nextConfig: NextConfig = {
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+          // Staging (Paket 16): nie indexieren, auch nicht Dateien und API-Antworten
+          ...(process.env.UMGEBUNG?.trim().toLowerCase() === "staging" ? [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] : []),
         ],
       },
     ];

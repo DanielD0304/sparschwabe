@@ -147,6 +147,15 @@ function FooterSpalte({ titel, links }: { titel: string; links: [string, string]
   );
 }
 
+// Testumgebung (UMGEBUNG=staging, Paket 16): steht auf jeder Seite ganz oben, auch im Druck.
+export function StagingBand() {
+  return (
+    <div role="status" className="border-b-4 border-ink bg-[#fde047] px-4 py-2 text-center text-sm font-bold text-ink">
+      TESTUMGEBUNG (Staging) – keine echten Aktionen. Mails gehen nur an die Testadresse.
+    </div>
+  );
+}
+
 // Steht auf jeder Seite ganz unten (Root-Layout).
 export function PrototypHinweis() {
   return (

@@ -1,12 +1,14 @@
 // Gemeinsame Helfer für die API-Routen: Antworten, Fehler, Zugriffsprüfung.
 import { timingSafeEqual } from "node:crypto";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { type AdminNutzer, type Berechtigung, darf } from "@/data/admin";
 import { ADMIN_COOKIE, sitzungsFormat } from "@/lib/adminAuth";
 import { type BotFormular, DAUER, HONIGTOPF, MINDEST_DAUER } from "@/lib/botSchutz";
 import { clientIp, erlaubt } from "@/lib/rateLimit";
 import { nutzerZurSitzung } from "./adminKonten";
+import { meldeFehler } from "./fehlerbericht";
+import { fehlerInfo, log, mitAnfrage, neueAnfrageId } from "./log";
 import { Ablehnung } from "./repo";
 
 export const ok = <T,>(daten: T, status = 200) =>
@@ -15,15 +17,38 @@ export const ok = <T,>(daten: T, status = 200) =>
 export const fehler = (status: number, text: string) =>
   NextResponse.json({ fehler: text }, { status, headers: { "Cache-Control": "no-store" } });
 
-// Wandelt erwartete Ablehnungen in saubere Antworten, alles andere in 500 (mit Log).
+// Wandelt erwartete Ablehnungen in saubere Antworten, alles andere in 500. Jede Anfrage bekommt eine Anfrage-ID
+// (Kopfzeile X-Anfrage-Id, in Logs und Fehlerberichten); unerwartete Fehler werden bereinigt geloggt und gemeldet.
 export async function sicher(fn: () => Promise<Response>): Promise<Response> {
+  const anfrageId = await anfrageIdLesen();
+  const res = await mitAnfrage(anfrageId, async () => {
+    try {
+      return await fn();
+    } catch (e) {
+      if (e instanceof Ablehnung) return fehler(e.status, e.message);
+      log("fehler", "api_fehler", { fehler: fehlerInfo(e) });
+      await meldeFehler(e, { quelle: "server", anfrageId });
+      return fehler(500, `Da ist etwas schiefgelaufen. Bitte später noch einmal versuchen. (Fehlernummer ${anfrageId})`);
+    }
+  });
   try {
-    return await fn();
-  } catch (e) {
-    if (e instanceof Ablehnung) return fehler(e.status, e.message);
-    console.error("[api]", e);
-    return fehler(500, "Da ist etwas schiefgelaufen. Bitte später noch einmal versuchen.");
+    res.headers.set("X-Anfrage-Id", anfrageId);
+  } catch {
+    // unveränderliche Kopfzeilen (z. B. Response.redirect) – dann ohne
   }
+  return res;
+}
+
+// Vom Proxy/Hoster mitgegebene ID übernehmen (Vercel, Traefik/Coolify), sonst eine neue.
+async function anfrageIdLesen(): Promise<string> {
+  try {
+    const h = await headers();
+    const id = h.get("x-request-id") ?? h.get("x-vercel-id");
+    if (id && /^[\w:.-]{6,100}$/.test(id)) return id;
+  } catch {
+    // außerhalb einer Anfrage (Tests)
+  }
+  return neueAnfrageId();
 }
 
 // Angemeldetes, aktives Konto des internen Bereichs (Sitzung aus der Datenbank) oder null.

@@ -5,7 +5,7 @@ import { randomBytes } from "node:crypto";
 import { and, asc, eq, inArray, isNotNull, isNull, lte, sql } from "drizzle-orm";
 import type { Lieferadresse, Rechnungsempfaenger } from "@/data/types";
 import { db, type Tx } from "./db";
-import { aktionen, aktionNotizen, bestellungen, kontaktanfragen, rechnungen, teilnehmer } from "./schema";
+import { aktionen, aktionNotizen, bestellungen, kontaktanfragen, mailLog, rechnungen, teilnehmer } from "./schema";
 import { verfalleneBestellungenLoeschen } from "./repo";
 
 export const LOESCHFRIST_STANDARD_TAGE = 90;
@@ -21,7 +21,7 @@ export const ANONYM_KONTAKT = { name: "Anonymisiert", email: "", telefon: "" };
 
 const neuerToken = () => randomBytes(18).toString("base64url");
 
-export type LoeschErgebnis = { aktionen: number; kontaktanfragen: number; verfalleneBestellungen: number };
+export type LoeschErgebnis = { aktionen: number; kontaktanfragen: number; verfalleneBestellungen: number; mailProtokoll: number };
 
 // Ein Lauf: Aktionen, die seit mehr als LOESCHFRIST_TAGE abgeschlossen oder storniert sind, anonymisieren; Kontaktanfragen nach derselben Frist löschen.
 // Mehrfaches Ausführen ist unschädlich (bereits anonymisierte Aktionen werden übersprungen).
@@ -36,7 +36,9 @@ export async function loeschfristAnwenden(jetzt = new Date()): Promise<LoeschErg
 
   const anfragen = await d.delete(kontaktanfragen).where(lte(kontaktanfragen.datum, grenze)).returning({ id: kontaktanfragen.id });
   const verfallen = await verfalleneBestellungenLoeschen();
-  return { aktionen: faellig.length, kontaktanfragen: anfragen.length, verfalleneBestellungen: verfallen };
+  // Mail-Protokoll (Paket 16): nach derselben Frist
+  const mails = await d.delete(mailLog).where(lte(mailLog.zeitpunkt, grenze)).returning({ id: mailLog.id });
+  return { aktionen: faellig.length, kontaktanfragen: anfragen.length, verfalleneBestellungen: verfallen, mailProtokoll: mails.length };
 }
 
 // Kontaktdaten und Lieferadresse leeren, Bestellende anonymisieren, Teilnehmende in „Teilnehmer 1…n“ umbenennen (Reihenfolge der Anmeldung).

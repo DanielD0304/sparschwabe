@@ -34,3 +34,29 @@ jobs:
       - run: npm run build
       # Betriebsmodus (NEXT_PUBLIC_PROTOTYP=false, DEMO_DATEN=false): ausgeliefertes HTML ohne Prototyp-, Platzhalter- und Demo-Hinweise
       - run: npm run pruefe:betrieb
+
+  # Paket 16: Backup (scripts/backup.sh) und Wiederherstellung (scripts/wiederherstellen.sh) gegen ein echtes Postgres –
+  # Zeilenzahlen aller Tabellen vor und nach der Wiederherstellung müssen gleich sein.
+  backup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci-passwort
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PG_SERVER_URL: postgres://postgres:ci-passwort@localhost:5432
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+      - run: bash scripts/backup-pruefen.sh

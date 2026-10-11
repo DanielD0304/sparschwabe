@@ -15,6 +15,7 @@ const LINKS = [
   { href: "/admin/kampagnen", label: "Kampagnenweg" },
   { href: "/admin/team", label: "Team" },
   { href: "/admin/protokoll", label: "Protokoll" },
+  { href: "/admin/betrieb", label: "Betrieb" },
 ];
 
 export function AdminNav() {
