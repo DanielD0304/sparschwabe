@@ -252,6 +252,26 @@ nicht die Steuer; Sachleistungen erscheinen nicht. Dashboard, Rechnung, Seite de
   In den Tests liest `jsqr` (nur Entwicklungsabhängigkeit) den Code zurück und prüft die Adresse.
 - Texte: `src/lib/vorlagen.ts`; Checkliste: `src/lib/startAssistent.ts`.
 
+## Kennzahlen
+
+- Seite **„Kennzahlen“** (`/admin/kennzahlen`, alle Rollen) mit Filter nach Zeitraum (Startdatum der Aktion) und
+  Aktionstyp; **CSV** exportiert alle Abschnitte in eine Datei. Berechnet wird alles auf dem Server
+  (`GET /api/admin/kennzahlen?von=…&bis=…&typ=…`, `kennzahlen` in `src/lib/kennzahlen.ts`) aus den bestehenden Funktionen
+  `aktionKennzahlen`, `wegStand`, `kampagnenBudget` und der Abrechnung (`ladeAbrechnungen`).
+- Inhalt: Aktionen gestartet/abgeschlossen/storniert je Monat (abgeschlossen und storniert nach Tag des Statuswechsels),
+  **Artikel je teilnehmender Person** und je Aktion (Durchschnitt und Median), Umwandlung (Eingetragene mit mindestens
+  einer Bestellung), Anteil Sammel-Link an Bestellungen und Umsatz, Umsatz, Gruppenanteil, Rechnungsbeträge, offene
+  Beträge, Deckungsbeitrag je Aktion, Kampagnenweg (gewählte Spuren je Stufe, Kosten gegen das Budget), beliebteste
+  Produkte (auch auf der Übersicht, `topProdukte`).
+- Artikel je Person/Aktion und Umwandlung zählen nur Aktionen nach Bestellschluss (ohne Storno); Sammel-Link-Bestellungen
+  ohne „Verkauft von“ zählen bei keiner Person. Stornierte Aktionen fehlen bei Geld, Produkten und Kampagnenweg.
+- **Deckungsbeitrag** = Rechnungsbetrag netto (vor Gutschriften) − Einkauf − Kosten des Kampagnenwegs (`kostenUns`, enthält
+  die Geld-Boni) − Pack- und Betreuungspauschale. **Einkaufspreise und Pauschalen sind Annahmen** in
+  `src/server/kalkulation.ts` – bewusst nicht in `src/data/produkte.ts` oder `src/lib/brand.ts`, weil beide auch im
+  Browser-Code der öffentlichen Seiten landen. Die Datei nur aus `src/app/api/admin/kennzahlen/` importieren (ein Test
+  prüft das und dass keine öffentliche API Einkauf oder Deckungsbeitrag liefert). Fehlt ein Produkt, zählt es mit 0 €
+  und die Seite weist darauf hin.
+
 ## Löschkonzept
 
 - **Frist:** `LOESCHFRIST_TAGE` (Standard 90) nach „Abschließen“ oder „Stornieren“ einer Aktion (Zeitpunkt `abgeschlossen_am`; bei Aktionen,
@@ -308,7 +328,7 @@ Die Tests liegen in `tests/`: Berechnungen (`src/lib/berechnungen.ts`), Prüfung
 Integrationstests für `src/server/repo.ts`, Datenbankregeln (Teilnehmende, Migrationen), Rate-Limits, Bot-Schutz, Sortiment (Pflichtangaben),
 Löschkonzept (`tests/server/loeschen.test.ts`), Rechnung und Zahlung (`tests/lib/rechnung.test.ts`,
 `tests/server/rechnung.test.ts`, u. a. „Dashboard = Rechnung = offener Betrag“, lückenlose Nummern, Pflichtangaben im PDF), Einkauf und Packlisten (`tests/lib/einkauf.test.ts`, u. a. „Summe der
-Einkaufsliste = Summe aller Packlisten“), Lieferadresse und Erinnerung (`tests/server/lieferadresse.test.ts`), Rechtstexte (`tests/lib/markdown.test.ts`) und Betriebsmodus
+Einkaufsliste = Summe aller Packlisten“), Lieferadresse und Erinnerung (`tests/server/lieferadresse.test.ts`), Kennzahlen (`tests/lib/kennzahlen.test.ts`, `tests/server/kennzahlen.test.ts`, u. a. „Einkaufspreise nie in öffentlichen APIs“), Rechtstexte (`tests/lib/markdown.test.ts`) und Betriebsmodus
 (`tests/server/betriebsmodus.test.ts` rendert die öffentlichen Seiten mit `NEXT_PUBLIC_PROTOTYP=false`).
 Die Datenbank-Tests laufen gegen eine frische PGlite-Datenbank im Arbeitsspeicher
 (`tests/hilfen/testDb.ts`) – `.daten/` und eine echte Datenbank werden nicht angefasst. Testdaten-Bausteine stehen in
@@ -417,6 +437,7 @@ Pflichtangaben stoppen zusätzlich `npm run dev` und `npm run build` mit einer L
 | Rechnung, Zahlungen, PDF, offene Beträge | `rechnungFuerAktion` in `src/lib/berechnungen.ts`, `src/server/rechnungen.ts`, `src/server/rechnungPdf.ts`, `src/data/rechnung.ts`, `src/app/admin/(bereich)/aktionen/[code]/AbrechnungKarte.tsx`, `src/app/admin/(bereich)/abrechnung/`, `src/app/(site)/aktion/[code]/Abrechnung.tsx` |
 | Übergabeliste (Dashboard, Druck, Teilnehmende) | `uebergabeliste` in `src/lib/berechnungen.ts`, `src/app/(site)/aktion/[code]/Uebergabe.tsx`, `src/app/uebergabe/[code]/`, `src/app/s/[code]/uebergabe/`, `src/app/api/aktionen/[code]/uebergabe/`, `src/app/api/s/[code]/uebergabe/` |
 | Start-Assistent, Textvorlagen, Druckmaterial | `src/lib/startAssistent.ts`, `src/lib/vorlagen.ts`, `src/lib/qr.ts`, `src/components/QrCode.tsx`, `src/app/(site)/aktion/[code]/StartAssistent.tsx`, `src/app/(site)/aktion/[code]/Materialien.tsx`, `src/app/druck/[code]/`, `src/app/api/aktionen/[code]/start/` |
+| Kennzahlen, Deckungsbeitrag, Kalkulationsannahmen | `src/lib/kennzahlen.ts`, `src/server/kalkulation.ts`, `src/app/api/admin/kennzahlen/`, `src/app/admin/(bereich)/kennzahlen/`, `kennzahlenAlsCsv` in `src/lib/csv.ts` |
 | Einkauf, Packliste, Etiketten, Lieferadresse | `src/app/admin/(bereich)/einkauf/`, `src/app/admin/(bereich)/aktionen/[code]/packliste/`, `src/lib/lieferadresse.ts`, `src/app/api/cron/erinnerungen/`, Druck-CSS in `src/app/globals.css` |
 
 ## Sicherheit und Datenschutz

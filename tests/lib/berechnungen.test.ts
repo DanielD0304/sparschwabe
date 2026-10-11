@@ -89,6 +89,7 @@ describe("aktionKennzahlen", () => {
     expect(menge("bambussocken").menge).toBe(4);
     expect(menge("honig").menge).toBe(3);
     expect(menge("honig").gruppenanteil).toBe(cent(3 * anteil("honig")));
+    expect(menge("honig").umsatz).toBe(cent(3 * p("honig").vk));
     expect(menge("duftkerze").menge).toBe(0);
   });
 
@@ -109,6 +110,7 @@ describe("aktionKennzahlen", () => {
   it("zählt Online-Bestellungen (Quelle Sammel-Link) separat, Haustür-Bestellungen nicht", () => {
     expect(k.ueberSammellink).toEqual({
       bestellungen: 2,
+      umsatz: cent(3 * p("bambussocken").vk + p("honig").vk),
       gruppenanteil: cent(3 * anteil("bambussocken") + anteil("honig")),
     });
   });
@@ -130,7 +132,7 @@ describe("aktionKennzahlen", () => {
   it("liefert Nullen ohne Bestellungen", () => {
     const leer = aktionKennzahlen(a, []);
     expect(leer).toMatchObject({ bestellungen: 0, artikel: 0, umsatz: 0, gruppenanteil: 0, fortschritt: 0, restZumZiel: 100 });
-    expect(leer.ueberSammellink).toEqual({ bestellungen: 0, gruppenanteil: 0 });
+    expect(leer.ueberSammellink).toEqual({ bestellungen: 0, umsatz: 0, gruppenanteil: 0 });
   });
 });
 

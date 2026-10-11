@@ -10,10 +10,11 @@ import { Button } from "@/components/ui/button";
 import { Fehlerzustand, Leerzustand, Ladezustand } from "@/components/ui/zustaende";
 import type { AdminDaten } from "@/data/api";
 import type { AktionStatus, Bestellposition, Bestellung } from "@/data/types";
-import { getProdukt, PRODUKTE } from "@/data/produkte";
+import { getProdukt } from "@/data/produkte";
 import { AKTION_STATUS, AKTION_TYP_LABEL } from "@/data/types";
 import { aktionKennzahlen, aktionStatus, bestellWerte, lieferDatum, STATUS_LABEL, STATUS_TON, wegStand } from "@/lib/berechnungen";
 import { BESTAETIGUNG_STUNDEN } from "@/lib/brand";
+import { topProdukte as produktRangliste } from "@/lib/kennzahlen";
 import { cn, datum, datumZeit, euro, zahl } from "@/lib/utils";
 import { apiSenden, useApi } from "@/lib/useApi";
 import { useDarf } from "./AdminNutzer";
@@ -69,16 +70,10 @@ export default function AdminPage() {
   );
   const oErloes = aktionen.length ? gesamt.gruppe / aktionen.length : 0;
   const oBestellwert = gesamt.bestellungen ? gesamt.umsatz / gesamt.bestellungen : 0;
-  const mengen = new Map<string, number>();
-  let linkUmsatz = 0;
-  for (const b of bestellungen) {
-    for (const p of b.positionen) mengen.set(p.produktId, (mengen.get(p.produktId) ?? 0) + p.menge);
-    if (b.quelle === "sammellink") linkUmsatz += bestellWerte(b).umsatz;
-  }
-  const topProdukte = PRODUKTE.map((p) => ({ p, menge: mengen.get(p.id) ?? 0 }))
-    .filter((x) => x.menge > 0)
-    .sort((a, b) => b.menge - a.menge);
+  // Beliebteste Produkte und Sammel-Link-Anteil aus denselben Berechnungen wie die Seite „Kennzahlen“
+  const topProdukte = produktRangliste(aktionen, bestellungen);
   const top = topProdukte[0];
+  const linkUmsatz = zeilen.reduce((s, { k }) => s + k.ueberSammellink.umsatz, 0);
   const linkAnteil = gesamt.umsatz ? linkUmsatz / gesamt.umsatz : 0;
 
   return (
@@ -92,7 +87,7 @@ export default function AdminPage() {
         <Kachel label="Ø Bestellwert" wert={<Betrag wert={oBestellwert} />} />
         <Kachel
           label="Top-Produkt"
-          wert={top ? top.p.name.split(",")[0] : "–"}
+          wert={top ? top.name.split(",")[0] : "–"}
           unter={top ? `${zahl(top.menge)} Stück bestellt` : "Noch keine Bestellungen"}
         />
         <Kachel label="Umsatzanteil Sammel-Link" wert={`${Math.round(linkAnteil * 100)} %`} unter="der wichtigste Unterschied zum Wettbewerb" />
@@ -214,17 +209,26 @@ export default function AdminPage() {
 
       <div className="mt-10 grid gap-6 lg:grid-cols-2">
         <Card>
-          <h2 className="text-xl font-bold">Verkäufe nach Produkt</h2>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-xl font-bold">Beliebteste Produkte</h2>
+            <Link href="/admin/kennzahlen" className="text-sm font-semibold text-primary hover:underline">Alle Kennzahlen</Link>
+          </div>
           {topProdukte.length === 0 ? (
             <Leerzustand className="mt-4" titel="Noch keine Verkäufe" />
           ) : (
             <ul className="mt-4 space-y-2.5">
-              {topProdukte.map(({ p, menge }) => (
-                <li key={p.id}>
-                  <div className="flex justify-between text-[15px]"><span>{p.name}</span><span className="tabular font-semibold">{zahl(menge)}</span></div>
-                  <div className="mt-1 h-2 overflow-hidden rounded-full bg-sand" aria-hidden>
-                    <div className="h-full rounded-full" style={{ width: `${(menge / topProdukte[0].menge) * 100}%`, background: p.farbe }} />
+              {topProdukte.map((p) => (
+                <li key={p.produktId}>
+                  <div className="flex justify-between gap-3 text-[15px]">
+                    <span>{p.name}</span>
+                    <span className="tabular shrink-0 font-semibold">{zahl(p.menge)}</span>
                   </div>
+                  <div className="mt-1 h-2 overflow-hidden rounded-full bg-sand" aria-hidden>
+                    <div className="h-full rounded-full" style={{ width: `${(p.menge / topProdukte[0].menge) * 100}%`, background: p.farbe }} />
+                  </div>
+                  <p className="tabular mt-1 text-sm text-ink-muted">
+                    {Math.round(p.anteilArtikel * 100)} % der Artikel · {euro(p.umsatz)} Umsatz · in {p.aktionen} {p.aktionen === 1 ? "Aktion" : "Aktionen"}
+                  </p>
                 </li>
               ))}
             </ul>
