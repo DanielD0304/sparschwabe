@@ -16,12 +16,24 @@ export async function middleware(req: NextRequest) {
     return res;
   }
 
-  // Relativ weiterleiten: Hinter einem Proxy (Tailscale Funnel, Caddy, Coolify) sieht req.nextUrl oft nur
-  // die interne Adresse (z. B. localhost:3000) – eine absolute URL daraus würde ins Leere zeigen.
-  return new NextResponse(null, {
-    status: 307,
-    headers: { Location: `/admin/login?weiter=${encodeURIComponent(pathname + search)}` },
-  });
+  const ziel = req.nextUrl.clone();
+  ziel.pathname = "/admin/login";
+  ziel.search = `?weiter=${encodeURIComponent(pathname + search)}`;
+  // Hinter einem Proxy (Tailscale Funnel, Caddy, Coolify) kennt req.nextUrl nur die interne Adresse
+  // (z. B. localhost:3000) – die öffentliche steht in X-Forwarded-Host bzw. Host.
+  const host = ersterWert(req.headers.get("x-forwarded-host")) || ersterWert(req.headers.get("host"));
+  const proto = ersterWert(req.headers.get("x-forwarded-proto"));
+  const passt = /^([a-z0-9.-]+)(?::(\d{1,5}))?$/i.exec(host);
+  if (passt) {
+    ziel.hostname = passt[1];
+    ziel.port = passt[2] ?? "";
+  }
+  if (proto === "http" || proto === "https") ziel.protocol = `${proto}:`;
+  return NextResponse.redirect(ziel);
+}
+
+function ersterWert(kopf: string | null): string {
+  return kopf?.split(",")[0]?.trim() ?? "";
 }
 
 // Node-Runtime: Umgebungsvariablen zur Laufzeit und Zugriff auf die Datenbank (Sitzungen).
