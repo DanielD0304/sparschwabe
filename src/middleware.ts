@@ -16,10 +16,12 @@ export async function middleware(req: NextRequest) {
     return res;
   }
 
-  const ziel = req.nextUrl.clone();
-  ziel.pathname = "/admin/login";
-  ziel.search = `?weiter=${encodeURIComponent(pathname + search)}`;
-  return NextResponse.redirect(ziel);
+  // Relativ weiterleiten: Hinter einem Proxy (Tailscale Funnel, Caddy, Coolify) sieht req.nextUrl oft nur
+  // die interne Adresse (z. B. localhost:3000) – eine absolute URL daraus würde ins Leere zeigen.
+  return new NextResponse(null, {
+    status: 307,
+    headers: { Location: `/admin/login?weiter=${encodeURIComponent(pathname + search)}` },
+  });
 }
 
 // Node-Runtime: Umgebungsvariablen zur Laufzeit und Zugriff auf die Datenbank (Sitzungen).
