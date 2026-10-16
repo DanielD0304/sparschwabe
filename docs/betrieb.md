@@ -14,6 +14,11 @@ Daten zurückholt. Ganz unten steht die Checkliste für den Livegang.
 Staging bekommt eine **eigene Datenbank** (nie die Produktionsdatenbank) und ein eigenes `CRON_SECRET`. Wie Staging
 eingerichtet wird, steht im README unter „Staging (Testumgebung)“.
 
+Die **Team-Beta auf dem Raspberry Pi** ist eine Staging-Installation: Jeder grüne Push auf `main` wird automatisch
+ausgerollt (`.github/workflows/deploy-pi.yml` → `scripts/deploy-pi.sh`). Läuft ein Deployment rot, schickt GitHub eine
+Mail; der Dienst läuft dann mit dem vorherigen Stand weiter, falls schon der Build fehlschlug. Einrichtung und
+Handgriffe: README unter „Beta auf dem Raspberry Pi“.
+
 Unter `/admin/betrieb` zeigt der interne Bereich Umgebung, Version, Datenbank, Fehlerdienst und **Konfigurationshinweise**
 (was für diese Umgebung fehlt oder falsch aussieht).
 

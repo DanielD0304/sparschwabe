@@ -14,6 +14,8 @@ next-env.d.ts
 # Umgebungsvariablen mit Geheimnissen
 .env*.local
 .env
+.env.*
+!.env.example
 
 # Lokal gespeicherte Bestell-E-Mails (enthalten Kundendaten)
 postausgang/
