@@ -1,0 +1,37 @@
+# Rollt main auf den Raspberry Pi (Beta) aus – nur wenn die CI für genau diesen Commit grün ist.
+# Läuft auf dem selbst gehosteten Runner auf dem Pi (Label „pi“); die Arbeit macht scripts/deploy-pi.sh.
+# Einrichtung: README → „Beta auf dem Raspberry Pi“. Von Hand: Actions → „Deploy Pi“ → „Run workflow“.
+name: Deploy Pi
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Nie zwei Deployments gleichzeitig und kein Abbruch mitten im Build – ein neuerer Push wartet.
+concurrency:
+  group: deploy-pi
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: [self-hosted, pi]
+    timeout-minutes: 30
+    env:
+      APP_ORDNER: /opt/sparschwabe
+      COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      # Erst den Stand holen, dann das Skript in dieser Fassung ausführen (auch beim allerersten Mal, wenn es auf dem
+      # Pi noch fehlt). Nur vorwärts – ein abweichender Stand auf dem Pi bricht ab.
+      - name: Stand holen
+        run: git -C "$APP_ORDNER" fetch --quiet origin && git -C "$APP_ORDNER" merge --ff-only --quiet "$COMMIT"
+      - name: Ausrollen
+        run: bash "$APP_ORDNER/scripts/deploy-pi.sh" "$COMMIT"

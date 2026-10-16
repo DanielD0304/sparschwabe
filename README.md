@@ -128,6 +128,35 @@ Den Lösch-Cron dort als „Scheduled Task“ anlegen (siehe „Löschkonzept“
 
 Überwachung, Backups, Wiederherstellung, Mail-Zustellbarkeit und die **Checkliste für den Livegang**: [`docs/betrieb.md`](docs/betrieb.md).
 
+## Beta auf dem Raspberry Pi
+
+Die Beta fürs Team läuft auf einem Raspberry Pi (64-Bit Raspberry Pi OS, Node 22, PostgreSQL lokal) unter
+`/opt/sparschwabe`, öffentlich erreichbar über **Tailscale Funnel** (`https://<name>.ts.net`, HTTPS ohne Portfreigabe).
+Konfiguration in `/opt/sparschwabe/.env.production` (nie committen, steht in `.gitignore`), mit `UMGEBUNG=staging`.
+
+**Automatisches Ausrollen:** Jeder Push auf `main` läuft durch die CI; ist sie grün, rollt der Workflow
+`.github/workflows/deploy-pi.yml` genau diesen Commit auf den Pi aus (`scripts/deploy-pi.sh`: holen, `npm ci` nur bei
+geändertem `package-lock.json`, Build mit Migrationen, Dienst neu starten, `/api/health` prüfen). Schlägt der Build
+fehl, wird der Dienst nicht neu gestartet. Ergebnis unter GitHub → Actions → „Deploy Pi“; von Hand dort mit
+„Run workflow“ oder auf dem Pi mit `/opt/sparschwabe/scripts/deploy-pi.sh`.
+
+Einmalig auf dem Pi einzurichten:
+
+1. App als systemd-Dienst `sparschwabe` (`ExecStart=/usr/bin/npm start -- -H 127.0.0.1 -p 3000`,
+   `EnvironmentFile=/opt/sparschwabe/.env.production`) und `tailscale funnel --bg 3000`.
+2. Neustart ohne Passwort, nur für diesen einen Befehl:
+   `echo 'daniel ALL=(root) NOPASSWD: /usr/bin/systemctl restart sparschwabe, /usr/bin/systemctl restart sparschwabe.service' | sudo tee /etc/sudoers.d/sparschwabe-restart && sudo chmod 440 /etc/sudoers.d/sparschwabe-restart && sudo visudo -cf /etc/sudoers.d/sparschwabe-restart`
+3. GitHub-Runner (Repo → Settings → Actions → Runners → „New self-hosted runner“, Linux ARM64) unter dem Nutzer, dem
+   `/opt/sparschwabe` gehört, mit Label `pi` registrieren (`./config.sh … --labels pi`) und als Dienst starten
+   (`sudo ./svc.sh install && sudo ./svc.sh start`). Nur für private Repositories – bei einem öffentlichen Repository
+   könnte fremder Code aus Pull Requests auf dem Pi laufen.
+4. Crons per `crontab -e`:
+   `0 3 * * * . /opt/sparschwabe/.env.production && curl -fsS -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/loeschen`
+   (dasselbe um 7 Uhr für `/api/cron/erinnerungen`).
+
+Hinter dem Proxy kommt die Anfrage als `localhost:3000` an; Weiterleitungen nutzen deshalb `X-Forwarded-Host`
+(`src/middleware.ts`). `IP_KOPFZEILE` bleibt leer.
+
 ## Staging (Testumgebung)
 
 Vor jedem größeren Release erst auf Staging prüfen. Staging ist eine zweite Installation mit **eigener Datenbank**:
