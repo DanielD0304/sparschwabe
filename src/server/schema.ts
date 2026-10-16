@@ -4,6 +4,7 @@ import { sql } from "drizzle-orm";
 import { type AnyPgColumn, boolean, check, date, index, integer, jsonb, numeric, pgTable, real, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 import type { AdminRolle, MailEmpfaenger, MailStatus, ProtokollAktion } from "@/data/admin";
 import type { RechnungInhalt } from "@/data/rechnung";
+import { ANFRAGE_ARTEN, ANFRAGE_STATUS, type AnfrageArt, type AnfrageDaten, type AnfrageStatus } from "@/lib/anfragen";
 import {
   AKTION_STATUS,
   type AktionStatus,
@@ -121,14 +122,32 @@ export const kampagnen = pgTable("kampagnen", {
   topVerkaeufer: jsonb("top_verkaeufer").$type<{ betrag: number; beschreibung: string } | null>(),
 });
 
-export const kontaktanfragen = pgTable("kontaktanfragen", {
-  id: text("id").primaryKey(),
-  name: text("name").notNull(),
-  email: text("email").notNull(),
-  gruppe: text("gruppe").notNull().default(""),
-  nachricht: text("nachricht").notNull(),
-  datum: timestamp("datum", { withTimezone: true }).notNull().defaultNow(),
-});
+// Anfragen über die Website (AD-09): Kontakt, Rückruf, Musterpaket, Hersteller & Partner (Arten: src/lib/anfragen.ts).
+// „daten“: art-spezifische Angaben (Telefon, Adresse fürs Musterpaket, Firma …). Status, Wiedervorlage und Notiz setzt das Team.
+// E-Mail kann bei Rückrufen leer sein. Löschfrist ab der letzten Bearbeitung (src/server/loeschen.ts).
+export const kontaktanfragen = pgTable(
+  "kontaktanfragen",
+  {
+    id: text("id").primaryKey(),
+    art: text("art").$type<AnfrageArt>().notNull().default("kontakt"),
+    name: text("name").notNull(),
+    email: text("email").notNull(),
+    gruppe: text("gruppe").notNull().default(""),
+    nachricht: text("nachricht").notNull(),
+    daten: jsonb("daten").$type<AnfrageDaten>().notNull().default({}),
+    datum: timestamp("datum", { withTimezone: true }).notNull().defaultNow(),
+    status: text("status").$type<AnfrageStatus>().notNull().default("neu"),
+    wiedervorlage: date("wiedervorlage", { mode: "string" }),
+    notiz: text("notiz").notNull().default(""),
+    bearbeitetAm: timestamp("bearbeitet_am", { withTimezone: true }),
+    bearbeitetVonName: text("bearbeitet_von_name"),
+  },
+  (t) => [
+    index("kontaktanfragen_status_idx").on(t.status, t.datum),
+    check("kontaktanfragen_art_check", sql.raw(`"art" in (${ANFRAGE_ARTEN.map((s) => `'${s}'`).join(", ")})`)),
+    check("kontaktanfragen_status_check", sql.raw(`"status" in (${ANFRAGE_STATUS.map((s) => `'${s}'`).join(", ")})`)),
+  ],
+);
 
 // Zähler für Rate-Limits (src/lib/rateLimit.ts). In der Datenbank statt im Arbeitsspeicher, damit die Grenzen
 // auch bei mehreren Server-Instanzen gelten. Abgelaufene Zeilen räumt src/server/zaehler.ts gelegentlich weg.

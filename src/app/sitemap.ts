@@ -17,6 +17,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ["/empfehlen", 0.5, "monthly"],
     ["/ueber-uns", 0.4, "yearly"],
     ["/kontakt", 0.4, "yearly"],
+    ["/partner", 0.3, "yearly"],
   ];
   return [
     ...seiten.map(([pfad, priority, changeFrequency]) => ({ url: `${SITE_URL}${pfad}`, lastModified: jetzt, changeFrequency, priority })),

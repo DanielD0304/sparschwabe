@@ -52,7 +52,8 @@ export default function EmpfehlenSeite() {
             </li>
             <li>Wer sich als Kontaktperson selbst empfiehlt (gleiche E-Mail-Adresse), bekommt keine Prämie.</li>
             <li>Wir zahlen die Prämie bar oder per Überweisung aus und melden uns dazu bei dir. Über die Website wird nie Geld überwiesen oder eingesammelt.</li>
-            <li>Prämien können steuerpflichtig sein; darum kümmerst du dich selbst. [Platzhalter: rechtliche Prüfung der Teilnahmebedingungen]</li>
+            {/* Vor dem Start rechtlich und steuerlich prüfen lassen (siehe README, Empfehlungsprogramm). */}
+            <li>Prämien können steuerpflichtig sein; darum kümmerst du dich selbst.</li>
           </ul>
         </section>
       </Container>
