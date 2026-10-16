@@ -118,6 +118,7 @@ export function SiteFooter() {
           ["/fuer-schulklassen", "Für Schulklassen & Abi"],
           ["/faq", "Häufige Fragen"],
           ["/ueber-uns", "Über uns"],
+          ["/partner", "Für Hersteller & Partner"],
         ]} />
         <FooterSpalte titel="Rechtliches" links={[
           ["/kontakt", "Kontakt"],

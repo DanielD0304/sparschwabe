@@ -9,6 +9,7 @@ import { useAdminNutzer } from "./AdminNutzer";
 
 const LINKS = [
   { href: "/admin", label: "Übersicht" },
+  { href: "/admin/anfragen", label: "Anfragen" },
   { href: "/admin/einkauf", label: "Einkauf" },
   { href: "/admin/abrechnung", label: "Offene Beträge" },
   { href: "/admin/kennzahlen", label: "Kennzahlen" },

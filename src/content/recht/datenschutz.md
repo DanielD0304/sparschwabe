@@ -43,9 +43,14 @@ Wenn du dich als werbende Person anmeldest: Name, E-Mail-Adresse, Zeitpunkt der 
 
 Rechtsgrundlage: [Platzhalter: z. B. Art. 6 Abs. 1 lit. b DSGVO]
 
-### Kontaktformular
+### Kontaktformular, Rückruf, Musterpaket, Hersteller & Partner
 
-Name, E-Mail-Adresse, optional Gruppe und deine Nachricht – um deine Anfrage zu beantworten.
+- Nachricht: Name, E-Mail-Adresse, optional Gruppe und deine Nachricht.
+- Rückruf: Name, Telefonnummer, gewünschte Uhrzeit, optional E-Mail-Adresse, Gruppe und Anliegen.
+- Musterpaket: Name, E-Mail-Adresse, Gruppe, Versandadresse, optional Gruppengröße und Nachricht.
+- Hersteller & Partner: Unternehmen, Ansprechperson, E-Mail-Adresse, optional Telefon und Website, Angaben zum Angebot.
+
+Wir nutzen diese Angaben nur, um deine Anfrage zu bearbeiten (z. B. dich anzurufen oder das Musterpaket zu verschicken). Unser Team vermerkt dazu intern einen Bearbeitungsstand, ggf. ein Datum zur Wiedervorlage und eine kurze Notiz.
 
 Rechtsgrundlage: [Platzhalter]
 
@@ -74,7 +79,7 @@ Mit den Dienstleistern bestehen Verträge zur Auftragsverarbeitung. [Platzhalter
 ## 5. Speicherdauer
 
 - Aktionen und Bestellungen: Nach Abschluss einer Aktion (Lieferung und Abrechnung) oder nach ihrer Stornierung löschen wir nach {{LOESCHFRIST_TAGE}} Tagen alle Namen, E-Mail-Adressen, Telefonnummern und Lieferadressen sowie unsere internen Notizen zur Aktion. Teilnehmende werden in „Teilnehmer 1, 2, …“ umbenannt. Übrig bleiben nur Mengen und Beträge ohne Personenbezug.
-- Kontaktanfragen: Löschung nach {{LOESCHFRIST_TAGE}} Tagen.
+- Anfragen (Nachricht, Rückruf, Musterpaket, Hersteller & Partner): Löschung {{LOESCHFRIST_TAGE}} Tage nach der letzten Bearbeitung; ist eine spätere Wiedervorlage vereinbart, erst danach.
 - Empfehlungsprogramm: Name und E-Mail-Adresse löschen wir {{LOESCHFRIST_TAGE}} Tage nach der letzten Aktivität (Anmeldung, Abschluss einer geworbenen Aktion oder Auszahlung), sobald keine Aktion mehr läuft und keine Prämie mehr offen ist. Übrig bleiben die Beträge der Prämien ohne Personenbezug.
 - Nicht bestätigte Bestellungen: Löschung nach Ablauf des Bestätigungslinks.
 - [Platzhalter: gesetzliche Aufbewahrungspflichten, z. B. für Rechnungen]

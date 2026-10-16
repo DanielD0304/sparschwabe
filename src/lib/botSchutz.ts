@@ -16,6 +16,9 @@ export const MINDEST_DAUER = {
   sammellink: 3000,
   verwaltungslink: 2000, // Aktionscode und E-Mail
   empfehlen: 3000, // Anmeldung als werbende Person
+  rueckruf: 2500, // Name und Telefon
+  musterpaket: 4000, // mit Versandadresse
+  partner: 4000, // Hersteller & Partner
 } as const;
 
 export type BotFormular = keyof typeof MINDEST_DAUER;

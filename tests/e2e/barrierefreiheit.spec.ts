@@ -196,6 +196,23 @@ test("Empfehlen: Seite und Formularfehler", async ({ page }) => {
   await pruefeAxe(page, "Empfehlen mit Fehlern");
 });
 
+test("Kontakt: Rückruf und Musterpaket", async ({ page }) => {
+  await page.goto("/kontakt?art=rueckruf");
+  await expect(page.getByLabel("Telefon")).toBeVisible();
+  await pruefeAxe(page, "Kontakt Rückruf");
+  await page.getByRole("radio", { name: /Musterpaket anfordern/ }).check();
+  await page.getByRole("button", { name: "Musterpaket anfordern" }).click();
+  await expect(page.getByLabel("Straße und Hausnummer")).toHaveAttribute("aria-invalid", "true");
+  await pruefeAxe(page, "Kontakt Musterpaket mit Fehlern");
+});
+
+test("Für Hersteller & Partner", async ({ page }) => {
+  await page.goto("/partner");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.getByRole("radio", { name: /Produkt für unser Sortiment/ }).check();
+  await pruefeAxe(page, "Partner");
+});
+
 test("Produktseite mit Galerie oder Symbolbild", async ({ page }) => {
   await page.goto("/produkte/honig");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

@@ -1,6 +1,7 @@
 // Lesbarer Text zu Protokolleinträgen – für die Seite „Protokoll“ und die Detailseite einer Aktion.
 import { type AdminRolle, type ProtokollEintrag, ROLLE_LABEL } from "@/data/admin";
 import { type AktionStatus, NOTIZ_TYP_LABEL, type NotizTyp, ZAHLUNGS_ART_LABEL, type ZahlungsArt } from "@/data/types";
+import { ANFRAGE_ART_LABEL, ANFRAGE_STATUS_LABEL, type AnfrageArt, type AnfrageStatus } from "@/lib/anfragen";
 import { STATUS_LABEL } from "@/lib/berechnungen";
 import { datum, euro } from "@/lib/utils";
 
@@ -39,6 +40,13 @@ export function detailText(e: ProtokollEintrag): string {
       return `${euro(Number(d.betrag))} · ${ZAHLUNGS_ART_LABEL[d.art as ZahlungsArt] ?? d.art} · ${datum(`${d.datum}T12:00:00Z`)}`;
     case "praemie_auszahlung_zurueckgenommen":
       return euro(Number(d.betrag));
+    case "anfrage_bearbeitet": {
+      const teile = [ANFRAGE_ART_LABEL[d.art as AnfrageArt] ?? String(d.art ?? "")];
+      if (d.status) teile.push(wechsel(d.status, (x) => ANFRAGE_STATUS_LABEL[x as AnfrageStatus] ?? String(x)));
+      if ("wiedervorlage" in d) teile.push(d.wiedervorlage ? `Wiedervorlage ${datum(`${d.wiedervorlage}T12:00:00Z`)}` : "Wiedervorlage entfernt");
+      if (d.notiz) teile.push("Notiz geändert");
+      return teile.join(" · ");
+    }
     case "notiz_angelegt":
       return NOTIZ_TYP_LABEL[d.typ as NotizTyp] ?? String(d.typ ?? "");
     case "nutzer_angelegt":

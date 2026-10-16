@@ -13,6 +13,7 @@ import type { AdminDaten } from "@/data/api";
 import type { AktionStatus, Bestellposition, Bestellung } from "@/data/types";
 import { getProdukt } from "@/data/produkte";
 import { AKTION_STATUS, AKTION_TYP_LABEL } from "@/data/types";
+import { ANFRAGE_ART_LABEL, ANFRAGE_STATUS_LABEL, anfrageOffen } from "@/lib/anfragen";
 import { aktionKennzahlen, aktionStatus, bestellWerte, lieferDatum, STATUS_LABEL, STATUS_TON, wegStand } from "@/lib/berechnungen";
 import { BESTAETIGUNG_STUNDEN } from "@/lib/brand";
 import { topProdukte as produktRangliste } from "@/lib/kennzahlen";
@@ -38,6 +39,7 @@ export default function AdminPage() {
     );
   }
   const { aktionen, bestellungen, kampagnen, kontaktanfragen: anfragen } = daten;
+  const offeneAnfragen = anfragen.filter((a) => anfrageOffen(a.status));
 
   const zeilen = aktionen.map((a) => {
     const k = aktionKennzahlen(a, bestellungen.filter((b) => b.aktionCode === a.code));
@@ -233,20 +235,26 @@ export default function AdminPage() {
           )}
         </Card>
         <Card>
-          <h2 className="text-xl font-bold">Kontaktanfragen ({anfragen.length})</h2>
-          {anfragen.length === 0 ? (
-            <Leerzustand className="mt-4" titel="Keine Anfragen" text="Anfragen aus dem Kontaktformular landen hier." />
+          <h2 className="text-xl font-bold">Anfragen</h2>
+          {offeneAnfragen.length === 0 ? (
+            <Leerzustand className="mt-4" titel="Nichts offen" text="Nachrichten, Rückrufe, Musterpakete und Partner-Anfragen landen hier." />
           ) : (
             <ul className="mt-4 divide-y divide-line">
-              {anfragen.map((a) => (
+              {offeneAnfragen.slice(0, 5).map((a) => (
                 <li key={a.id} className="py-3">
-                  <p className="font-semibold">{a.name} <span className="font-normal text-ink-muted">· {a.gruppe || "ohne Gruppe"}</span></p>
-                  <p className="text-sm text-ink-muted">{a.email} · {datumZeit(a.datum)}</p>
-                  <p className="mt-1 text-fliess">{a.nachricht}</p>
+                  <p className="font-semibold">
+                    {a.art === "partner" ? a.daten.firma : a.name} <span className="font-normal text-ink-muted">· {ANFRAGE_ART_LABEL[a.art]}</span>
+                  </p>
+                  <p className="text-sm text-ink-muted">{ANFRAGE_STATUS_LABEL[a.status]} · {datumZeit(a.datum)}</p>
                 </li>
               ))}
             </ul>
           )}
+          <p className="mt-3">
+            <Link href="/admin/anfragen" className="font-semibold text-primary hover:underline">
+              Alle Anfragen bearbeiten{offeneAnfragen.length > 0 && ` (${offeneAnfragen.length} offen)`}
+            </Link>
+          </p>
         </Card>
       </div>
 
