@@ -106,7 +106,10 @@ Dashboard, Bearbeitung und Budgetprüfung unter `/admin/kampagnen`.
 
 ## Hosting (Empfehlung)
 
-**Für den Start: Vercel Pro + Neon (beide in Frankfurt).** Kein Server zu pflegen, Deploy per Git-Push.
+**Derzeit laufen Produktion und Staging auf einem Raspberry Pi** – siehe „Raspberry Pi: Produktion und Staging“. Die
+folgenden Varianten sind der Weg, wenn das Volumen dafür zu groß wird (Umzug: Backup einspielen, Variablen übernehmen).
+
+**Vercel Pro + Neon (beide in Frankfurt).** Kein Server zu pflegen, Deploy per Git-Push.
 
 1. Neon-Projekt anlegen, Region **Frankfurt (aws-eu-central-1)**, Verbindungs-URL kopieren (`…?sslmode=require`).
 2. Repository bei Vercel importieren; Funktions-Region **Frankfurt (fra1)** einstellen.
@@ -128,34 +131,105 @@ Den Lösch-Cron dort als „Scheduled Task“ anlegen (siehe „Löschkonzept“
 
 Überwachung, Backups, Wiederherstellung, Mail-Zustellbarkeit und die **Checkliste für den Livegang**: [`docs/betrieb.md`](docs/betrieb.md).
 
-## Beta auf dem Raspberry Pi
+## Raspberry Pi: Produktion und Staging
 
-Die Beta fürs Team läuft auf einem Raspberry Pi (64-Bit Raspberry Pi OS, Node 22, PostgreSQL lokal) unter
-`/opt/sparschwabe`, öffentlich erreichbar über **Tailscale Funnel** (`https://<name>.ts.net`, HTTPS ohne Portfreigabe).
-Konfiguration in `/opt/sparschwabe/.env.production` (nie committen, steht in `.gitignore`), mit `UMGEBUNG=staging`.
+Produktion und Staging laufen als zwei getrennte Installationen auf einem Raspberry Pi 5 (64-Bit Raspberry Pi OS,
+Node 22, PostgreSQL 17 lokal). Beide Apps lauschen nur auf `127.0.0.1`.
 
-**Automatisches Ausrollen:** Jeder Push auf `main` läuft durch die CI; ist sie grün, rollt der Workflow
-`.github/workflows/deploy-pi.yml` genau diesen Commit auf den Pi aus (`scripts/deploy-pi.sh`: holen, `npm ci` nur bei
-geändertem `package-lock.json`, Build mit Migrationen, Dienst neu starten, `/api/health` prüfen). Schlägt der Build
-fehl, wird der Dienst nicht neu gestartet. Ergebnis unter GitHub → Actions → „Deploy Pi“; von Hand dort mit
-„Run workflow“ oder auf dem Pi mit `/opt/sparschwabe/scripts/deploy-pi.sh`.
+| | Staging | Produktion |
+|---|---|---|
+| Ordner | `/opt/sparschwabe-staging` | `/opt/sparschwabe-produktion` |
+| Dienst (systemd), Port | `sparschwabe-staging`, 3000 | `sparschwabe-produktion`, 3001 |
+| Öffentlich über | Tailscale Funnel (`https://<name>.ts.net`) | Cloudflare Tunnel (`https://www.<domain>`) |
+| Datenbank | `sparschwabe` | `sparschwabe_produktion` (eigene Rolle, Staging kommt nicht hinein) |
+| Ausrollen | automatisch bei grüner CI auf `main` | nur per Release-Tag `v*` |
+| Backups | – | täglich 02:30, lokal + verschlüsselt außer Haus |
 
-Einmalig auf dem Pi einzurichten:
+Konfiguration jeweils in `<Ordner>/.env.production` (nie committen, steht in `.gitignore`), mit `UMGEBUNG=staging` bzw.
+`UMGEBUNG=produktion`.
 
-1. App als systemd-Dienst `sparschwabe` (`ExecStart=/usr/bin/npm start -- -H 127.0.0.1 -p 3000`,
-   `EnvironmentFile=/opt/sparschwabe/.env.production`) und `tailscale funnel --bg 3000`.
-2. Neustart ohne Passwort, nur für diesen einen Befehl:
-   `echo 'daniel ALL=(root) NOPASSWD: /usr/bin/systemctl restart sparschwabe, /usr/bin/systemctl restart sparschwabe.service' | sudo tee /etc/sudoers.d/sparschwabe-restart && sudo chmod 440 /etc/sudoers.d/sparschwabe-restart && sudo visudo -cf /etc/sudoers.d/sparschwabe-restart`
-3. GitHub-Runner (Repo → Settings → Actions → Runners → „New self-hosted runner“, Linux ARM64) unter dem Nutzer, dem
-   `/opt/sparschwabe` gehört, mit Label `pi` registrieren (`./config.sh … --labels pi`) und als Dienst starten
+**Staging ausrollen:** Jeder Push auf `main` läuft durch die CI; ist sie grün, rollt „Deploy Staging“
+(`.github/workflows/deploy-staging.yml`) genau diesen Commit aus. Von Hand: Actions → „Deploy Staging“ → „Run workflow“.
+
+**Produktion ausrollen (Release):** erst auf Staging prüfen (Ablauf unter „Staging (Testumgebung)“), dann
+
+- GitHub → Releases → „Draft a new release“ → neuer Tag, z. B. `v1.2.0`, auf `main` → „Publish release“, oder
+- `git tag v1.2.0 && git push origin v1.2.0`.
+
+„Deploy Produktion“ (`.github/workflows/deploy-produktion.yml`) rollt den Tag nur aus, wenn sein Commit auf `main` liegt
+und die CI für genau diesen Commit grün war (läuft sie noch, wartet der Workflow bis zu 20 Minuten).
+
+**Rollback:** Actions → „Deploy Produktion“ → „Run workflow“ → älteren Tag eintragen. Migrationen werden dabei nicht
+zurückgedreht: Der ältere Code läuft mit dem neueren Schema, deshalb Migrationen nur additiv. Eine Migration, die Spalten
+löscht oder umbenennt, kommt erst in ein Release, wenn kein älteres Release sie mehr braucht.
+
+**Was beim Ausrollen passiert** (`scripts/deploy-pi.sh`, für beide gleich): Stand holen (muss auf `main` liegen),
+`npm ci` nur bei geändertem `package-lock.json`, Build mit Migrationen in den gerade **nicht** laufenden Build-Ordner
+(`.next-a` bzw. `.next-b` – die Seite bleibt während des Builds erreichbar), Dienst neu starten, `/api/health` muss mit
+dem neuen Commit antworten. Sonst läuft automatisch wieder der alte Stand. Was gerade läuft: `<Ordner>/.stand` bzw.
+`commit` in `/api/health`. Von Hand auf dem Pi:
+
+```bash
+/opt/sparschwabe-staging/scripts/deploy-pi.sh
+APP_ORDNER=/opt/sparschwabe-produktion DIENST=sparschwabe-produktion HEALTH_URL=http://127.0.0.1:3001/api/health \
+  /opt/sparschwabe-produktion/scripts/deploy-pi.sh v1.2.0
+```
+
+**Crons und Backup** (crontab des App-Nutzers, Ausgabe: `journalctl -t sparschwabe-cron`):
+`scripts/pi/backup-produktion.sh` um 02:30, `scripts/pi/cron.sh <instanz> loeschen|erinnerungen` um 03:00/07:00
+(Staging) bzw. 03:05/07:05 (Produktion). Die Skripte lesen `CRON_SECRET` aus der jeweiligen `.env.production`; dort
+stehen auch die Heartbeat-Adressen (`HEARTBEAT_*`) und das Backup-Ziel (`BACKUP_KOPIE_ZIEL`, `BACKUP_AGE_EMPFAENGER`).
+Backups und Wiederherstellung: [`docs/betrieb.md`](docs/betrieb.md).
+
+**Einrichtung** (einmalig; das Skript ist mehrfach ausführbar):
+
+1. Pi mit Raspberry Pi OS (64 Bit), Node 22, PostgreSQL und Tailscale; Staging-Ordner mit `.env.production`
+   (`UMGEBUNG=staging`) und `tailscale funnel --bg 3000`.
+2. GitHub-Runner (Repo → Settings → Actions → Runners → „New self-hosted runner“, Linux ARM64) unter dem Nutzer, dem die
+   Ordner gehören, mit Label `pi` registrieren (`./config.sh … --labels pi`) und als Dienst starten
    (`sudo ./svc.sh install && sudo ./svc.sh start`). Nur für private Repositories – bei einem öffentlichen Repository
    könnte fremder Code aus Pull Requests auf dem Pi laufen.
-4. Crons per `crontab -e`:
-   `0 3 * * * . /opt/sparschwabe/.env.production && curl -fsS -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/loeschen`
-   (dasselbe um 7 Uhr für `/api/cron/erinnerungen`).
+3. `sudo bash scripts/pi/einrichten.sh`: Pakete (`age`, `unattended-upgrades`, `cloudflared`), beide Dienste,
+   Produktions-Datenbank und -`.env.production` (Zufallswerte für Datenbank-Passwort und `CRON_SECRET`), sudo-Regel für
+   den Neustart ohne Passwort, Backup-Ordner, crontab. Eine alte Beta-Einrichtung (`/opt/sparschwabe`, Dienst
+   `sparschwabe`) zieht dabei nach Staging um.
+4. `/opt/sparschwabe-produktion/.env.production` vervollständigen, ersten Release-Tag setzen.
+5. Domain und Cloudflare Tunnel (unten), Backup außer Haus (`docs/betrieb.md` → „Backups“).
 
-Hinter dem Proxy kommt die Anfrage als `localhost:3000` an; Weiterleitungen nutzen deshalb `X-Forwarded-Host`
-(`src/middleware.ts`). `IP_KOPFZEILE` bleibt leer.
+Hinter Funnel und Tunnel kommen Anfragen als `127.0.0.1:<port>` an; Weiterleitungen nutzen deshalb `X-Forwarded-Host`
+(`src/middleware.ts`). `IP_KOPFZEILE`: auf Staging leer (Funnel hängt die Client-IP an `x-forwarded-for` an), in
+Produktion `cf-connecting-ip` – erst setzen, wenn der Tunnel steht.
+
+### Domain und Cloudflare Tunnel (Produktion)
+
+Der Tunnel baut eine ausgehende Verbindung zu Cloudflare auf – keine Portfreigabe am Router, die Heim-IP bleibt verborgen.
+
+1. Domain bei Cloudflare hinzufügen (Free-Tarif reicht), Nameserver beim Registrar auf die von Cloudflare umstellen.
+2. Auf dem Pi als App-Nutzer: `cloudflared tunnel login` (Link im Browser öffnen, Domain wählen),
+   `cloudflared tunnel create sparschwabe-produktion`, dann `cloudflared tunnel route dns sparschwabe-produktion www.<domain>`
+   und dasselbe für `<domain>`.
+3. Zugangsdatei `~/.cloudflared/<tunnel-id>.json` nach `/etc/cloudflared/` kopieren und `/etc/cloudflared/config.yml`
+   anlegen, danach `sudo cloudflared service install` (Dienst `cloudflared`, startet beim Booten):
+
+   ```yaml
+   tunnel: <tunnel-id>
+   credentials-file: /etc/cloudflared/<tunnel-id>.json
+   ingress:
+     - hostname: www.<domain>
+       service: http://127.0.0.1:3001
+     - hostname: <domain>
+       service: http://127.0.0.1:3001
+     - service: http_status:404
+   ```
+
+4. Im Cloudflare-Dashboard: Redirect Rule `<domain>` → `https://www.<domain>` (301), „Always Use HTTPS“ an; Rocket
+   Loader, E-Mail-Adressen-Verschleierung und Web Analytics aus; keine Cache-Regel „Cache Everything“. Mail-Einträge
+   (SPF, DKIM, DMARC, Bounce) als **„DNS only“** (graue Wolke), sonst schlägt die Prüfung beim Mail-Dienst fehl.
+5. In der `.env.production` der Produktion `NEXT_PUBLIC_SITE_URL=https://www.<domain>`, `IP_KOPFZEILE=cf-connecting-ip`
+   und die Mail-Werte setzen, neu ausrollen (Run workflow mit dem laufenden Tag).
+
+Cloudflare ist ein US-Anbieter, bei dem die verschlüsselte Verbindung endet: in der Datenschutzerklärung als
+Auftragsverarbeiter mit Drittlandübermittlung (USA) nennen.
 
 ## Staging (Testumgebung)
 
@@ -612,6 +686,7 @@ Pflichtangaben stoppen zusätzlich `npm run dev` und `npm run build` mit einer L
 | Start-Assistent, Textvorlagen, Druckmaterial | `src/lib/startAssistent.ts`, `src/lib/vorlagen.ts`, `src/lib/qr.ts`, `src/components/QrCode.tsx`, `src/app/(site)/aktion/[code]/StartAssistent.tsx`, `src/app/(site)/aktion/[code]/Materialien.tsx`, `src/app/druck/[code]/`, `src/app/api/aktionen/[code]/start/` |
 | Kennzahlen, Deckungsbeitrag, Kalkulationsannahmen | `src/lib/kennzahlen.ts`, `src/server/kalkulation.ts`, `src/app/api/admin/kennzahlen/`, `src/app/admin/(bereich)/kennzahlen/`, `kennzahlenAlsCsv` in `src/lib/csv.ts` |
 | Betrieb: Health-Check, Logging, Fehlerberichte, Mail-Protokoll, Staging, Backups | `src/app/api/health/`, `src/server/log.ts`, `src/server/fehlerbericht.ts`, `src/lib/bereinigen.ts`, `src/instrumentation.ts`, `src/components/FehlerMelder.tsx`, `src/app/api/fehler/`, `src/server/betrieb.ts`, `src/app/admin/(bereich)/betrieb/`, `src/lib/umgebung.ts`, `scripts/backup.sh`, `scripts/wiederherstellen.sh`, `docs/betrieb.md` |
+| Raspberry Pi: Ausrollen, Einrichtung, Crons | `.github/workflows/deploy-staging.yml`, `.github/workflows/deploy-produktion.yml`, `scripts/deploy-pi.sh`, `scripts/pi/` |
 | Designsystem: Tokens, Bausteine, Schriften | `src/app/globals.css`, `src/components/ui/`, `src/app/schriften.ts`, `docs/design.md` |
 | Produktbilder und Galerie | `src/components/ProduktBild.tsx`, `src/components/ProduktGalerie.tsx`, `public/produkte/` |
 | Browser-Tests, Ladezeit-Messung | `playwright.config.ts`, `tests/e2e/`, `scripts/e2e-server.mjs`, `scripts/ladezeit-messen.mjs` |

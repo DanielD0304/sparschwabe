@@ -3,11 +3,14 @@
 #
 #   ZIEL_DATABASE_URL=postgres://…/sparschwabe_wiederhergestellt scripts/wiederherstellen.sh /var/backups/sparschwabe/sparschwabe-….dump
 #
+# Verschlüsselte Kopie von außer Haus (*.dump.age): zusätzlich AGE_SCHLUESSEL=<Datei mit dem privaten age-Schlüssel>.
+# Entschlüsselt wird in eine temporäre Datei, die am Ende gelöscht wird.
+#
 # Bewusst eine eigene Variable statt DATABASE_URL: Wiederhergestellt wird zuerst in eine neue, leere Datenbank (oder auf
 # Staging), geprüft, und erst dann umgeschaltet. In eine Datenbank mit Tabellen wird nur mit --ueberschreiben geschrieben.
 set -euo pipefail
 
-datei="${1:?Pfad zur .dump-Datei fehlt}"
+datei="${1:?Pfad zur .dump- bzw. .dump.age-Datei fehlt}"
 : "${ZIEL_DATABASE_URL:?ZIEL_DATABASE_URL fehlt}"
 ueberschreiben="${2:-}"
 
@@ -19,6 +22,14 @@ vorhanden="$(psql "$ZIEL_DATABASE_URL" -Atc "select count(*) from information_sc
 if [[ "$vorhanden" != "0" && "$ueberschreiben" != "--ueberschreiben" ]]; then
   echo "[wiederherstellen] Ziel enthält schon $vorhanden Tabellen. Abbruch (zum Ersetzen: --ueberschreiben anhängen)." >&2
   exit 1
+fi
+
+if [[ "$datei" == *.age ]]; then
+  : "${AGE_SCHLUESSEL:?AGE_SCHLUESSEL fehlt (Datei mit dem privaten age-Schlüssel)}"
+  klar="$(mktemp)"
+  trap 'rm -f "$klar"' EXIT
+  age --decrypt --identity "$AGE_SCHLUESSEL" --output "$klar" "$datei"
+  datei="$klar"
 fi
 
 pg_restore --clean --if-exists --no-owner --no-privileges --single-transaction --exit-on-error --dbname="$ZIEL_DATABASE_URL" "$datei"
