@@ -14,10 +14,13 @@ Daten zurückholt. Ganz unten steht die Checkliste für den Livegang.
 Staging bekommt eine **eigene Datenbank** (nie die Produktionsdatenbank) und ein eigenes `CRON_SECRET`. Wie Staging
 eingerichtet wird, steht im README unter „Staging (Testumgebung)“.
 
-Die **Team-Beta auf dem Raspberry Pi** ist eine Staging-Installation: Jeder grüne Push auf `main` wird automatisch
-ausgerollt (`.github/workflows/deploy-pi.yml` → `scripts/deploy-pi.sh`). Läuft ein Deployment rot, schickt GitHub eine
-Mail; der Dienst läuft dann mit dem vorherigen Stand weiter, falls schon der Build fehlschlug. Einrichtung und
-Handgriffe: README unter „Beta auf dem Raspberry Pi“.
+**Produktion und Staging laufen auf einem Raspberry Pi**, als zwei Installationen mit eigener Datenbank, eigenem
+Dienst und eigener `.env.production` (`/opt/sparschwabe-staging`, Port 3000, Tailscale Funnel;
+`/opt/sparschwabe-produktion`, Port 3001, Cloudflare Tunnel). Staging rollt jeden grünen Push auf `main` automatisch aus
+(„Deploy Staging“), Produktion nur einen Release-Tag `v*` („Deploy Produktion“). Beide über `scripts/deploy-pi.sh`:
+Build in den gerade nicht laufenden Ordner, Neustart, Health-Check mit Commit, bei Fehlschlag zurück auf den alten Stand.
+Läuft ein Deployment rot, schickt GitHub eine Mail. Einrichtung, Release und Rollback: README unter
+„Raspberry Pi: Produktion und Staging“.
 
 Unter `/admin/betrieb` zeigt der interne Bereich Umgebung, Version, Datenbank, Fehlerdienst und **Konfigurationshinweise**
 (was für diese Umgebung fehlt oder falsch aussieht).
@@ -119,6 +122,25 @@ Backups enthalten alle personenbezogenen Daten. Speicherorte nur in der EU, Zugr
 Aufbewahrung **30 Tage**; danach sind auch die durch das Löschkonzept anonymisierten Daten aus allen Backups verschwunden
 (in der Datenschutzerklärung erwähnen).
 
+### Variante Pi (derzeit): Raspberry Pi + Hetzner Storage Box
+
+1. `scripts/pi/backup-produktion.sh` läuft täglich um 02:30 (crontab aus `scripts/pi/einrichten.sh`), ruft
+   `scripts/backup.sh` mit den Werten aus `/opt/sparschwabe-produktion/.env.production` auf und meldet sich bei
+   `HEARTBEAT_BACKUP` (bei Fehlern mit `/fail`). Lokal liegen die Dumps in `/var/backups/sparschwabe` (30 Tage).
+2. **Außer Haus nur verschlüsselt:** Mit `BACKUP_AGE_EMPFAENGER=age1…` (öffentlicher Schlüssel) verschlüsselt das Skript
+   jeden Dump mit [age](https://age-encryption.org) nach `aussen/` und spiegelt diesen Ordner nach `BACKUP_KOPIE_ZIEL`
+   (`rsync --delete` nur für `sparschwabe-*.dump.age*`) – am Ziel gelten damit dieselben 30 Tage. Der **private Schlüssel
+   liegt nicht auf dem Pi**, sondern im Passwort-Manager (und ausgedruckt an einem sicheren Ort): Ohne ihn lässt sich
+   keine Kopie wiederherstellen. Schlüsselpaar einmalig erzeugen: `age-keygen -o schluessel.txt` (Ausgabe „Public key“ =
+   `BACKUP_AGE_EMPFAENGER`), `schluessel.txt` danach vom Pi entfernen.
+3. **Hetzner Storage Box** (Standort Deutschland, AVV in der Hetzner-Konsole): SSH-Schlüssel des App-Nutzers dort
+   hinterlegen, in `~/.ssh/config` einen Host `storagebox` mit `HostName u123456.your-storagebox.de`, `User u123456`,
+   `Port 23` (rsync läuft nur über Port 23) anlegen, `BACKUP_KOPIE_ZIEL=storagebox:sparschwabe/`. In der Konsole
+   **automatische Snapshots** einschalten (z. B. täglich, 14 Tage): Sie schützen davor, dass ein versehentlich geleerter
+   lokaler Ordner per Spiegelung auch die Kopien löscht.
+4. Was nicht drin ist: Code und Konfiguration (liegt in GitHub bzw. gehört in den Passwort-Manager – die beiden
+   `.env.production` dort ablegen) und die Staging-Datenbank (Testdaten).
+
 ### Variante A: Vercel + Neon
 
 1. **Neon Point-in-Time-Restore:** Neon hält einen Änderungsverlauf, aus dem sich jeder Zeitpunkt als neuer Branch
@@ -146,7 +168,8 @@ Aufbewahrung **30 Tage**; danach sind auch die durch das Löschkonzept anonymisi
 
 - Erstellt `sparschwabe-JJJJMMTT-hhmmss.dump` (pg_dump Custom-Format) plus `.sha256`, prüft das Inhaltsverzeichnis
   (Tabellen `aktionen`, `bestellungen`, `teilnehmer`, `rechnungen` vorhanden), kopiert optional weg und löscht lokal
-  Dumps älter als `BACKUP_TAGE` (Standard 30).
+  Dumps älter als `BACKUP_TAGE` (Standard 30). Mit `BACKUP_AGE_EMPFAENGER` geht nur die verschlüsselte Fassung weg
+  (siehe „Variante Pi“).
 - `pg_dump` muss mindestens die Version des Datenbankservers haben (Neon/Coolify-Postgres-Version prüfen,
   z. B. `apt install postgresql-client-16`).
 - Der Ordner wird mit `umask 077` angelegt; nur der Backup-Nutzer liest ihn.
@@ -165,7 +188,13 @@ Produktionsdatenbank.
 createdb "postgres://…/sparschwabe_wiederhergestellt"
 # 2. zurückspielen – prüft die .sha256, bricht ab, wenn das Ziel schon Tabellen hat (ersetzen nur mit --ueberschreiben)
 ZIEL_DATABASE_URL='postgres://…/sparschwabe_wiederhergestellt' scripts/wiederherstellen.sh /var/backups/sparschwabe/sparschwabe-20261011-023000.dump
+# Verschlüsselte Kopie von der Storage Box: privaten age-Schlüssel nur für die Dauer der Wiederherstellung auf den Rechner
+ZIEL_DATABASE_URL='postgres://…' AGE_SCHLUESSEL=/pfad/schluessel.txt scripts/wiederherstellen.sh sparschwabe-20261011-023000.dump.age
 ```
+
+Auf dem Pi die leere Datenbank als `postgres` anlegen (`sudo -u postgres createdb -O sparschwabe_produktion
+sparschwabe_wiederhergestellt`) und zum Prüfen Staging kurz darauf zeigen lassen – Staging verschickt Mails nur an
+`STAGING_MAIL_AN`. Danach Staging zurückstellen und die Probe-Datenbank löschen (`dropdb`).
 
 Das Skript gibt am Ende die Zeilenzahl jeder Tabelle aus. Dann:
 
@@ -188,7 +217,8 @@ In Neon einen Branch zum gewünschten Zeitpunkt anlegen, dessen Verbindungs-URL 
 `scripts/backup-pruefen.sh` läuft in der CI (Job `backup`) gegen ein echtes Postgres 16: Migrationen einspielen,
 Testdaten anlegen, `backup.sh`, `wiederherstellen.sh` in eine leere Datenbank, Zeilenzahlen aller Tabellen und Zahl der
 Migrationen vergleichen, und prüfen, dass eine zweite Wiederherstellung in die gefüllte Datenbank ohne
-`--ueberschreiben` abbricht.
+`--ueberschreiben` abbricht. Ebenso für die verschlüsselte Kopie: Am Kopie-Ziel liegt nur `*.dump.age`, zu alte Kopien
+verschwinden dort, fremde Dateien bleiben, und die Wiederherstellung mit dem age-Schlüssel ergibt dieselben Zeilen.
 
 ### Probe auf Staging (vor dem Livegang, danach alle 6 Monate)
 
@@ -205,6 +235,12 @@ Einmal den ganzen Ablauf mit einem echten Backup durchspielen und hier eintragen
 | `/api/cron/loeschen` | 03:00 | Löschfrist (Paket 08), verfallene Bestellungen, altes Mail-Protokoll |
 | `/api/cron/erinnerungen` | 07:00 | Erinnerung Lieferadresse (Paket 11) |
 | `scripts/backup.sh` | 02:30 | Backup (nur Variante mit eigenem Server/Cron) |
+
+Raspberry Pi: crontab des App-Nutzers aus `scripts/pi/einrichten.sh` – `scripts/pi/cron.sh <instanz> <route>` für
+beide Instanzen (Produktion fünf Minuten nach Staging), `scripts/pi/backup-produktion.sh` um 02:30; Zeiten in der
+Zeitzone des Pi. Ausgabe: `journalctl -t sparschwabe-cron`. Mit `HEARTBEAT_CRON_LOESCHEN`, `HEARTBEAT_CRON_ERINNERUNGEN`
+und `HEARTBEAT_BACKUP` in der `.env.production` der Produktion meldet jeder Lauf Erfolg oder Fehler an einen
+Heartbeat-Dienst (z. B. healthchecks.io), der Alarm schlägt, wenn ein Lauf fehlschlägt oder ausbleibt.
 
 Vercel: `vercel.json`. Coolify: Scheduled Tasks mit
 `curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://www.eure-domain.de/api/cron/loeschen` (bzw. `…/erinnerungen`).
@@ -241,8 +277,9 @@ Ergebnis steht im Log (`cron_loeschen`, `cron_erinnerungen`) und beim Lösch-Cro
 
 **Backups**
 
-- [ ] Neon-Verlauf bzw. Coolify-Backups auf 30 Tage
-- [ ] `scripts/backup.sh` läuft täglich, Kopie an zweitem Ort in der EU, Heartbeat-Überwachung
+- [ ] Neon-Verlauf bzw. Coolify-Backups auf 30 Tage (Pi: entfällt)
+- [ ] `scripts/backup.sh` läuft täglich, Kopie an zweitem Ort in der EU, Heartbeat-Überwachung (Pi: verschlüsselt auf
+      der Storage Box, dort automatische Snapshots an)
 - [ ] Wiederherstellung einmal auf Staging durchgespielt und oben eingetragen
 
 **Monitoring**
@@ -256,8 +293,19 @@ Ergebnis steht im Log (`cron_loeschen`, `cron_erinnerungen`) und beim Lösch-Cro
 - [ ] `/api/cron/loeschen` und `/api/cron/erinnerungen` laufen täglich (Vercel: `vercel.json` aktiv; Coolify: Scheduled Tasks)
 - [ ] Am Tag nach dem Livegang im Protokoll (`/admin/protokoll`) einen Eintrag „Löschfrist angewendet“ von „System“ sehen
 
+**Raspberry Pi**
+
+- [ ] System und Datenbank auf SSD (nicht SD-Karte), Boot-Reihenfolge SSD zuerst
+- [ ] `sparschwabe-produktion`, `sparschwabe-staging`, `cloudflared`, `postgresql` und der GitHub-Runner laufen nach
+      `sudo reboot` von selbst wieder; der Uptime-Alarm kommt beim Neustart und wird wieder grün
+- [ ] Erstes Release per Tag ausgerollt, Rollback per „Run workflow“ einmal ausprobiert
+- [ ] `IP_KOPFZEILE=cf-connecting-ip` erst, wenn die App nur noch über den Tunnel erreichbar ist
+- [ ] Sicherheitsupdates automatisch (`unattended-upgrades`), SSH nur mit Schlüssel
+- [ ] Beide `.env.production` und der private age-Schlüssel im Passwort-Manager
+
 **Recht und Verträge (nicht im Code)**
 
-- [ ] AVV mit Hoster, Datenbank, Mail-Dienst, Fehlerdienst, ggf. Monitoring
+- [ ] AVV mit Hoster, Datenbank, Mail-Dienst, Fehlerdienst, ggf. Monitoring (auf dem Pi: Cloudflare, Hetzner Storage Box)
 - [ ] Datenschutzerklärung nennt Fehlerdienst, Mail-Dienst, Hoster, Backup-Aufbewahrung (30 Tage) und Mail-Protokoll
+      (auf dem Pi: Cloudflare als Auftragsverarbeiter mit Drittland USA, Backups bei Hetzner)
 - [ ] Rechtstexte final (keine `[Platzhalter: …]` mehr)

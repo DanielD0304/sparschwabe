@@ -3,6 +3,13 @@ node_modules
 .next-betrieb
 .next-e2e
 
+# Raspberry Pi (scripts/deploy-pi.sh): abwechselnde Build-Ordner, laufender Stand, Sperre
+.next-a
+.next-b
+.stand
+.stand.*
+.deploy.lock
+
 # Browser-Tests (Playwright)
 test-results/
 playwright-report/

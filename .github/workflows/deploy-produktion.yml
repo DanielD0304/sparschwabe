@@ -1,0 +1,64 @@
+# Rollt die Produktion aus (Raspberry Pi, /opt/sparschwabe-produktion, Port 3001) – nur per Release-Tag, nie bei
+# einem normalen Push. Ausgerollt wird nur ein Commit, der auf main liegt und für den die CI grün war.
+#
+#   Release:  GitHub → Releases → „Draft a new release“ → neuen Tag v1.2.0 auf main → „Publish release“
+#             (oder: git tag v1.2.0 && git push origin v1.2.0)
+#   Rollback: Actions → „Deploy Produktion“ → „Run workflow“ → älteren Tag eintragen
+#
+# Läuft auf dem selbst gehosteten Runner auf dem Pi (Label „pi“); die Arbeit macht scripts/deploy-pi.sh.
+# Einrichtung: README → „Raspberry Pi: Produktion und Staging“.
+name: Deploy Produktion
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag, der ausgerollt werden soll (z. B. v1.2.0)"
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+# Eigene Gruppe, damit ein Staging-Push nie ein wartendes Produktions-Deployment verwirft (siehe deploy-staging.yml)
+concurrency:
+  group: deploy-produktion
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: [self-hosted, pi]
+    timeout-minutes: 45
+    env:
+      APP_ORDNER: /opt/sparschwabe-produktion
+      DIENST: sparschwabe-produktion
+      HEALTH_URL: http://127.0.0.1:3001/api/health
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - name: Stand prüfen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git -C "$APP_ORDNER" fetch --quiet --tags --force origin
+          commit="$(git -C "$APP_ORDNER" rev-parse --verify --quiet "refs/tags/$TAG^{commit}")" \
+            || { echo "::error::Den Tag $TAG gibt es nicht"; exit 1; }
+          git -C "$APP_ORDNER" merge-base --is-ancestor "$commit" origin/main \
+            || { echo "::error::$TAG (${commit:0:7}) liegt nicht auf main"; exit 1; }
+          # Grüner CI-Lauf für genau diesen Commit. Wurde gerade erst getaggt, läuft die CI evtl. noch – bis zu 20 Minuten warten.
+          url="$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$commit&status=success&per_page=1"
+          for i in $(seq 1 40); do
+            anzahl="$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$url" \
+              | node -e 'let s="";process.stdin.on("data",(d)=>(s+=d)).on("end",()=>console.log(JSON.parse(s).total_count))' \
+              || echo 0)"
+            [ "$anzahl" -gt 0 ] && break
+            [ "$i" = 40 ] && { echo "::error::Für ${commit:0:7} gibt es keinen grünen CI-Lauf"; exit 1; }
+            echo "Warte auf grüne CI für ${commit:0:7} …"
+            sleep 30
+          done
+          echo "COMMIT=$commit" >> "$GITHUB_ENV"
+          # Immer die Fassung des Skripts von main ausführen – auch beim Rollback auf einen älteren Tag
+          git -C "$APP_ORDNER" show origin/main:scripts/deploy-pi.sh > "$RUNNER_TEMP/deploy-pi.sh"
+      - name: Ausrollen
+        run: bash "$RUNNER_TEMP/deploy-pi.sh" "$COMMIT"

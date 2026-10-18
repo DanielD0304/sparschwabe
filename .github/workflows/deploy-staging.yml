@@ -1,0 +1,46 @@
+# Rollt main auf Staging aus (Raspberry Pi, /opt/sparschwabe-staging, Port 3000) – nur wenn die CI für genau diesen
+# Commit grün ist. Produktion rollt nur per Release-Tag aus: .github/workflows/deploy-produktion.yml.
+# Läuft auf dem selbst gehosteten Runner auf dem Pi (Label „pi“); die Arbeit macht scripts/deploy-pi.sh.
+# Einrichtung: README → „Raspberry Pi: Produktion und Staging“. Von Hand: Actions → „Deploy Staging“ → „Run workflow“.
+name: Deploy Staging
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Nie zwei Staging-Deployments gleichzeitig und kein Abbruch mitten im Build – ein neuerer Push wartet.
+# Eigene Gruppe: In einer gemeinsamen Gruppe mit Produktion würde ein neuer Push ein wartendes Produktions-Deployment
+# verwerfen. Gleichzeitig laufen die beiden trotzdem nie – es gibt nur einen Runner.
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: [self-hosted, pi]
+    timeout-minutes: 30
+    env:
+      APP_ORDNER: /opt/sparschwabe-staging
+      DIENST: sparschwabe-staging
+      HEALTH_URL: http://127.0.0.1:3000/api/health
+      # CI-Läufe können sich überholen – ältere Stände als den laufenden nicht ausrollen
+      NUR_VORWAERTS: "1"
+      COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      # Immer die Fassung des Skripts von main ausführen (auch beim allerersten Mal, wenn es im Ordner noch fehlt).
+      # Den Stand selbst holt das Skript.
+      - name: Skript holen
+        run: |
+          git -C "$APP_ORDNER" fetch --quiet origin
+          git -C "$APP_ORDNER" show origin/main:scripts/deploy-pi.sh > "$RUNNER_TEMP/deploy-pi.sh"
+      - name: Ausrollen
+        run: bash "$RUNNER_TEMP/deploy-pi.sh" "$COMMIT"
