@@ -22,9 +22,9 @@ export function ElternbriefBlatt({ aktion, url, herkunft, erreicht, stand }: { a
       {brief.absaetze.map((a) => <p key={a} className="mt-3">{a}</p>)}
 
       <div className="druck-block mt-6 flex items-center gap-6 rounded-feld border-2 border-ink p-5 print:rounded-[3mm]">
-        <QrCode wert={url} label={`QR-Code zum Sammel-Link: ${url}`} className="w-32 shrink-0 print:w-[34mm]" />
+        <QrCode wert={url} label={`QR-Code zum Gruppen-Link: ${url}`} className="w-32 shrink-0 print:w-[34mm]" />
         <div className="min-w-0 flex-1">
-          <p className="font-bold">Hier bestellen</p>
+          <p className="font-bold">Hier mitmachen und den eigenen Bestell-Link holen</p>
           <p className="tabular font-semibold break-all">{kurzLink(url)}</p>
           <p className="mt-1">Bestellschluss: <strong className="tabular">{datum(aktion.endDatum)}</strong></p>
           <ZielBalken ziel={aktion.zielbetrag} erreicht={erreicht} stand={stand} className="mt-3 text-sm print:text-[9pt]" />

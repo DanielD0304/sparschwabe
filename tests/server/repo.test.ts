@@ -85,23 +85,24 @@ describe("repo (PGlite)", () => {
     await ablehnung(teilnehmerEintragen("XXXXXX", "Lea M."), 404);
   });
 
-  it("speichert Bestellungen über persönlichen Link, Sammel-Link und Haustür", async () => {
+  it("speichert Bestellungen über persönlichen Link und Haustür – ohne Person nicht", async () => {
     const { aktion } = await aktionAnlegen(neueAktion());
     const lea = await teilnehmerEintragen(aktion.code, "Lea M.");
     const besteller = { name: "Oma Erna", email: "erna@example.org" };
 
     const persoenlich = await bestellungSpeichern({ code: aktion.code, teilnehmerId: lea.id, besteller, positionen: [{ produktId: "honig", menge: 2 }], quelle: "sammellink" });
-    const direkt = await bestellungSpeichern({ code: aktion.code, teilnehmerId: null, besteller, positionen: [{ produktId: "duftkerze", menge: 1 }], quelle: "sammellink" });
+    await ablehnung(bestellungSpeichern({ code: aktion.code, teilnehmerId: null, besteller, positionen: [{ produktId: "duftkerze", menge: 1 }], quelle: "sammellink" }), 400);
+    await ablehnung(bestellungSpeichern({ code: aktion.code, teilnehmerSchluessel: "gibt-es-nicht", besteller, positionen: [{ produktId: "duftkerze", menge: 1 }], quelle: "sammellink" }), 400);
+    await ablehnung(bestellungSpeichern({ code: aktion.code, teilnehmerId: null, besteller, positionen: [{ produktId: "duftkerze", menge: 1 }], quelle: "haustuer" }), 400);
     await bestellungSpeichern({ code: aktion.code, teilnehmerId: lea.id, besteller, positionen: [{ produktId: "seife-set", menge: 1 }], quelle: "haustuer" });
 
     expect(persoenlich.bestellung).toMatchObject({ aktionCode: aktion.code, teilnehmerId: lea.id, besteller, positionen: [{ produktId: "honig", menge: 2 }] });
-    // Sammel-Link-Bestellungen zählen erst nach der Bestätigung per Mail (Paket 03)
+    // Online-Bestellungen zählen erst nach der Bestätigung per Mail (Paket 03)
     expect(await ladeBestellungen(aktion.code)).toHaveLength(1);
     await bestellungBestaetigen(persoenlich.zugriffsToken);
-    await bestellungBestaetigen(direkt.zugriffsToken);
     const alle = await ladeBestellungen(aktion.code);
-    expect(alle).toHaveLength(3);
-    expect(alle.map((b) => b.quelle)).toEqual(["sammellink", "sammellink", "haustuer"]);
+    expect(alle).toHaveLength(2);
+    expect(alle.map((b) => b.quelle)).toEqual(["sammellink", "haustuer"]);
   });
 
   it("lehnt Bestellungen mit fremden Teilnehmenden oder unbekannten Produkten ab", async () => {

@@ -97,6 +97,7 @@ export type AdminAktionDaten = {
 };
 
 export type StartseitenDaten = {
-  beispiele: { aktion: OeffentlicheAktion["aktion"]; kennzahlen: OeffentlicheAktion["kennzahlen"]; dashboardLink: string | null }[];
+  // bestellLink: persönlicher Link einer Demo-Person (bestellt wird nur über persönliche Links)
+  beispiele: { aktion: OeffentlicheAktion["aktion"]; kennzahlen: OeffentlicheAktion["kennzahlen"]; dashboardLink: string | null; bestellLink: string | null }[];
   kampagne: Kampagne | null;
 };

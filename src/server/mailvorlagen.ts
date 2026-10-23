@@ -159,7 +159,10 @@ export function aktionAngelegtMail(aktion: Aktion, token: string): Mail {
       bausteine: [
         `eure Aktion für ${aktion.gruppenname} ist angelegt. Aktionscode: ${aktion.code}`,
         { knopf: "1) Euer Dashboard", zusatz: "(nur für euch – nicht weiterleiten)", href: verwaltungslink(aktion, token) },
-        { link: `2) Link für alle Teilnehmenden – jede:r trägt sich mit Namen ein und bekommt den persönlichen Bestell-Link:`, href: `${SITE_URL}/mitmachen/${aktion.code}` },
+        {
+          link: `2) Euer Gruppen-Link – einfach in die WhatsApp-Gruppe schicken. Jede:r trägt sich mit Namen ein und bekommt den eigenen Bestell-Link für Familie und Freunde. Bestellt wird nur über diese persönlichen Links, damit jede Bestellung in der richtigen Tüte landet:`,
+          href: `${SITE_URL}/mitmachen/${aktion.code}`,
+        },
         `Bestellschluss: ${datum(aktion.endDatum)}. Danach liefern wir alle Bestellungen in einer Lieferung an dich, pro Person vorsortiert. Den Versand übernehmen wir.`,
         lieferHinweis(aktion),
         `Eure Bestellenden zahlen bar bei der Übergabe. Nach der Lieferung bekommst du unsere Rechnung und zahlst sie bar oder per Überweisung – eine Online-Zahlung gibt es nicht.`,

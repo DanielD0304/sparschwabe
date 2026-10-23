@@ -37,7 +37,8 @@ const neueAktion = (): NeueAktionDaten => ({
   schulleitungBestaetigtAm: null,
 });
 
-// Zwei Teilnehmende mit Haustür-Bestellungen, eine bestätigte und eine unbestätigte Sammel-Link-Bestellung
+// Zwei Teilnehmende mit Haustür-Bestellungen, eine bestätigte und eine unbestätigte Online-Bestellung ohne Zuordnung
+// (Altbestand aus der Zeit des allgemeinen Sammel-Links: neu geht das nicht mehr, deshalb Zuordnung danach entfernt)
 async function aufbau(status: "geliefert" | "eingekauft" = "geliefert") {
   const { aktion, token } = await aktionAnlegen(neueAktion());
   const anna = await teilnehmerEintragen(aktion.code, "Anna B.");
@@ -48,14 +49,16 @@ async function aufbau(status: "geliefert" | "eingekauft" = "geliefert") {
   const a2 = await haustuer(anna.id, "Herr Ott", 2);
   const b1 = await haustuer(ben.id, "Frau Lang", 3);
   const link = (
-    await bestellungSpeichern({ code: aktion.code, teilnehmerId: null, besteller: { name: "Opa Kurt", email: "kurt@example.org" }, positionen: [{ produktId: "duftkerze", menge: 1 }], quelle: "sammellink" })
+    await bestellungSpeichern({ code: aktion.code, teilnehmerId: ben.id, besteller: { name: "Opa Kurt", email: "kurt@example.org" }, positionen: [{ produktId: "duftkerze", menge: 1 }], quelle: "sammellink" })
   ).bestellung;
   const d = await db();
+  await d.update(bestellungen).set({ teilnehmerId: null }).where(eq(bestellungen.id, link.id));
   const [{ zugriffsToken }] = await d.select({ zugriffsToken: bestellungen.zugriffsToken }).from(bestellungen).where(eq(bestellungen.id, link.id));
   await bestellungBestaetigen(zugriffsToken);
   const offen = (
-    await bestellungSpeichern({ code: aktion.code, teilnehmerId: null, besteller: { name: "Unbekannt", email: "u@example.org" }, positionen: [{ produktId: "honig", menge: 1 }], quelle: "sammellink" })
+    await bestellungSpeichern({ code: aktion.code, teilnehmerId: ben.id, besteller: { name: "Unbekannt", email: "u@example.org" }, positionen: [{ produktId: "honig", menge: 1 }], quelle: "sammellink" })
   ).bestellung;
+  await d.update(bestellungen).set({ teilnehmerId: null }).where(eq(bestellungen.id, offen.id));
   await bisStatus(aktion.code, status);
   return { code: aktion.code, token, anna, ben, a1, a2, b1, link, offen };
 }

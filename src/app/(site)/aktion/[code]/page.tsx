@@ -9,7 +9,7 @@ import { KampagnenwegKarte } from "@/components/Kampagnenweg";
 import { LieferadresseFormular } from "@/components/LieferadresseFormular";
 import { Countdown } from "@/components/Countdown";
 import { Fortschritt } from "@/components/Fortschritt";
-import { MitmachenLinkBox, SammelLinkBox } from "@/components/SammelLinkBox";
+import { MitmachenLinkBox } from "@/components/SammelLinkBox";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, Container } from "@/components/ui/misc";
 import { Fehlerzustand, Ladezustand } from "@/components/ui/zustaende";
@@ -200,7 +200,7 @@ function Dashboard() {
             <dl className="mt-6 grid grid-cols-3 gap-3 border-t border-line pt-5">
               <Kennzahl icon={ShoppingBag} label="Artikel bestellt" wert={<Betrag wert={k.artikel} format="zahl" />} />
               <Kennzahl icon={Target} label="Bestellungen" wert={<Betrag wert={k.bestellungen} format="zahl" />} />
-              <Kennzahl icon={Link2} label="Über Sammel-Link" wert={<span className="tabular">{euro(k.ueberSammellink.gruppenanteil)}</span>} />
+              <Kennzahl icon={Link2} label="Online bestellt" wert={<span className="tabular">{euro(k.ueberSammellink.gruppenanteil)}</span>} />
             </dl>
           </Card>
 
@@ -222,7 +222,7 @@ function Dashboard() {
               />
             )}
             {daten.ansprechpartner && <AnsprechpartnerKarte person={daten.ansprechpartner} />}
-            {sammeln && <SammelLinkBox aktion={aktion} />}
+            {sammeln && <MitmachenLinkBox aktion={aktion} />}
           </div>
         </div>
 

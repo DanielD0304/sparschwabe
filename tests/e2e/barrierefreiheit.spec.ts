@@ -101,7 +101,7 @@ test("Sammel-Link: Auswahl, Formular mit Fehlern", async ({ page }) => {
 
 test("Sammel-Link: Bestellung absenden und Bestätigungsseite", async ({ page }, info) => {
   test.skip(info.project.name !== "handy", "eine Bestellung reicht");
-  await page.goto(`/s/${anlage.code}`);
+  await page.goto(`/s/${anlage.code}?t=${anlage.schluessel}`);
   await page.getByRole("button", { name: /Schokolade.*eins mehr/ }).first().click();
   await page.getByRole("button", { name: "Weiter" }).click();
   await page.getByLabel("Dein Name").fill("Max Tester");
@@ -115,17 +115,21 @@ test("Sammel-Link: Bestellung absenden und Bestätigungsseite", async ({ page },
 
 test("Sammel-Link: Inhalt kommt schon mit dem HTML (ohne Nachladen)", async ({ request }, info) => {
   test.skip(info.project.name !== "desktop", "einmal reicht");
-  const html = await (await request.get(`/s/${anlage.code}`)).text();
+  const html = await (await request.get(`/s/${anlage.code}?t=${anlage.schluessel}`)).text();
   expect(html).toContain("TSV Barrierefrei sammelt für Neue Trikots");
   expect(html).toContain("eins mehr");
   expect(html).toMatch(/<title>TSV Barrierefrei sammelt für Neue Trikots/);
+  // ohne persönlichen Link: keine Produktauswahl, nur der Hinweis
+  const ohne = await (await request.get(`/s/${anlage.code}`)).text();
+  expect(ohne).toContain("Bestellen geht nur über einen persönlichen Bestell-Link");
+  expect(ohne).not.toContain("eins mehr");
   const fehlt = await (await request.get("/s/GIBTESNICHT")).text();
-  expect(fehlt).toContain("Diesen Sammel-Link gibt es nicht");
+  expect(fehlt).toContain("Diesen Bestell-Link gibt es nicht");
 });
 
 test("Sammel-Link: per Tastatur bedienbar", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "Tastatur nur am Desktop");
-  await page.goto(`/s/${anlage.code}`);
+  await page.goto(`/s/${anlage.code}?t=${anlage.schluessel}`);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   // Mit Tab bis zum ersten „eins mehr“-Knopf, dann mit Enter auswählen
   let gefunden = false;

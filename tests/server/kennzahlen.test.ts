@@ -65,9 +65,9 @@ beforeAll(async () => {
   const t = await teilnehmerEintragen(code, "Lena M.");
   schluessel = t.schluessel;
   await bestellungSpeichern({ code, besteller: { name: "Oma Erna", email: "erna@example.org" }, positionen: [{ produktId: "honig", menge: 3 }], quelle: "haustuer", teilnehmerId: t.id });
-  // Sammel-Link-Bestellung über die öffentliche API, Link aus der Bestätigungsmail
+  // Online-Bestellung über den persönlichen Link (öffentliche API), Link aus der Bestätigungsmail
   mails.mockClear();
-  const res = await sammelPost(anfrage(`/api/s/${code}/bestellungen`, { name: "Opa Otto", email: "otto@example.org", positionen: [{ produktId: "duftkerze", menge: 2 }], [HONIGTOPF]: "", [DAUER]: 20_000 }), params({ code }));
+  const res = await sammelPost(anfrage(`/api/s/${code}/bestellungen`, { teilnehmer: schluessel, name: "Opa Otto", email: "otto@example.org", positionen: [{ produktId: "duftkerze", menge: 2 }], [HONIGTOPF]: "", [DAUER]: 20_000 }), params({ code }));
   expect(res.status).toBe(201);
   bestellToken = mails.mock.calls[0][0].text.match(/\/bestellung\/([\w-]+)/)![1];
 });

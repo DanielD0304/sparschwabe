@@ -18,15 +18,20 @@ Dann http://localhost:3000 öffnen. Ohne `DATABASE_URL` speichert die App in ein
    dieser Aktion“, bei Schulklasse und Abschlussjahrgang zusätzlich „Die Schulleitung ist informiert und einverstanden“
    (beides mit Zeitstempel an der Aktion gespeichert; ohne lehnt der Server ab). Die Kontaktperson bekommt per Mail:
    - den **Verwaltungslink** `/aktion/CODE?k=…` (Dashboard, nur für sie – wer ihn hat, sieht alle Bestellungen),
-   - den **Mitmachen-Link** `/mitmachen/CODE` für alle Teilnehmenden.
+   - den **Gruppen-Link** (Mitmachen-Link) `/mitmachen/CODE` – den einen Link, den sie in die Klassen-, Mannschafts- oder
+     Elterngruppe schickt. Er steht auch oben im Dashboard, in den Textvorlagen und als QR-Code auf Elternbrief, Flyer und Plakat.
+     Bestellen kann man darüber nicht; jede:r erstellt sich damit nur den eigenen Bestell-Link.
 2. **Teilnehmende tragen sich selbst ein** – Vorname und Initial (der Server kürzt auf „Lena M.“), persönlichen
-   Bestell-Link `/s/CODE?t=<Schlüssel>` bekommen. Der Schlüssel ist zufällig je Person; nur darüber ordnet der Sammel-Link
-   Bestellungen zu. Alte Links mit Teilnehmer-ID (`?t=t_…`) leiten auf den neuen Link um, solange die Aktion läuft.
-   Bestellungen über den allgemeinen Sammel-Link (oder mit unbekanntem Schlüssel) zählen „direkt“; die Kontaktperson
-   kann sie im Dashboard einer Person zuordnen.
-3. **3 Wochen Bestellungen sammeln** – Verwandte bestellen über die persönlichen Links oder den allgemeinen
-   Sammel-Link `/s/CODE`; Haustür-Bestellungen trägt die Kontaktperson im Dashboard ein.
-   - **Sammel-Link-Bestellungen** werden zunächst „unbestätigt“ gespeichert. Die bestellende Person bekommt eine Mail mit
+   Bestell-Link `/s/CODE?t=<Schlüssel>` bekommen. Der Schlüssel ist zufällig je Person; nur darüber ordnet der Server
+   Online-Bestellungen zu. Alte Links mit Teilnehmer-ID (`?t=t_…`) leiten auf den neuen Link um, solange die Aktion läuft.
+3. **3 Wochen Bestellungen sammeln** – Verwandte bestellen **nur über die persönlichen Links**; Haustür-Bestellungen trägt
+   die Kontaktperson im Dashboard ein (immer mit „Verkauft von“). **Jede Bestellung gehört zu einer Person** – sonst wäre
+   unklar, in wessen Tüte die Ware landet. `/s/CODE` ohne (gültigen) Schlüssel zeigt keine Produktauswahl, sondern einen
+   Hinweis und den Weg zum Mitmachen; der Server lehnt Bestellungen ohne gültigen Schlüssel ab (`bestellungSpeichern`).
+   Ältere Bestellungen ohne Zuordnung (aus der Zeit des allgemeinen Sammel-Links) bleiben erhalten, lassen sich im Dashboard
+   einer Person zuordnen und erscheinen in Pack- und Übergabeliste weiter als „ohne Zuordnung“. Eine bestehende Zuordnung
+   lässt sich ändern, aber nicht mehr entfernen.
+   - **Online-Bestellungen** werden zunächst „unbestätigt“ gespeichert. Die bestellende Person bekommt eine Mail mit
      Aufstellung, Summe und Bestätigungslink `/bestellung/…`; erst nach dem Klick auf „Bestellung bestätigen“ zählt die
      Bestellung (Zielbalken, Rangliste, Packliste, CSV, öffentliche Zahlen) und die Mail geht ans Team.
    - Unbestätigte Bestellungen verfallen nach 48 Stunden (`BESTAETIGUNG_STUNDEN` in `src/lib/brand.ts`), spätestens mit
@@ -366,13 +371,14 @@ nicht die Steuer; Sachleistungen erscheinen nicht. Dashboard, Rechnung, Seite de
 
 - **Start-Assistent** oben im Dashboard, solange gesammelt wird (Vorbereitung, laufend, pausiert) und die Aktion jung ist
   (`START_ASSISTENT_TAGE`, Standard 7 Tage ab Start) oder die Checkliste noch unvollständig ist. Fünf Schritte:
-  Team informieren, Mitmachen-Link teilen, erste Bestellung, Sammel-Link in die Elterngruppe, Lieferadresse eintragen.
-  „Erste Bestellung“ und „Lieferadresse“ haken sich aus den Daten ab; Mitmachen- und Sammel-Link auch (erste:r
-  Teilnehmende bzw. erste bestätigte Sammel-Link-Bestellung), lassen sich aber auch von Hand abhaken.
+  Team informieren, Gruppen-Link teilen, erste Bestellung, persönliche Links an die Familien, Lieferadresse eintragen.
+  „Erste Bestellung“ und „Lieferadresse“ haken sich aus den Daten ab; Gruppen-Link und persönliche Links auch (erste:r
+  Teilnehmende bzw. erste bestätigte Online-Bestellung; die Schritt-ID heißt intern weiter `sammellink`), lassen sich
+  aber auch von Hand abhaken.
 - Von Hand gesetzte Haken speichert der Server mit Zeitpunkt (`aktionen.start_haken`, Migration 0011). Setzen nur mit
   gültigem **Verwaltungslink** (`POST /api/aktionen/[code]/start`); über eine Admin-Sitzung ohne Link nur lesen.
 - Dashboard-Tab **„Materialien“** (bis zum Bestellschluss): Textvorlagen für **WhatsApp**, **E-Mail** und **Elternbrief**
-  (bei Vereinen „Infobrief“) mit Gruppenname, Projekt, Ziel, Bestellschluss und Sammel-Link – kopieren, per WhatsApp
+  (bei Vereinen „Infobrief“) mit Gruppenname, Projekt, Ziel, Bestellschluss und Gruppen-Link – kopieren, per WhatsApp
   teilen bzw. im Mailprogramm öffnen.
 - **Druckvorlagen** `/druck/[code]/[vorlage]?format=…` (ohne Website-Rahmen, Zugriff wie das Dashboard), gedruckt über den
   Druckdialog des Browsers (dort auch „Als PDF speichern“); Seitengröße setzt die Vorlage selbst:
@@ -382,7 +388,8 @@ nicht die Steuer; Sachleistungen erscheinen nicht. Dashboard, Rechnung, Seite de
   - `bestellzettel` – A4 quer: alle Produkte mit `imKatalog: true` (Preis, Inhalt, Grundpreis) in derselben Reihenfolge
     wie die Haustür-Erfassung; Spalten „Verkauft von“, Kundin/Kunde, E-Mail (freiwillig), Menge je Produkt, Betrag;
     Hinweis auf Barzahlung bei Übergabe.
-- **QR-Code** führt auf den Sammel-Link (`/s/CODE`, Adresse der aufgerufenen Seite). Erzeugt im Browser mit
+- **QR-Code** führt auf den Gruppen-Link (`/mitmachen/CODE`, Adresse der aufgerufenen Seite). Der Bestellzettel hat
+  keinen QR-Code mehr (online bestellt man nur über einen persönlichen Link). Erzeugt im Browser mit
   `qrcode-generator` (klein, ohne Abhängigkeiten, keine externen Dienste); `src/lib/qr.ts`, `src/components/QrCode.tsx`.
   In den Tests liest `jsqr` (nur Entwicklungsabhängigkeit) den Code zurück und prüft die Adresse.
 - Texte: `src/lib/vorlagen.ts`; Checkliste: `src/lib/startAssistent.ts`.
@@ -484,7 +491,7 @@ Wer uns Abschlussjahrgänge vermittelt, bekommt je abgeschlossener Aktion eine P
 ## Betriebsmodus
 
 Mit `NEXT_PUBLIC_PROTOTYP=false` und `DEMO_DATEN=false`: kein Prototyp-Band, keine Prototyp-Sätze auf Sammel-Link und
-„Aktion starten“, keine Demo-Aktionen und kein Beispiel-Sammel-Link auf der Startseite, keine erfundenen Zitate auf den
+„Aktion starten“, keine Demo-Aktionen und kein Beispiel-Bestell-Link auf der Startseite, keine erfundenen Zitate auf den
 Zielgruppenseiten, kein Platzhalter-Kasten unter „Über uns“, kein Demo-Reset. Stammen Daten noch aus einem früheren
 Demo-Lauf, bekommen deren vorhersehbare Schlüssel (`demo-…`) beim Start zufällige neue.
 

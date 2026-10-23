@@ -55,7 +55,7 @@ const neueAktion = (): NeueAktionDaten => ({
   schulleitungBestaetigtAm: null,
 });
 
-// Aktion mit zwei Teilnehmenden, einer Haustür-, einer bestätigten und einer unbestätigten Sammel-Link-Bestellung
+// Aktion mit zwei Teilnehmenden, einer Haustür- und einer unbestätigten Online-Bestellung (beide für Anna)
 async function aufbau() {
   const { aktion, token } = await aktionAnlegen(neueAktion());
   const anna = await teilnehmerEintragen(aktion.code, "Anna B.");
@@ -69,7 +69,7 @@ async function aufbau() {
   });
   const offen = await bestellungSpeichern({
     code: aktion.code,
-    teilnehmerId: null,
+    teilnehmerId: anna.id,
     besteller: { name: "Opa Kurt", email: "kurt@example.org" },
     positionen: [{ produktId: "honig", menge: 2 }],
     quelle: "sammellink",
@@ -134,7 +134,7 @@ describe("Kontaktperson bestätigt, bearbeitet, storniert", () => {
   });
 
   it("Bearbeiten ändert Positionen und Person, protokolliert und informiert Team und Bestellende", async () => {
-    const { code, token, offen, ben } = await aufbau();
+    const { code, token, offen, anna, ben } = await aufbau();
     await bestellungVerwaltenBestaetigen(code, offen.id);
     mails.mockClear();
     const res = await verwaltenPatch(
@@ -152,7 +152,7 @@ describe("Kontaktperson bestätigt, bearbeitet, storniert", () => {
       von: "kontaktperson",
       vorher: [{ produktId: "honig", menge: 2 }],
       nachher: [{ produktId: "honig", menge: 4 }],
-      verkauftVon: { vorher: null, nachher: ben.id },
+      verkauftVon: { vorher: anna.id, nachher: ben.id },
     });
     expect(await artikel(code)).toBe(5);
     const an = mails.mock.calls.map((c) => c[0].an);

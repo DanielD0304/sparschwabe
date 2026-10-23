@@ -117,14 +117,14 @@ export function BestellTabelle({
           <Select id="f-quelle" value={quelle} onChange={(e) => setQuelle(e.target.value as typeof quelle)}>
             <option value="alle">Alle Quellen</option>
             <option value="haustuer">Nur Haustür</option>
-            <option value="sammellink">Nur Sammel-Link</option>
+            <option value="sammellink">Nur online</option>
           </Select>
         </div>
         <div>
           <label htmlFor="f-tn" className="sr-only">Verkauft von</label>
           <Select id="f-tn" value={teilnehmer} onChange={(e) => setTeilnehmer(e.target.value)}>
             <option value="alle">Alle Verkäufer:innen</option>
-            <option value="direkt">Direkt über Sammel-Link</option>
+            <option value="direkt">Ohne Zuordnung</option>
             {[...aktion.teilnehmer].sort((a, b) => a.name.localeCompare(b.name, "de", { numeric: true })).map((t) => (
               <option key={t.id} value={t.id}>{t.name}</option>
             ))}
@@ -148,7 +148,7 @@ export function BestellTabelle({
         <Leerzustand
           className="mt-3"
           titel="Noch keine Bestellungen"
-          text="Sobald jemand über den Sammel-Link bestellt, erscheint die Bestellung hier – live, ohne Neuladen."
+          text="Sobald jemand über einen persönlichen Link bestellt, erscheint die Bestellung hier – live, ohne Neuladen."
         />
       ) : zeilen.length === 0 ? (
         <Leerzustand className="mt-3" titel="Keine Treffer" text="Für diese Filter gibt es keine Bestellungen." />
@@ -259,7 +259,7 @@ function VerwaltenKnopf({ offen, onClick, className }: { offen: boolean; onClick
 
 function QuelleBadge({ q, className }: { q: Bestellung["quelle"]; className?: string }) {
   return q === "sammellink" ? (
-    <Badge ton="primary" className={className}><Link2 className="size-3.5" aria-hidden /> Sammel-Link</Badge>
+    <Badge ton="primary" className={className}><Link2 className="size-3.5" aria-hidden /> Online</Badge>
   ) : (
     <Badge className={className}><Store className="size-3.5" aria-hidden /> Haustür</Badge>
   );

@@ -17,7 +17,7 @@ const SCHRITTE = [
   {
     icon: Store,
     titel: "Drei Wochen Bestellungen sammeln",
-    text: "Aktion in fünf Minuten anlegen, dann Bestellungen sammeln: an der Haustür, beim Training, im Büro der Eltern – und per Sammel-Link bei allen, die weiter weg wohnen.",
+    text: "Aktion in fünf Minuten anlegen, dann Bestellungen sammeln: an der Haustür, beim Training, im Büro der Eltern – und per persönlichem Bestell-Link bei allen, die weiter weg wohnen.",
   },
   {
     icon: PackageOpen,
@@ -35,7 +35,7 @@ const VERGLEICH: { punkt: string; wir: string | boolean; andere: string | boolea
   { punkt: "Euer Anteil pro Artikel", wir: euro(5), andere: euro(MARKT_ANTEIL) },
   { punkt: "Bei 25 Leuten × 8 Verkäufen", wir: euro(25 * 8 * 5), andere: euro(25 * 8 * MARKT_ANTEIL) },
   { punkt: "Ohne Vorkasse, ohne finanzielles Risiko", wir: true, andere: true },
-  { punkt: "Sammel-Link für Verwandte per WhatsApp", wir: true, andere: false },
+  { punkt: "Persönlicher Bestell-Link für Verwandte per WhatsApp", wir: true, andere: false },
   { punkt: "Live-Dashboard mit Rangliste", wir: true, andere: false },
   { punkt: "Produkte mit eigenem Logo ab 100 Stück", wir: true, andere: false },
 ];
@@ -114,14 +114,14 @@ export default function Startseite() {
         </Link>
       </Abschnitt>
 
-      {/* Sammel-Link */}
+      {/* Persönliche Bestell-Links */}
       <section className="bg-ink py-14 text-white sm:py-20">
         <Container className="grid items-center gap-10 lg:grid-cols-2">
           <div>
             <p className="text-sm font-bold uppercase tracking-[0.12em] text-primary-auf-dunkel">Gibt’s nur bei uns</p>
             <h2 className="mt-2 text-3xl font-bold sm:text-4xl">Oma wohnt in Kiel? Kein Problem.</h2>
             <p className="mt-4 text-lg text-white/80">
-              Jede Aktion bekommt einen eigenen <strong className="text-white">Sammel-Link</strong>. Einmal in die
+              Jedes Kind, jedes Teammitglied bekommt einen eigenen <strong className="text-white">Bestell-Link</strong>. Einmal in die
               Familiengruppe geschickt, bestellt die Verwandtschaft direkt am Handy – ein Klick in der Bestätigungsmail, und die Bestellung zählt
               für euer Ziel.
             </p>

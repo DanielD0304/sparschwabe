@@ -25,7 +25,7 @@ export const FAQ: FaqEintrag[] = [
     kategorie: "Ware",
     frage: "Wie kommt die Ware zu uns?",
     antwort:
-      "In einer Lieferung an eure Kontaktperson – nach Bestellschluss und genau in der bestellten Menge. Wir packen pro Teilnehmer:in eine beschriftete Tüte, Sammel-Link-Bestellungen sind schon einsortiert. Ihr müsst nichts mehr zählen.",
+      "In einer Lieferung an eure Kontaktperson – nach Bestellschluss und genau in der bestellten Menge. Wir packen pro Teilnehmer:in eine beschriftete Tüte, Online-Bestellungen sind schon einsortiert. Ihr müsst nichts mehr zählen.",
   },
   {
     kategorie: "Verkauf",

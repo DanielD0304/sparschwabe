@@ -1,5 +1,6 @@
 // Textvorlagen und Druckmaterial für die Kontaktperson (Paket 14): WhatsApp, E-Mail, Elternbrief, Flyer, Plakat, Bestellzettel.
-// Alle Texte im Ton der Gruppe an Familie und Bekannte (Du/Ihr-Form). Daten kommen aus der Aktion; der Link ist der Sammel-Link.
+// Alle Texte im Ton der Gruppe (Du/Ihr-Form). Daten kommen aus der Aktion; der Link ist der Gruppen-Link (/mitmachen/CODE):
+// Darüber holt sich jede:r den persönlichen Bestell-Link – bestellt wird nur über diese persönlichen Links.
 import { KATALOG } from "@/data/produkte";
 import type { Aktion } from "@/data/types";
 import { grundpreisText } from "@/lib/berechnungen";
@@ -7,8 +8,8 @@ import { datum, euro, euroGanz } from "@/lib/utils";
 
 export type VorlagenAktion = Pick<Aktion, "code" | "gruppenname" | "projekt" | "zielbetrag" | "endDatum" | "typ"> & { kontakt: Pick<Aktion["kontakt"], "name"> };
 
-export const sammelLinkPfad = (code: string) => `/s/${code.toUpperCase()}`;
-export const sammelLinkUrl = (herkunft: string, code: string) => `${herkunft.replace(/\/$/, "")}${sammelLinkPfad(code)}`;
+export const gruppenLinkPfad = (code: string) => `/mitmachen/${code.toUpperCase()}`;
+export const gruppenLinkUrl = (herkunft: string, code: string) => `${herkunft.replace(/\/$/, "")}${gruppenLinkPfad(code)}`;
 // Für Druck: ohne „https://“ und „www.“, damit der Link kurz und abtippbar bleibt
 export const kurzLink = (url: string) => url.replace(/^https?:\/\/(www\.)?/, "");
 
@@ -27,8 +28,9 @@ const schule = (a: Pick<Aktion, "typ">) => a.typ !== "verein";
 export function whatsappVorlage(a: VorlagenAktion, url: string): string {
   return [
     `Hallo zusammen! ${a.gruppenname} sammelt für „${a.projekt}“ – unser Ziel sind ${euroGanz(a.zielbetrag)}.`,
-    `Bis zum ${datum(a.endDatum)} könnt ihr hier schöne Kleinigkeiten vorbestellen. Von jedem Artikel gehen ${anteilText()} direkt an uns: ${url}`,
-    `Bezahlt wird bar bei der Übergabe, keine Vorkasse. Danke fürs Mitmachen und Weitersagen!`,
+    `So geht's: Hier tragt ihr euren Namen ein und bekommt euren persönlichen Bestell-Link: ${url}`,
+    `Den Link schickt ihr an Familie und Freunde. Bis zum ${datum(a.endDatum)} können sie darüber schöne Kleinigkeiten vorbestellen – von jedem Artikel gehen ${anteilText()} an uns, und alles landet sortiert in eurer Tüte.`,
+    `Bezahlt wird bar bei der Übergabe, keine Vorkasse. Danke fürs Mitmachen!`,
   ].join("\n\n");
 }
 
@@ -38,9 +40,10 @@ export function emailVorlage(a: VorlagenAktion, url: string): { betreff: string;
     text: [
       "Hallo,",
       `${a.gruppenname} sammelt Geld für „${a.projekt}“. Unser Ziel sind ${euroGanz(a.zielbetrag)}.`,
-      `Dafür verkaufen wir bis zum ${datum(a.endDatum)} ausgewählte Produkte vor – von jedem Artikel gehen ${anteilText()} an uns. Hier könnt ihr bestellen:\n${url}`,
-      "Nach dem Bestellschluss wird genau die bestellte Ware geliefert und von uns verteilt. Bezahlt wird bar bei der Übergabe, es gibt keine Vorkasse.",
-      "Wir freuen uns, wenn ihr den Link auch an Familie und Freunde weitergebt. Danke für eure Unterstützung!",
+      `Dafür verkaufen wir bis zum ${datum(a.endDatum)} ausgewählte Produkte vor – von jedem Artikel gehen ${anteilText()} an uns.`,
+      `So geht's: Über diesen Link tragt ihr euren Namen ein und bekommt einen persönlichen Bestell-Link:\n${url}`,
+      "Den persönlichen Link schickt ihr an Familie, Freunde und Nachbarn – alles, was darüber bestellt wird, zählt für euch. Nach dem Bestellschluss wird genau die bestellte Ware geliefert, pro Person sortiert. Bezahlt wird bar bei der Übergabe, es gibt keine Vorkasse.",
+      "Danke für eure Unterstützung!",
       `Viele Grüße\n${a.kontakt.name || a.gruppenname}${a.kontakt.name ? `\nfür ${a.gruppenname}` : ""}`,
     ].join("\n\n"),
   };
@@ -54,16 +57,16 @@ export function elternbrief(a: VorlagenAktion, url: string): Brief {
     anrede: schule(a) ? "Liebe Eltern, liebe Familien," : "Liebe Mitglieder, liebe Familien,",
     absaetze: [
       `${a.gruppenname} sammelt Geld für „${a.projekt}“. Unser Ziel sind ${euroGanz(a.zielbetrag)}. Dafür verkaufen wir bis zum ${datum(a.endDatum)} ausgewählte Produkte im Bekanntenkreis vor – von jedem Artikel gehen ${anteilText()} direkt an uns.`,
-      `So geht’s: Bestellen könnt ihr über den Link oder den QR-Code unten${schule(a) ? " – oder bei eurem Kind auf dem Bestellzettel" : " – oder bei uns auf dem Bestellzettel"}. Es wird nur vorbestellt: Nach dem Bestellschluss wird genau die bestellte Menge geliefert, und wir verteilen alles.`,
-      "Bezahlt wird bar bei der Übergabe der Ware. Es gibt keine Vorkasse und keine Online-Zahlung.",
-      "Wir freuen uns, wenn ihr den Link auch an Großeltern, Verwandte und Freunde weitergebt. Vielen Dank für eure Unterstützung!",
+      `So geht’s: Über den Link oder den QR-Code unten ${schule(a) ? "trägt sich euer Kind (oder ihr für euer Kind)" : "tragt ihr euch"} mit Vornamen ein und bekommt einen persönlichen Bestell-Link. Den schickt ihr an Großeltern, Verwandte und Freunde – alles, was darüber bestellt wird, zählt für ${schule(a) ? "euer Kind" : "euch"}. Wer lieber auf Papier bestellt, nutzt den Bestellzettel.`,
+      "Es wird nur vorbestellt: Nach dem Bestellschluss wird genau die bestellte Menge geliefert, pro Person sortiert. Bezahlt wird bar bei der Übergabe der Ware – keine Vorkasse, keine Online-Zahlung.",
+      "Vielen Dank für eure Unterstützung!",
     ],
     gruss: ["Viele Grüße", ...(a.kontakt.name ? [a.kontakt.name, `für ${a.gruppenname}`] : [a.gruppenname])],
   };
 }
 
 export const briefText = (b: Brief, url: string) =>
-  [b.anrede, ...b.absaetze, `Link zur Bestellung: ${url}`, b.gruss.join("\n")].join("\n\n");
+  [b.anrede, ...b.absaetze, `Link zum Mitmachen: ${url}`, b.gruss.join("\n")].join("\n\n");
 
 // Bestellzettel für die Haustür: jedes Produkt im Katalog, in derselben Reihenfolge wie die Haustür-Erfassung im Dashboard.
 export type ZettelProdukt = { nr: number; id: string; name: string; kurzname: string; inhalt: string; preis: number; grundpreis: string | null };

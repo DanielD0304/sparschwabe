@@ -19,6 +19,7 @@ import { aktionen, praemien, werbende } from "@/server/schema";
 import { alsNutzer } from "../hilfen/adminSitzung";
 import { aktion as testAktion, TAG_MS } from "../hilfen/daten";
 import { bisStatus } from "../hilfen/status";
+import { person } from "../hilfen/person";
 
 vi.mock("@/server/db", () => import("../hilfen/testDb"));
 vi.mock("next/headers", () => import("../hilfen/adminSitzung"));
@@ -60,7 +61,7 @@ async function neueWerbende() {
 
 // Haustür-Bestellung: sofort bestätigt
 async function artikelBestellen(code: string, menge: number) {
-  await bestellungSpeichern({ code, besteller: { name: "Oma Erna", email: "" }, positionen: [{ produktId: "honig", menge }], quelle: "haustuer" });
+  await bestellungSpeichern({ code, teilnehmerId: (await person(code)).id, besteller: { name: "Oma Erna", email: "" }, positionen: [{ produktId: "honig", menge }], quelle: "haustuer" });
 }
 
 async function praemieZu(code: string) {

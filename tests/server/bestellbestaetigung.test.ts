@@ -24,6 +24,7 @@ import {
 } from "@/server/repo";
 import { aktionen, bestellungen } from "@/server/schema";
 import { TAG_MS } from "../hilfen/daten";
+import { person } from "../hilfen/person";
 
 vi.mock("@/server/db", () => import("../hilfen/testDb"));
 vi.mock("@/server/mail", async (original) => ({ ...(await original<typeof import("@/server/mail")>()), sendeMailSicher: vi.fn(async () => "versendet") }));
@@ -54,7 +55,7 @@ const neueAktion = (): NeueAktionDaten => ({
   schulleitungBestaetigtAm: null,
 });
 
-const sammelBestellung = (code: string) => bestellungSpeichern({ code, teilnehmerId: null, besteller, positionen, quelle: "sammellink" });
+const sammelBestellung = async (code: string) => bestellungSpeichern({ code, teilnehmerId: (await person(code)).id, besteller, positionen, quelle: "sammellink" });
 
 // Alle Stellen, an denen Bestellungen in Zahlen einfließen: Dashboard/Admin (ladeBestellungen, ladeAlles) und öffentlich.
 async function kennzahlen(code: string) {
@@ -108,7 +109,7 @@ describe("Bestellbestätigung", () => {
 
   it("Haustür-Bestellungen sind sofort bestätigt", async () => {
     const { aktion } = await aktionAnlegen(neueAktion());
-    const { bestellung } = await bestellungSpeichern({ code: aktion.code, teilnehmerId: null, besteller: { name: "Nachbar", email: "" }, positionen, quelle: "haustuer" });
+    const { bestellung } = await bestellungSpeichern({ code: aktion.code, teilnehmerId: (await person(aktion.code)).id, besteller: { name: "Nachbar", email: "" }, positionen, quelle: "haustuer" });
     expect(bestellung.status).toBe("bestaetigt");
     expect((await kennzahlen(aktion.code)).dashboard).toBe(2);
   });
@@ -175,9 +176,10 @@ describe("Ablauf über die API-Routen", () => {
       body: body === undefined ? undefined : JSON.stringify(body),
     });
 
-  it("Sammel-Link schickt nur die Bestätigungsmail; erst der Klick schickt die Bestellmail ans Team", async () => {
+  it("Online-Bestellung schickt nur die Bestätigungsmail; erst der Klick schickt die Bestellmail ans Team", async () => {
     const { aktion } = await aktionAnlegen(neueAktion());
-    const res = await sammelPost(anfrage({ name: besteller.name, email: besteller.email, positionen, [HONIGTOPF]: "", [DAUER]: 20_000 }), {
+    const { schluessel } = await person(aktion.code);
+    const res = await sammelPost(anfrage({ teilnehmer: schluessel, name: besteller.name, email: besteller.email, positionen, [HONIGTOPF]: "", [DAUER]: 20_000 }), {
       params: Promise.resolve({ code: aktion.code }),
     });
     expect(res.status).toBe(201);
