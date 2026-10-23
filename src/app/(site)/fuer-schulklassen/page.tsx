@@ -4,7 +4,7 @@ import { seite } from "@/lib/seo";
 
 export const metadata: Metadata = seite(
   "Klassenkasse & Abikasse auffüllen – Spendenaktion für Schulklassen",
-  "Geld für Klassenfahrt, Abiball oder Abschlussfahrt sammeln: Produkte im Bekanntenkreis verkaufen, Sammel-Link für die Elterngruppe, Lieferung pro Person vorsortiert.",
+  "Geld für Klassenfahrt, Abiball oder Abschlussfahrt sammeln: Produkte im Bekanntenkreis verkaufen, persönliche Bestell-Links für jedes Kind, Lieferung pro Person vorsortiert.",
   "/fuer-schulklassen",
 );
 
@@ -15,7 +15,7 @@ export default function FuerSchulklassen() {
         eyebrow: "Für Schulklassen & Abijahrgänge",
         titel: "Die Klassenfahrt bezahlt sich (fast) von selbst",
         intro:
-          "Für Klassenkassen, Abikassen und Abschlussfahrten. Einmal anlegen, Sammel-Link in die Elterngruppe – und ihr wisst jederzeit, wie viel noch fehlt.",
+          "Für Klassenkassen, Abikassen und Abschlussfahrten. Einmal anlegen, Gruppen-Link in die Elterngruppe – jedes Kind holt sich seinen Bestell-Link, und ihr wisst jederzeit, wie viel noch fehlt.",
         beispiele: [
           { titel: "Klasse 5b", wofuer: "Zuschuss zur Klassenfahrt", gruppe: 22, verkaeufe: 10, produktIds: ["bambussocken", "seife-set", "schokolade", "grusskarten"] },
           { titel: "Abschlussjahrgang", wofuer: "Abiball-Location und DJ", gruppe: 94, verkaeufe: 12, produktIds: ["bambussocken", "duftkerze", "honig", "trinkflasche"] },

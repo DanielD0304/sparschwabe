@@ -81,7 +81,7 @@ export default function BestellungSeite() {
     window.scrollTo({ top: 0 });
   };
 
-  // ---------- Bestellung ändern: dieselbe Produktauswahl wie beim Sammel-Link ----------
+  // ---------- Bestellung ändern: dieselbe Produktauswahl wie auf der Bestellseite ----------
   if (modus === "aendern" && aenderbar) {
     const neu = bestellWerte({ positionen: neuePositionen });
     return (
@@ -121,7 +121,7 @@ export default function BestellungSeite() {
       icon: Clock,
       ton: "bg-ink",
       titel: "Der Bestätigungslink ist abgelaufen",
-      text: `Diese Bestellung wurde nicht rechtzeitig bestätigt und zählt nicht. Wenn du noch bestellen möchtest, nutz bitte noch einmal den Sammel-Link von ${aktion.gruppenname}.`,
+      text: `Diese Bestellung wurde nicht rechtzeitig bestätigt und zählt nicht. Wenn du noch bestellen möchtest, nutz bitte noch einmal den persönlichen Bestell-Link, über den du bestellt hast.`,
     },
     storniert: { icon: XCircle, ton: "bg-ink", titel: "Diese Bestellung wurde storniert", text: "Sie zählt nicht und wird nicht geliefert." },
   }[zustand];
@@ -193,9 +193,6 @@ export default function BestellungSeite() {
         </p>
       )}
 
-      {zustand === "verfallen" && (
-        <Button asChild variant="secondary" className="mt-6 w-full"><Link href={`/s/${aktion.code}`}>Zum Sammel-Link</Link></Button>
-      )}
     </div>
   );
 }

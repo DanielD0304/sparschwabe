@@ -149,7 +149,8 @@ function BearbeitenFormular({
       <div className="grid gap-4 sm:grid-cols-3">
         <Feld id={id("tn")} label="Verkauft von">
           <Select value={teilnehmerId} onChange={(e) => setTeilnehmerId(e.target.value)}>
-            {haustuer ? <option value="">Bitte wählen …</option> : <option value="">Direkt über Sammel-Link</option>}
+            {/* Ohne Zuordnung nur für Altbestände, die noch keine Person haben */}
+            {haustuer || b.teilnehmerId ? <option value="" disabled={!!b.teilnehmerId}>Bitte wählen …</option> : <option value="">Ohne Zuordnung</option>}
             {[...aktion.teilnehmer].sort((x, y) => x.name.localeCompare(y.name, "de", { numeric: true })).map((t) => (
               <option key={t.id} value={t.id}>{t.name}</option>
             ))}
@@ -210,7 +211,7 @@ function Verlauf({ aktion, b }: { aktion: Aktion; b: Bestellung }) {
         )}
         <li>
           <span className="tabular text-ink-muted">{datumZeit(b.datum)}</span> · <strong>bestellt</strong>{" "}
-          {b.quelle === "haustuer" ? "(Haustür, im Dashboard eingetragen)" : "über den Sammel-Link"}
+          {b.quelle === "haustuer" ? "(Haustür, im Dashboard eingetragen)" : "online über den persönlichen Link"}
         </li>
       </ul>
     </div>

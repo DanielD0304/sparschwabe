@@ -22,6 +22,7 @@ import {
 } from "@/server/repo";
 import { aktionen } from "@/server/schema";
 import { TAG_MS } from "../hilfen/daten";
+import { person } from "../hilfen/person";
 
 vi.mock("@/server/db", () => import("../hilfen/testDb"));
 vi.mock("@/server/mail", async (original) => ({ ...(await original<typeof import("@/server/mail")>()), sendeMailSicher: vi.fn(async () => "versendet") }));
@@ -50,10 +51,10 @@ const neueAktion = (): NeueAktionDaten => ({
   schulleitungBestaetigtAm: null,
 });
 
-// Bestätigte Sammel-Link-Bestellung mit 2× Honig
+// Bestätigte Online-Bestellung mit 2× Honig
 async function bestaetigteBestellung() {
   const { aktion } = await aktionAnlegen(neueAktion());
-  const { zugriffsToken } = await bestellungSpeichern({ code: aktion.code, teilnehmerId: null, besteller, positionen: [{ produktId: "honig", menge: 2 }], quelle: "sammellink" });
+  const { zugriffsToken } = await bestellungSpeichern({ code: aktion.code, teilnehmerId: (await person(aktion.code)).id, besteller, positionen: [{ produktId: "honig", menge: 2 }], quelle: "sammellink" });
   await bestellungBestaetigen(zugriffsToken);
   mails.mockClear();
   return { code: aktion.code, token: zugriffsToken };
@@ -138,7 +139,7 @@ describe("Bestellung ändern", () => {
 
   it("unbestätigte Bestellungen lassen sich nicht ändern", async () => {
     const { aktion } = await aktionAnlegen(neueAktion());
-    const { zugriffsToken } = await bestellungSpeichern({ code: aktion.code, teilnehmerId: null, besteller, positionen: [{ produktId: "honig", menge: 1 }], quelle: "sammellink" });
+    const { zugriffsToken } = await bestellungSpeichern({ code: aktion.code, teilnehmerId: (await person(aktion.code)).id, besteller, positionen: [{ produktId: "honig", menge: 1 }], quelle: "sammellink" });
     await ablehnung(bestellungAendern(zugriffsToken, [{ produktId: "honig", menge: 3 }]), 409);
     await ablehnung(bestellungStornieren(zugriffsToken), 409);
   });

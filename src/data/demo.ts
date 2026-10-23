@@ -109,8 +109,8 @@ function erzeugeBestellungen({ aktion, rng, von, bis, anteilSammellink, stopp }:
   const bestellungen: Bestellung[] = [];
   while (!stopp(bestellungen)) {
     const quelle = rng() < anteilSammellink ? "sammellink" : "haustuer";
-    // Sammel-Link: in etwa der Hälfte der Fälle wird ein Teilnehmer angegeben.
-    const teilnehmerId = quelle === "haustuer" || rng() < 0.55 ? waehleTeilnehmer().id : null;
+    // Jede Bestellung gehört zu einer Person – online über deren persönlichen Link, an der Haustür über die Auswahl.
+    const teilnehmerId = waehleTeilnehmer().id;
     const name = `${pick(rng, VORNAMEN_ERW)} ${pick(rng, NACHNAMEN)}`;
     const anzahlPositionen = rng() < 0.55 ? 1 : 2;
     const produkte: string[] = [];

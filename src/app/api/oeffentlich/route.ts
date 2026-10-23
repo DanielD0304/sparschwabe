@@ -19,7 +19,14 @@ export async function GET() {
         const geladen = await ladeAktion(code);
         if (!geladen) continue;
         const o = oeffentlicheAktion(geladen.aktion, await ladeBestellungen(code), kampagnen);
-        beispiele.push({ aktion: o.aktion, kennzahlen: o.kennzahlen, dashboardLink: geladen.token === demoToken(code) ? `/aktion/${code}?k=${geladen.token}` : null });
+        const demo = geladen.token === demoToken(code);
+        const person = geladen.aktion.teilnehmer[0];
+        beispiele.push({
+          aktion: o.aktion,
+          kennzahlen: o.kennzahlen,
+          dashboardLink: demo ? `/aktion/${code}?k=${geladen.token}` : null,
+          bestellLink: demo && person ? `/s/${code}?t=${encodeURIComponent(person.schluessel)}` : null,
+        });
       }
     }
     return ok<StartseitenDaten>({ beispiele, kampagne });

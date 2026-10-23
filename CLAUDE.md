@@ -8,9 +8,9 @@ Fundraising-Plattform für Vereine, Schulklassen und Abschlussjahrgänge. Gruppe
 
 Ablauf einer Aktion:
 
-1. Kontaktperson legt die Aktion an (`/aktion-starten`) und erhält per Mail den Verwaltungslink (Dashboard) und den Mitmachen-Link.
+1. Kontaktperson legt die Aktion an (`/aktion-starten`) und erhält per Mail den Verwaltungslink (Dashboard) und den Gruppen-Link (`/mitmachen/CODE`) für die WhatsApp-Gruppe.
 2. Teilnehmende tragen sich über den Mitmachen-Link ein und bekommen einen persönlichen Bestell-Link.
-3. 21 Tage Bestellungen sammeln: persönliche Links, allgemeiner Sammel-Link, Haustür-Erfassung im Dashboard.
+3. 21 Tage Bestellungen sammeln: nur über persönliche Links und die Haustür-Erfassung im Dashboard. **Jede Bestellung gehört zu einer Person**; einen allgemeinen Sammel-Link zum Bestellen gibt es nicht mehr.
 4. Bestellschluss. Das Team kauft genau die bestellte Menge ein und liefert **alles in einer Lieferung an die Kontaktperson**, pro Person vorsortiert.
 5. Die Gruppe verteilt und kassiert. Die Kontaktperson zahlt Sparschwabe den Rechnungsbetrag **bar oder per Überweisung, außerhalb der Website**.
 6. Das Team vermerkt den Zahlungseingang im internen Bereich und schließt die Aktion ab.

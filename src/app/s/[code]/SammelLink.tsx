@@ -20,11 +20,12 @@ import { apiSenden, useApi } from "@/lib/useApi";
 import { cn, datum, euro, euroGanz } from "@/lib/utils";
 
 // Erst nach dem Bestellen gebraucht – eigener, nachgeladener Teil, damit die Bestellseite schneller bedienbar ist
-const SammelLinkBox = dynamic(() => import("@/components/SammelLinkBox").then((m) => m.SammelLinkBox));
+const PersoenlicherLinkBox = dynamic(() => import("@/components/SammelLinkBox").then((m) => m.PersoenlicherLinkBox));
 
 // Code, Schlüssel und Stand kommen vom Server (page.tsx) – ohne Suspense-Grenze steht der Inhalt direkt im HTML
 // und ist sofort sichtbar (Ladezeit, Paket 17). start = null: Aktion gibt es nicht.
 // Persönlicher Link: /s/CODE?t=<Schlüssel>. Der Server nennt den Namen dazu (gekürzt) und ordnet die Bestellung darüber zu.
+// Ohne gültigen Schlüssel kann niemand bestellen – jede Bestellung muss einer Person gehören.
 export function SammelLink({ code, schluessel, start }: { code: string; schluessel: string | null; start: OeffentlicheAktion | null }) {
   const abfrage = schluessel ? `?t=${encodeURIComponent(schluessel)}` : "";
   // Regelmäßig nachladen, damit Fortschritt und Kampagnen-Hinweis aktuell bleiben
@@ -62,7 +63,7 @@ export function SammelLink({ code, schluessel, start }: { code: string; schluess
       <div className="mx-auto max-w-2xl px-4 py-12">
         {ladeFehler?.status === 404 ? (
           <Fehlerzustand
-            titel="Diesen Sammel-Link gibt es nicht"
+            titel="Diesen Bestell-Link gibt es nicht"
             text={`Unter „${code}“ läuft keine Aktion. Bitte frag bei der Person nach, die dir den Link geschickt hat.`}
           />
         ) : (
@@ -98,7 +99,7 @@ export function SammelLink({ code, schluessel, start }: { code: string; schluess
     try {
       // Der Server prüft alles, speichert (unbestätigt), rechnet die Preise selbst und schickt die Bestätigungsmail.
       const { bestellung } = await apiSenden<SammelBestellAntwort>(`/api/s/${aktion.code}/bestellungen`, "POST", {
-        teilnehmer: persoenlich ? schluessel : null,
+        teilnehmer: schluessel,
         name: name.trim(),
         email: email.trim(),
         positionen,
@@ -148,17 +149,17 @@ export function SammelLink({ code, schluessel, start }: { code: string; schluess
           </div>
           <p className="mt-3 text-sm text-ink-muted">
             Bestellschluss ist am {datum(aktion.endDatum)}. Danach liefern wir alle Bestellungen gesammelt an die Gruppe –{" "}
-            {bestaetigt.verkauftVon
-              ? `${bestaetigt.verkauftVon} bringt dir deine Ware vorbei (voraussichtlich ab ${datum(lieferDatum(aktion))}).`
-              : `die Gruppe meldet sich zur Übergabe (voraussichtlich ab ${datum(lieferDatum(aktion))}).`}{" "}
+            {bestaetigt.verkauftVon ?? "Die Person, über deren Link du bestellt hast,"} bringt dir deine Ware vorbei (voraussichtlich ab {datum(lieferDatum(aktion))}).{" "}
             Bezahlt wird bar bei der Übergabe.{PROTOTYP && " Prototyp: Es wurde nichts bestellt."}
           </p>
         </div>
 
-        <div className="mt-6">
-          <p className="mb-3 font-semibold">Kennst du noch jemanden, der mitmachen würde?</p>
-          <SammelLinkBox aktion={aktion} />
-        </div>
+        {schluessel && tName && (
+          <div className="mt-6">
+            <p className="mb-3 font-semibold">Kennst du noch jemanden, der mitmachen würde?</p>
+            <PersoenlicherLinkBox aktion={aktion} schluessel={schluessel} name={tName} />
+          </div>
+        )}
 
         <Button variant="secondary" className="mt-6 w-full" onClick={() => { setBestaetigt(null); setPhase("auswahl"); }}>
           Noch etwas bestellen
@@ -216,6 +217,17 @@ export function SammelLink({ code, schluessel, start }: { code: string; schluess
           )}
           <Button asChild variant="secondary" className="mt-4"><Link prefetch={false} href="/">Zur Startseite</Link></Button>
         </div>
+      ) : !persoenlich ? (
+        <div className="mt-6 rounded-card border border-line bg-surface p-6 text-center">
+          <p className="text-lg font-semibold">Bestellen geht nur über einen persönlichen Bestell-Link.</p>
+          <p className="mt-2 text-ink-muted">
+            Jede Bestellung zählt für eine Person aus der Gruppe und landet nach Bestellschluss in ihrer Tüte. Bitte nutz den Link,
+            den du von deinem Kind, Enkelkind oder Teammitglied bekommen hast.
+          </p>
+          <Button asChild className="mt-4">
+            <Link prefetch={false} href={`/mitmachen/${aktion.code}`}>Ich gehöre zur Gruppe – meinen Link erstellen</Link>
+          </Button>
+        </div>
       ) : phase === "auswahl" ? (
         <>
           <BestellHinweis gruppenname={aktion.gruppenname} />
@@ -223,15 +235,10 @@ export function SammelLink({ code, schluessel, start }: { code: string; schluess
           <p className="mt-5 text-fliess leading-relaxed">
             Such dir etwas aus – von jedem Artikel gehen <strong className="text-money">bis zu {euro(Math.max(...produkte.map((p) => p.gruppenanteil)))}</strong> direkt an die Gruppe.
             Nach Bestellschluss liefern wir alles gesammelt an die Gruppe. Versand kostet dich nichts.
-            {tName && <> Deine Bestellung zählt für <strong>{tName}</strong>{tName.endsWith(".") ? "" : "."}</>}
+            {" "}Deine Bestellung zählt für <strong>{tName}</strong>{tName?.endsWith(".") ? "" : "."}
           </p>
 
           <ProduktAuswahl korb={korb} onAendern={aendern} />
-
-          <p className="mt-5 text-center text-sm text-ink-muted">
-            Du gehörst selbst zur Gruppe?{" "}
-            <Link prefetch={false} href={`/mitmachen/${aktion.code}`} className="font-semibold text-primary hover:underline">Hol dir deinen persönlichen Link</Link>
-          </p>
 
           {positionen.length === 0 && (
             <p className="mt-5 rounded-feld bg-sand/70 p-4 text-center text-sm text-ink-muted">
@@ -286,7 +293,7 @@ export function SammelLink({ code, schluessel, start }: { code: string; schluess
             <p className="mt-1 flex justify-between text-fliess font-semibold text-money">
               <span>Davon für die Gruppe</span><span className="tabular">{euro(werte.gruppenanteil)}</span>
             </p>
-            <p className="mt-3 text-sm text-ink-muted">{tName ? `${tName} bringt dir die Ware nach Bestellschluss vorbei.` : "Die Gruppe meldet sich nach Bestellschluss zur Übergabe."}</p>
+            <p className="mt-3 text-sm text-ink-muted">{tName} bringt dir die Ware nach Bestellschluss vorbei.</p>
           </div>
 
           <div className="mt-6 space-y-4">

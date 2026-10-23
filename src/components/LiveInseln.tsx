@@ -20,7 +20,7 @@ export function BeispielAktionen() {
   const { daten } = useStartseite();
   if (!daten?.beispiele.length) return null;
   return (
-    <Abschnitt eyebrow="Live-Beispiele" titel="So sieht eine laufende Aktion aus" className="bg-surface" intro="Zwei Demo-Aktionen – klickt euch durch Dashboard und Sammel-Link.">
+    <Abschnitt eyebrow="Live-Beispiele" titel="So sieht eine laufende Aktion aus" className="bg-surface" intro="Zwei Demo-Aktionen – klickt euch durch Dashboard und persönlichen Bestell-Link.">
       <div className="grid gap-5 md:grid-cols-2">
         {daten.beispiele.map((b) => <AktionKarte key={b.aktion.code} {...b} />)}
       </div>
@@ -30,11 +30,11 @@ export function BeispielAktionen() {
 
 export function BeispielSammelLink() {
   const { daten } = useStartseite();
-  const beispiel = daten?.beispiele[0];
-  if (!beispiel) return null;
+  const link = daten?.beispiele[0]?.bestellLink;
+  if (!link) return null;
   return (
     <Button asChild size="lg" className="mt-8 bg-white text-ink hover:bg-sand">
-      <Link href={`/s/${beispiel.aktion.code}`}>Beispiel-Sammel-Link ansehen <ArrowRight /></Link>
+      <Link href={link}>Beispiel-Bestell-Link ansehen <ArrowRight /></Link>
     </Button>
   );
 }

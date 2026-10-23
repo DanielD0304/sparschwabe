@@ -1,4 +1,3 @@
-import { QrCode } from "@/components/QrCode";
 import { BRAND } from "@/lib/brand";
 import { datum, euro } from "@/lib/utils";
 import { bestellzettelProdukte, kurzLink, type VorlagenAktion } from "@/lib/vorlagen";
@@ -7,7 +6,7 @@ const LEERZEILEN = 9;
 
 // Papier-Bestellzettel für die Haustür (A4 quer). Spalten wie in der Haustür-Erfassung im Dashboard:
 // „Verkauft von“ oben, je Zeile Kundin/Kunde, E-Mail (freiwillig) und eine Mengenspalte je Produkt in Katalog-Reihenfolge.
-export function BestellzettelBlatt({ aktion, url, herkunft }: { aktion: VorlagenAktion; url: string; herkunft: string }) {
+export function BestellzettelBlatt({ aktion, herkunft }: { aktion: VorlagenAktion; herkunft: string }) {
   const produkte = bestellzettelProdukte();
   return (
     <article className="druck-blatt w-full min-w-[960px] bg-white text-sm text-ink print:min-w-0 print:text-[9pt]">
@@ -20,10 +19,7 @@ export function BestellzettelBlatt({ aktion, url, herkunft }: { aktion: Vorlagen
             „Bestellungen → Bestellung eintragen“ übertragen.
           </p>
         </div>
-        <div className="flex shrink-0 items-center gap-3">
-          <p className="text-right text-xs print:text-[8pt]">Lieber online?<br /><span className="font-semibold break-all">{kurzLink(url)}</span></p>
-          <QrCode wert={url} label={`QR-Code zum Sammel-Link: ${url}`} className="w-16 print:w-[18mm]" />
-        </div>
+        <p className="shrink-0 text-right text-xs print:text-[8pt]">Lieber online?<br /><span className="font-semibold">Frag nach meinem persönlichen Bestell-Link.</span></p>
       </header>
 
       <p className="mt-3 flex items-end gap-2 text-base font-semibold print:text-[11pt]">

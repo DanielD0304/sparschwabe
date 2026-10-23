@@ -252,9 +252,12 @@ export async function teilnehmerEintragen(code: string, name: string): Promise<T
   });
 }
 
-// Zuordnung zu einer Person: Haustür (Dashboard) über die Teilnehmer-ID, Sammel-Link nur über den Schlüssel aus dem
-// persönlichen Link. Ein unbekannter oder fremder Schlüssel wird nicht abgelehnt: die Bestellung gilt dann als
-// „direkt über den Sammel-Link“ (die Kontaktperson kann sie im Dashboard noch zuordnen), und niemand erfährt, ob es den Schlüssel gibt.
+// Jede neue Bestellung gehört zu einer Person: Haustür (Dashboard) über die Teilnehmer-ID, online nur über den Schlüssel
+// aus dem persönlichen Link. Ohne gültige Zuordnung wird abgelehnt – sonst wäre unklar, in wessen Tüte die Ware landet.
+// Ältere Bestellungen ohne Zuordnung (vor dieser Regel) bleiben erhalten und lassen sich im Dashboard zuordnen.
+export const OHNE_PERSON_TEXT =
+  "Bestellen geht nur über einen persönlichen Bestell-Link. Bitte nutz den Link, den du von deinem Kind, Enkelkind oder Teammitglied bekommen hast.";
+
 export async function bestellungSpeichern(daten: {
   code: string;
   teilnehmerId?: string | null;
@@ -278,6 +281,7 @@ export async function bestellungSpeichern(daten: {
     const teilnehmerId = daten.teilnehmerSchluessel
       ? (geladen.aktion.teilnehmer.find((t) => t.schluessel === daten.teilnehmerSchluessel)?.id ?? null)
       : (daten.teilnehmerId ?? null);
+    if (!teilnehmerId) throw new Ablehnung(400, daten.quelle === "sammellink" ? OHNE_PERSON_TEXT : "Wer hat verkauft?");
     if (daten.positionen.some((p) => !getProdukt(p.produktId))) throw new Ablehnung(400, "Unbekanntes Produkt.");
     sortimentPruefen(daten.positionen);
     // Haustür: die Kontaktperson hat die Bestellung selbst erfasst → sofort bestätigt. Sammel-Link: erst nach Mail-Bestätigung.
@@ -466,7 +470,8 @@ export async function bestellungVerwaltenAendern(
     if (bestellung.status === "storniert") throw new Ablehnung(409, "Diese Bestellung ist storniert.");
     if (bestellung.status !== "bestaetigt") throw new Ablehnung(409, "Bitte bestätige die Bestellung zuerst.");
     if (neu.teilnehmerId && !aktion.teilnehmer.some((t) => t.id === neu.teilnehmerId)) throw new Ablehnung(400, "Diese Person gehört nicht zur Aktion.");
-    if (!neu.teilnehmerId && bestellung.quelle === "haustuer") throw new Ablehnung(400, "Wer hat verkauft?");
+    // Eine Zuordnung lässt sich ändern, aber nicht mehr entfernen (nur Altbestände ohne Person dürfen ohne bleiben)
+    if (!neu.teilnehmerId && (bestellung.quelle === "haustuer" || bestellung.teilnehmerId)) throw new Ablehnung(400, "Wer hat verkauft?");
     sortimentPruefen(neu.positionen, bestellung.positionen);
 
     const kunde = bestellung.quelle === "haustuer" && neu.besteller ? neu.besteller : bestellung.besteller;

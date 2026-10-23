@@ -1,6 +1,6 @@
-// Bestellung über den Sammel-Link (öffentlich). Preise rechnet der Server. Gespeichert wird „unbestaetigt“;
+// Bestellung über einen persönlichen Bestell-Link (öffentlich). Preise rechnet der Server. Gespeichert wird „unbestaetigt“;
 // die bestellende Person bekommt eine Mail mit Bestätigungslink (/bestellung/[token]), erst danach geht die Mail ans Team.
-// Zuordnung zu einer Person nur über den Schlüssel aus dem persönlichen Link („teilnehmer“); unbekannt → ohne Zuordnung.
+// Zuordnung nur über den Schlüssel aus dem persönlichen Link („teilnehmer“); ohne gültigen Schlüssel lehnt der Server ab.
 import type { SammelBestellAntwort } from "@/data/api";
 import type { Aktion, Bestellung } from "@/data/types";
 import { bestellWerte } from "@/lib/berechnungen";

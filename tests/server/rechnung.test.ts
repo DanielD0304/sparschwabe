@@ -26,6 +26,7 @@ import { alsNutzer, sitzungSetzen } from "../hilfen/adminSitzung";
 import { TAG_MS } from "../hilfen/daten";
 import { pdfText } from "../hilfen/pdfText";
 import { bisStatus } from "../hilfen/status";
+import { person } from "../hilfen/person";
 
 vi.mock("@/server/db", () => import("../hilfen/testDb"));
 vi.mock("next/headers", () => import("../hilfen/adminSitzung"));
@@ -57,8 +58,9 @@ const besteller = { name: "Oma Erna", email: "erna@example.org" };
 // Aktion mit zwei Haustür-Bestellungen (sofort bestätigt), bis „geliefert“ mit Liefertermin.
 async function gelieferteAktion() {
   const { aktion, token } = await aktionAnlegen(neueAktion());
-  await bestellungSpeichern({ code: aktion.code, besteller, positionen: [{ produktId: P19.id, menge: 3 }, { produktId: P7.id, menge: 2 }], quelle: "haustuer" });
-  await bestellungSpeichern({ code: aktion.code, besteller, positionen: [{ produktId: P19.id, menge: 1 }], quelle: "haustuer" });
+  const teilnehmerId = (await person(aktion.code)).id;
+  await bestellungSpeichern({ code: aktion.code, teilnehmerId, besteller, positionen: [{ produktId: P19.id, menge: 3 }, { produktId: P7.id, menge: 2 }], quelle: "haustuer" });
+  await bestellungSpeichern({ code: aktion.code, teilnehmerId, besteller, positionen: [{ produktId: P19.id, menge: 1 }], quelle: "haustuer" });
   await lieferterminSetzen(aktion.code, berlinTag(Date.now() - TAG_MS));
   await bisStatus(aktion.code, "geliefert");
   return { code: aktion.code, token, erwartet: cent(4 * preis(P19.id) + 2 * preis(P7.id)) };

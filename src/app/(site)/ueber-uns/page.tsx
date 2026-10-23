@@ -17,7 +17,7 @@ export default function UeberUns() {
           </p>
           <p>
             {BRAND} macht es anders: Ihr verkauft Produkte, die man gern verschenkt, und behaltet einen festen, fairen Anteil. Ohne
-            Vorkasse, ohne Risiko – und mit einem Sammel-Link, über den auch die Verwandtschaft in Hamburg oder München mitmachen kann.
+            Vorkasse, ohne Risiko – und mit persönlichen Bestell-Links, über die auch die Verwandtschaft in Hamburg oder München mitmachen kann.
           </p>
         </div>
         {PROTOTYP && (

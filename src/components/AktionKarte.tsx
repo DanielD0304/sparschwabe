@@ -14,10 +14,12 @@ export function AktionKarte({
   aktion,
   kennzahlen,
   dashboardLink,
+  bestellLink,
 }: {
   aktion: OeffentlicheAktion["aktion"];
   kennzahlen: OeffentlicheAktion["kennzahlen"];
   dashboardLink: string | null;
+  bestellLink: string | null;
 }) {
   const status = aktionStatus(aktion);
   return (
@@ -42,9 +44,11 @@ export function AktionKarte({
             Dashboard ansehen <ArrowRight className="size-4" aria-hidden />
           </Link>
         )}
-        <Link href={`/s/${aktion.code}`} className="inline-flex items-center gap-1 text-primary hover:underline">
-          Sammel-Link öffnen <ArrowRight className="size-4" aria-hidden />
-        </Link>
+        {bestellLink && (
+          <Link href={bestellLink} className="inline-flex items-center gap-1 text-primary hover:underline">
+            Bestell-Link ansehen <ArrowRight className="size-4" aria-hidden />
+          </Link>
+        )}
       </div>
     </Card>
   );

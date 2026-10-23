@@ -27,7 +27,7 @@ export default function FuerVereine() {
           "Rangliste im Dashboard – kleiner Wettbewerb zwischen den Mannschaften inklusive.",
           "CSV-Export der Bestellungen für die Kassenprüfung.",
           "Keine Online-Zahlung: Ihr kassiert bar bei der Übergabe und zahlt unsere Rechnung bar oder per Überweisung.",
-          "Großeltern in anderen Städten bestellen per Sammel-Link – die Ware kommt mit in eure Sammellieferung.",
+          "Großeltern in anderen Städten bestellen über den persönlichen Link des Kindes – die Ware kommt mit in eure Sammellieferung.",
         ],
         produktIds: ["bambussocken", "trinkflasche", "gewuerz-trio", "schokolade"],
         zitat: {

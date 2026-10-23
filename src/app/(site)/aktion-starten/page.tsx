@@ -7,7 +7,7 @@ import { seite } from "@/lib/seo";
 
 export const metadata: Metadata = seite(
   "Spendenaktion starten – kostenlos und ohne Risiko",
-  "In fünf Minuten eine Spendenaktion für Verein, Schulklasse oder Abijahrgang anlegen. Erst Bestellungen sammeln, dann liefern wir genau das Bestellte – ohne Vorkasse, ohne Restware, mit eigenem Sammel-Link.",
+  "In fünf Minuten eine Spendenaktion für Verein, Schulklasse oder Abijahrgang anlegen. Erst Bestellungen sammeln, dann liefern wir genau das Bestellte – ohne Vorkasse, ohne Restware, mit persönlichen Bestell-Links für alle.",
   "/aktion-starten",
 );
 

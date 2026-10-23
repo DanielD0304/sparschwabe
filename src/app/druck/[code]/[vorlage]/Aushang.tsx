@@ -54,8 +54,8 @@ export function Aushang({
         <div className="flex min-h-0 flex-1 items-center gap-[4cqw]">
           <ol className="flex-1 space-y-[1.6cqw]">
             {[
-              <>QR-Code scannen oder den Link unten öffnen.</>,
-              <>Schöne Kleinigkeiten <strong>vorbestellen</strong> – von jedem Artikel gehen {anteilText()} an uns.</>,
+              <>QR-Code scannen, Namen eintragen und den <strong>persönlichen Bestell-Link</strong> holen.</>,
+              <>Link an Familie und Freunde schicken – von jedem <strong>vorbestellten</strong> Artikel gehen {anteilText()} an uns.</>,
               <><strong>Bar bezahlen</strong> bei der Übergabe der Ware. Keine Vorkasse.</>,
             ].map((schritt, i) => (
               <li key={i} className="flex gap-[2cqw]">
@@ -65,7 +65,7 @@ export function Aushang({
             ))}
           </ol>
           <div className="w-[33cqw] shrink-0 text-center">
-            <QrCode wert={url} label={`QR-Code zum Sammel-Link: ${url}`} className="w-full" />
+            <QrCode wert={url} label={`QR-Code zum Gruppen-Link: ${url}`} className="w-full" />
           </div>
         </div>
 

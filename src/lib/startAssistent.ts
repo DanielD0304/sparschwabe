@@ -43,7 +43,8 @@ function automatischErledigt(s: StartSchritt, aktion: AktionStart, bestellungen:
     case "ersteBestellung":
       return zaehlend.length > 0;
     case "sammellink":
-      return zaehlend.some((b) => b.quelle === "sammellink" && !b.teilnehmerId);
+      // erste Online-Bestellung über einen persönlichen Link (die Schritt-ID stammt noch aus der Zeit des Sammel-Links)
+      return zaehlend.some((b) => b.quelle === "sammellink");
     case "lieferadresse":
       return !!aktion.lieferadresse;
     default:

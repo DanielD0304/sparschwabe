@@ -11,7 +11,7 @@ import { aktionKennzahlen } from "@/lib/berechnungen";
 import { ablage, useApi } from "@/lib/useApi";
 import { useSeitentitel } from "@/lib/useSeitentitel";
 import { cn } from "@/lib/utils";
-import { druckPfad, druckVorlage, sammelLinkUrl } from "@/lib/vorlagen";
+import { druckPfad, druckVorlage, gruppenLinkUrl } from "@/lib/vorlagen";
 import { Aushang } from "./Aushang";
 import { BestellzettelBlatt } from "./Bestellzettel";
 import { ElternbriefBlatt } from "./Elternbrief";
@@ -56,7 +56,7 @@ function Druck() {
   }
 
   const { aktion } = daten;
-  const url = sammelLinkUrl(herkunft, aktion.code);
+  const url = gruppenLinkUrl(herkunft, aktion.code);
   const erreicht = aktionKennzahlen(aktion, daten.bestellungen).gruppenanteil;
   const stand = new Date().toISOString();
   const zweiAufA4 = vorlage.id === "flyer" && format.id === "a4-2";
@@ -96,7 +96,7 @@ function Druck() {
       <div className="mt-6 overflow-x-auto print:mt-0 print:overflow-visible">
         <div className={cn("mx-auto w-fit max-w-full rounded-sm bg-white p-6 shadow-[0_2px_16px_rgba(31,26,23,0.12)] print:w-auto print:max-w-none print:p-0 print:shadow-none", vorlage.id === "bestellzettel" && "max-w-none")}>
           {vorlage.id === "elternbrief" && <ElternbriefBlatt aktion={aktion} url={url} herkunft={herkunft} erreicht={erreicht} stand={stand} />}
-          {vorlage.id === "bestellzettel" && <BestellzettelBlatt aktion={aktion} url={url} herkunft={herkunft} />}
+          {vorlage.id === "bestellzettel" && <BestellzettelBlatt aktion={aktion} herkunft={herkunft} />}
           {vorlage.id === "plakat" && (
             <div style={{ width: `${format.breite}mm`, maxWidth: "100%" }}>
               <Aushang aktion={aktion} url={url} erreicht={erreicht} stand={stand} art="plakat" breite={format.breite} hoehe={format.hoehe} />

@@ -94,31 +94,34 @@ function LinkTeilen({
   );
 }
 
-export function SammelLinkBox({ aktion, className, dunkel = false }: { aktion: AktionKurz; className?: string; dunkel?: boolean }) {
+// Persönlicher Bestell-Link einer Person: Alles, was darüber bestellt wird, zählt für sie.
+export function PersoenlicherLinkBox({ aktion, schluessel, name, className }: { aktion: AktionKurz; schluessel: string; name: string; className?: string }) {
   return (
     <LinkTeilen
       id={`link-${aktion.code}`}
-      titel="Euer Sammel-Link"
+      titel="Diesen Link weitergeben"
       icon={Link2}
-      text="In die Familiengruppe schicken – jede bestätigte Bestellung darüber zählt für euer Ziel."
-      pfad={`/s/${aktion.code}`}
+      text={`Jede Bestellung über diesen Link zählt für ${name} und kommt mit in dieselbe Lieferung.`}
+      pfad={`/s/${aktion.code}?t=${encodeURIComponent(schluessel)}`}
       nachricht={(url) => whatsappText(aktion, url)}
-      dunkel={dunkel}
       className={className}
       oeffnenLabel="Bestellseite ansehen"
     />
   );
 }
 
-export function MitmachenLinkBox({ aktion, className }: { aktion: AktionKurz; className?: string }) {
+// Der eine Link, den die Kontaktperson in die Gruppe schickt: Jede:r erstellt sich darüber den eigenen Bestell-Link.
+// Bestellen kann man darüber nicht – nur über die persönlichen Links.
+export function MitmachenLinkBox({ aktion, className, dunkel = false }: { aktion: AktionKurz; className?: string; dunkel?: boolean }) {
   return (
     <LinkTeilen
       id={`mitmachen-${aktion.code}`}
-      titel="Mitmachen-Link fürs Team"
+      titel="Euer Gruppen-Link"
       icon={UserPlus}
-      text="In die Klassen- oder Mannschaftsgruppe schicken: Jede:r trägt den eigenen Namen ein und bekommt einen persönlichen Bestell-Link."
+      text="In die Klassen-, Mannschafts- oder Elterngruppe schicken: Jede:r trägt den eigenen Namen ein und bekommt einen persönlichen Bestell-Link für Familie und Freunde."
       pfad={`/mitmachen/${aktion.code}`}
       nachricht={(url) => mitmachenText(aktion, url)}
+      dunkel={dunkel}
       className={className}
       oeffnenLabel="Seite ansehen"
     />

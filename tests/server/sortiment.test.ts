@@ -15,6 +15,7 @@ import {
   type NeueAktionDaten,
 } from "@/server/repo";
 import { TAG_MS } from "../hilfen/daten";
+import { person } from "../hilfen/person";
 
 vi.mock("@/server/db", () => import("../hilfen/testDb"));
 vi.mock("@/server/mail", async (original) => ({ ...(await original<typeof import("@/server/mail")>()), sendeMailSicher: vi.fn(async () => "versendet") }));
@@ -48,15 +49,17 @@ async function ablehnung(p: Promise<unknown>, status: number) {
 let code = "";
 let token = "";
 let bestellId = "";
+let teilnehmerId = "";
 
 beforeAll(async () => {
   vi.stubEnv("DEMO_DATEN", "false");
   // Bestellung entsteht, solange die Schokolade noch im Katalog ist …
   const { aktion } = await aktionAnlegen(neueAktion());
   code = aktion.code;
+  teilnehmerId = (await person(code)).id;
   const b = await bestellungSpeichern({
     code,
-    teilnehmerId: null,
+    teilnehmerId,
     besteller,
     positionen: [{ produktId: AUSGELAUFEN, menge: 2 }, { produktId: "honig", menge: 1 }],
     quelle: "sammellink",
@@ -77,7 +80,7 @@ describe("Produkt außerhalb des Katalogs", () => {
     expect(istBestellbar(AUSGELAUFEN)).toBe(false);
     expect(getProdukt(AUSGELAUFEN)?.name).toBeTruthy();
     const f = await ablehnung(
-      bestellungSpeichern({ code, teilnehmerId: null, besteller, positionen: [{ produktId: AUSGELAUFEN, menge: 1 }], quelle: "sammellink" }),
+      bestellungSpeichern({ code, teilnehmerId, besteller, positionen: [{ produktId: AUSGELAUFEN, menge: 1 }], quelle: "sammellink" }),
       400,
     );
     expect(f.message).toContain("nicht mehr im Sortiment");
@@ -104,8 +107,8 @@ describe("Produkt außerhalb des Katalogs", () => {
   });
 
   it("gilt genauso für die Kontaktperson im Dashboard", async () => {
-    await ablehnung(bestellungVerwaltenAendern(code, bestellId, { positionen: [{ produktId: AUSGELAUFEN, menge: 2 }], teilnehmerId: null }), 400);
-    const r = await bestellungVerwaltenAendern(code, bestellId, { positionen: [{ produktId: "honig", menge: 2 }], teilnehmerId: null });
+    await ablehnung(bestellungVerwaltenAendern(code, bestellId, { positionen: [{ produktId: AUSGELAUFEN, menge: 2 }], teilnehmerId }), 400);
+    const r = await bestellungVerwaltenAendern(code, bestellId, { positionen: [{ produktId: "honig", menge: 2 }], teilnehmerId });
     expect(r.bestellung.positionen).toEqual([{ produktId: "honig", menge: 2 }]);
   });
 });

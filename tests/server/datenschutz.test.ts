@@ -124,7 +124,7 @@ describe("Öffentliche API /api/s/[code]", () => {
   });
 });
 
-describe("Bestellung über den Sammel-Link", () => {
+describe("Bestellung über den persönlichen Link", () => {
   async function bestellen(code: string, schluessel: string | null) {
     const res = await sammelPost(anfrage("http://test", { name: "Oma Erna", email: "erna@example.org", teilnehmer: schluessel, positionen, ...mensch }), params(code));
     expect(res.status).toBe(201);
@@ -142,17 +142,19 @@ describe("Bestellung über den Sammel-Link", () => {
     expect(JSON.stringify(json)).not.toContain(anna.id);
   });
 
-  it("falscher oder fremder Schlüssel: gespeichert ohne Zuordnung", async () => {
+  it("ohne, mit falschem oder fremdem Schlüssel: abgelehnt, nichts gespeichert", async () => {
     const { aktion } = await aktionAnlegen(neueAktion());
     const anna = await teilnehmerEintragen(aktion.code, "Anna B.");
     const { aktion: andere } = await aktionAnlegen(neueAktion());
     const fremd = await teilnehmerEintragen(andere.code, "Fritz F.");
 
-    for (const schluessel of ["gibt-es-nicht-000000000000", fremd.schluessel, anna.id]) {
-      const json = await bestellen(aktion.code, schluessel);
-      expect(json.bestellung.verkauftVon).toBeNull();
+    for (const schluessel of [null, "gibt-es-nicht-000000000000", fremd.schluessel, anna.id]) {
+      const res = await sammelPost(anfrage("http://test", { name: "Oma Erna", email: "erna@example.org", teilnehmer: schluessel, positionen, ...mensch }), params(aktion.code));
+      expect(res.status).toBe(400);
+      // dieselbe Antwort für alle Fälle: verrät nicht, ob es einen Schlüssel gibt
+      expect((await res.json()).fehler).toMatch(/persönlichen Bestell-Link/);
     }
-    expect(await zuordnungen(aktion.code)).toEqual([null, null, null]);
+    expect(await zuordnungen(aktion.code)).toEqual([]);
   });
 
   it("die alte Teilnehmer-ID im Feld teilnehmerId wird ignoriert", async () => {
@@ -162,10 +164,8 @@ describe("Bestellung über den Sammel-Link", () => {
       anfrage("http://test", { name: "Oma Erna", email: "erna@example.org", teilnehmerId: anna.id, positionen, ...mensch }),
       params(aktion.code),
     );
-    expect(res.status).toBe(201);
-    const d = await db();
-    const rows = await d.select().from(bestellungen).where(eq(bestellungen.aktionCode, aktion.code));
-    expect(rows.map((r) => r.teilnehmerId)).toEqual([null]);
+    expect(res.status).toBe(400);
+    expect(await zuordnungen(aktion.code)).toEqual([]);
   });
 });
 

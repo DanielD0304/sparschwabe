@@ -7,7 +7,7 @@ import { auswahlListe } from "@/components/ProduktAuswahl";
 import { qrMatrix } from "@/lib/qr";
 import { startAssistentZeigen, startCheckliste } from "@/lib/startAssistent";
 import { datum } from "@/lib/utils";
-import { anteilText, briefText, bestellzettelProdukte, elternbrief, emailVorlage, sammelLinkUrl, whatsappVorlage } from "@/lib/vorlagen";
+import { anteilText, briefText, bestellzettelProdukte, elternbrief, emailVorlage, gruppenLinkUrl, whatsappVorlage } from "@/lib/vorlagen";
 import { aktion, bestellung } from "../hilfen/daten";
 
 const TAG = 86_400_000;
@@ -42,9 +42,9 @@ describe("startCheckliste", () => {
     const haustuer = bestellung([{ produktId: "honig", menge: 1 }], { quelle: "haustuer", teilnehmerId: "t_anna" });
     c = startCheckliste(a, [unbestaetigt, haustuer]);
     expect(c.schritte.find((s) => s.id === "ersteBestellung")?.erledigt).toBe(true);
-    expect(c.schritte.find((s) => s.id === "sammellink")?.erledigt).toBe(false); // persönlicher Link/Haustür zählt nicht
+    expect(c.schritte.find((s) => s.id === "sammellink")?.erledigt).toBe(false); // Haustür zählt nicht
 
-    const sammel = bestellung([{ produktId: "honig", menge: 1 }], { quelle: "sammellink", teilnehmerId: null });
+    const sammel = bestellung([{ produktId: "honig", menge: 1 }], { quelle: "sammellink", teilnehmerId: "t_anna" });
     c = startCheckliste(a, [haustuer, sammel]);
     expect(c.schritte.find((s) => s.id === "sammellink")).toMatchObject({ erledigt: true, automatisch: true, abhakbar: false });
     expect(c.erledigt).toBe(4); // nur „Team informieren“ fehlt
@@ -69,10 +69,10 @@ describe("startCheckliste", () => {
 
 describe("Textvorlagen", () => {
   const a = aktion({ gruppenname: "TSV Testhausen", projekt: "Neue Trikots", zielbetrag: 800, typ: "schulklasse" });
-  const url = sammelLinkUrl("https://sparschwabe.de/", a.code);
+  const url = gruppenLinkUrl("https://sparschwabe.de/", a.code);
 
-  it("Sammel-Link ist absolut und zeigt auf /s/CODE", () => {
-    expect(url).toBe("https://sparschwabe.de/s/TEST01");
+  it("Gruppen-Link ist absolut und zeigt auf /mitmachen/CODE", () => {
+    expect(url).toBe("https://sparschwabe.de/mitmachen/TEST01");
   });
 
   it("setzen Gruppenname, Projekt, Ziel, Bestellschluss und Link ein", () => {
@@ -142,9 +142,9 @@ describe("QR-Code", () => {
     return jsQR(pixel, n, n)?.data;
   }
 
-  it("führt auf den Sammel-Link der Aktion", () => {
-    const url = sammelLinkUrl("https://sparschwabe.de", "TSV7K2");
-    expect(lesen(url)).toBe("https://sparschwabe.de/s/TSV7K2");
-    expect(lesen(sammelLinkUrl("http://localhost:3000", "abc123"))).toBe("http://localhost:3000/s/ABC123");
+  it("führt auf den Gruppen-Link der Aktion", () => {
+    const url = gruppenLinkUrl("https://sparschwabe.de", "TSV7K2");
+    expect(lesen(url)).toBe("https://sparschwabe.de/mitmachen/TSV7K2");
+    expect(lesen(gruppenLinkUrl("http://localhost:3000", "abc123"))).toBe("http://localhost:3000/mitmachen/ABC123");
   });
 });

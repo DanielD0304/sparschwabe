@@ -17,6 +17,7 @@ import { aktionen } from "@/server/schema";
 import { alsNutzer } from "../hilfen/adminSitzung";
 import { TAG_MS } from "../hilfen/daten";
 import { bestellschlussErreichen, bisStatus, TEST_ADRESSE } from "../hilfen/status";
+import { person } from "../hilfen/person";
 
 vi.mock("@/server/db", () => import("../hilfen/testDb"));
 vi.mock("next/headers", () => import("../hilfen/adminSitzung"));
@@ -46,15 +47,18 @@ const patch = (code: string, body: unknown) => adminPatch(json(`/api/admin/aktio
 const statusVon = async (code: string) => (await ladeAktion(code))!.aktion;
 
 let ipNr = 0;
-const sammelBestellung = (code: string) =>
-  sammelPost(
+// Online-Bestellung über den persönlichen Link der ersten Person der Aktion
+const sammelBestellung = async (code: string) => {
+  const teilnehmer = (await ladeAktion(code))!.aktion.teilnehmer[0]?.schluessel;
+  return sammelPost(
     new Request("http://localhost/api", {
       method: "POST",
       headers: { "content-type": "application/json", "x-forwarded-for": `203.0.113.${++ipNr}` },
-      body: JSON.stringify({ name: "Oma Erna", email: "erna@example.org", positionen: [{ produktId: "honig", menge: 1 }], [HONIGTOPF]: "", [DAUER]: 20_000 }),
+      body: JSON.stringify({ teilnehmer, name: "Oma Erna", email: "erna@example.org", positionen: [{ produktId: "honig", menge: 1 }], [HONIGTOPF]: "", [DAUER]: 20_000 }),
     }),
     params({ code }),
   );
+};
 
 beforeEach(async () => {
   mails.mockClear();
@@ -111,6 +115,7 @@ describe("Statusübergänge", () => {
 describe("Pausieren und Stornieren", () => {
   it("pausiert: keine Bestellungen, keine neuen Teilnehmenden; fortsetzen öffnet wieder – jeweils mit Mail", async () => {
     const { aktion } = await aktionAnlegen(neueAktion());
+    await person(aktion.code); // vor Pause/Storno/Bestellschluss eintragen – danach geht es nicht mehr
     expect((await patch(aktion.code, { status: "pausiert" })).status).toBe(200);
     expect(mails.mock.calls[0][0].betreff).toMatch(/pausiert/);
 
@@ -126,6 +131,7 @@ describe("Pausieren und Stornieren", () => {
 
   it("storniert: endgültig, startet die Löschfrist und informiert die Kontaktperson", async () => {
     const { aktion } = await aktionAnlegen(neueAktion());
+    await person(aktion.code); // vor Pause/Storno/Bestellschluss eintragen – danach geht es nicht mehr
     expect((await patch(aktion.code, { status: "storniert" })).status).toBe(200);
     expect(mails.mock.calls[0][0].betreff).toMatch(/storniert/);
     expect((await sammelBestellung(aktion.code)).status).toBe(409);
@@ -137,6 +143,7 @@ describe("Pausieren und Stornieren", () => {
 describe("Bestellschluss verlängern", () => {
   it("nach Verlängerung nimmt der Sammel-Link wieder Bestellungen an", async () => {
     const { aktion } = await aktionAnlegen(neueAktion());
+    await person(aktion.code); // vor Pause/Storno/Bestellschluss eintragen – danach geht es nicht mehr
     await bestellschlussErreichen(aktion.code);
     expect((await sammelBestellung(aktion.code)).status).toBe(409);
 
@@ -233,7 +240,7 @@ describe("Notizen", () => {
 
   it("werden mit der Aktion nach der Löschfrist gelöscht", async () => {
     const { aktion } = await aktionAnlegen(neueAktion());
-    await bestellungSpeichern({ code: aktion.code, besteller: { name: "Oma", email: "o@example.org" }, positionen: [{ produktId: "honig", menge: 1 }], quelle: "haustuer", teilnehmerId: null });
+    await bestellungSpeichern({ code: aktion.code, besteller: { name: "Oma", email: "o@example.org" }, positionen: [{ produktId: "honig", menge: 1 }], quelle: "haustuer", teilnehmerId: (await person(aktion.code)).id });
     await notizPost(json("/x", "POST", { typ: "absprache", text: "Kim holt selbst ab" }), params({ code: aktion.code }));
     await patch(aktion.code, { status: "storniert" });
     await loeschfristAnwenden(new Date(Date.now() + 100 * TAG_MS));

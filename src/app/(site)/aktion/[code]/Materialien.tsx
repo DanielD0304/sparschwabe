@@ -6,13 +6,13 @@ import { useKopieren } from "@/components/SammelLinkBox";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/misc";
 import type { Aktion } from "@/data/types";
-import { briefText, DRUCK_VORLAGEN, druckPfad, elternbrief, emailVorlage, sammelLinkUrl, whatsappVorlage, type DruckVorlage } from "@/lib/vorlagen";
+import { briefText, DRUCK_VORLAGEN, druckPfad, elternbrief, emailVorlage, gruppenLinkUrl, whatsappVorlage, type DruckVorlage } from "@/lib/vorlagen";
 
-// Textvorlagen zum Teilen und Druckmaterial (Paket 14). Alle Texte mit Gruppenname, Projekt, Ziel, Bestellschluss und Sammel-Link.
+// Textvorlagen zum Teilen und Druckmaterial (Paket 14). Alle Texte mit Gruppenname, Projekt, Ziel, Bestellschluss und Gruppen-Link.
 export function Materialien({ aktion, token }: { aktion: Aktion; token: string | null }) {
   const [herkunft, setHerkunft] = useState("");
   useEffect(() => setHerkunft(window.location.origin), []);
-  const url = sammelLinkUrl(herkunft, aktion.code);
+  const url = gruppenLinkUrl(herkunft, aktion.code);
   const whatsapp = whatsappVorlage(aktion, url);
   const mail = emailVorlage(aktion, url);
   const brief = briefText(elternbrief(aktion, url), url);
@@ -22,7 +22,7 @@ export function Materialien({ aktion, token }: { aktion: Aktion; token: string |
     <div className="space-y-10">
       <section aria-labelledby="texte-titel">
         <h2 id="texte-titel" className="text-xl font-bold">Texte zum Teilen</h2>
-        <p className="mt-1 text-fliess text-ink-muted">Fertig ausgefüllt mit eurem Sammel-Link. Kopieren, nach Wunsch anpassen und verschicken.</p>
+        <p className="mt-1 text-fliess text-ink-muted">Fertig ausgefüllt mit eurem Gruppen-Link, über den sich jede:r den eigenen Bestell-Link holt. Kopieren, nach Wunsch anpassen und verschicken.</p>
         <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
           <TextVorlage titel="WhatsApp" icon={MessageCircle} text={whatsapp}>
             <Button asChild variant="whatsapp" size="sm">
@@ -44,7 +44,7 @@ export function Materialien({ aktion, token }: { aktion: Aktion; token: string |
 
       <section aria-labelledby="druck-titel">
         <h2 id="druck-titel" className="text-xl font-bold">Zum Ausdrucken</h2>
-        <p className="mt-1 text-fliess text-ink-muted">Mit QR-Code zu eurem Sammel-Link und Bestellschluss. Sieht auch in Schwarz-Weiß gut aus.</p>
+        <p className="mt-1 text-fliess text-ink-muted">Mit QR-Code zu eurem Gruppen-Link und Bestellschluss. Sieht auch in Schwarz-Weiß gut aus.</p>
         <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {DRUCK_VORLAGEN.map((v) => (
             <li key={v.id}>

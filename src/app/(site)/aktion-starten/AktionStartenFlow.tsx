@@ -259,7 +259,7 @@ export function AktionStartenFlow() {
               <legend>
                 <h1 ref={kopfRef} tabIndex={-1} className="text-3xl font-bold outline-none">Wer seid ihr?</h1>
               </legend>
-              <Feld id="gruppenname" label="Name eurer Gruppe" hinweis="So erscheint ihr auf dem Sammel-Link, z. B. „TSV Musterstadt – E-Jugend“." fehler={fehler.gruppenname}>
+              <Feld id="gruppenname" label="Name eurer Gruppe" hinweis="So erscheint ihr auf den Bestell-Links, z. B. „TSV Musterstadt – E-Jugend“." fehler={fehler.gruppenname}>
                 <Input value={e.gruppenname} onChange={(x) => set("gruppenname", x.target.value)} autoComplete="organization" />
               </Feld>
               <div role="radiogroup" aria-labelledby="typ-label" aria-describedby={fehler.typ ? "typ-fehler" : undefined}>
