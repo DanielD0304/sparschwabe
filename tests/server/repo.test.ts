@@ -90,13 +90,13 @@ describe("repo (PGlite)", () => {
     const lea = await teilnehmerEintragen(aktion.code, "Lea M.");
     const besteller = { name: "Oma Erna", email: "erna@example.org" };
 
-    const persoenlich = await bestellungSpeichern({ code: aktion.code, teilnehmerId: lea.id, besteller, positionen: [{ produktId: "honig", menge: 2 }], quelle: "sammellink" });
-    await ablehnung(bestellungSpeichern({ code: aktion.code, teilnehmerId: null, besteller, positionen: [{ produktId: "duftkerze", menge: 1 }], quelle: "sammellink" }), 400);
-    await ablehnung(bestellungSpeichern({ code: aktion.code, teilnehmerSchluessel: "gibt-es-nicht", besteller, positionen: [{ produktId: "duftkerze", menge: 1 }], quelle: "sammellink" }), 400);
-    await ablehnung(bestellungSpeichern({ code: aktion.code, teilnehmerId: null, besteller, positionen: [{ produktId: "duftkerze", menge: 1 }], quelle: "haustuer" }), 400);
-    await bestellungSpeichern({ code: aktion.code, teilnehmerId: lea.id, besteller, positionen: [{ produktId: "seife-set", menge: 1 }], quelle: "haustuer" });
+    const persoenlich = await bestellungSpeichern({ code: aktion.code, teilnehmerId: lea.id, besteller, positionen: [{ produktId: "honig-200", menge: 2 }], quelle: "sammellink" });
+    await ablehnung(bestellungSpeichern({ code: aktion.code, teilnehmerId: null, besteller, positionen: [{ produktId: "saatbomben", menge: 1 }], quelle: "sammellink" }), 400);
+    await ablehnung(bestellungSpeichern({ code: aktion.code, teilnehmerSchluessel: "gibt-es-nicht", besteller, positionen: [{ produktId: "saatbomben", menge: 1 }], quelle: "sammellink" }), 400);
+    await ablehnung(bestellungSpeichern({ code: aktion.code, teilnehmerId: null, besteller, positionen: [{ produktId: "saatbomben", menge: 1 }], quelle: "haustuer" }), 400);
+    await bestellungSpeichern({ code: aktion.code, teilnehmerId: lea.id, besteller, positionen: [{ produktId: "aleppo-seife-20", menge: 1 }], quelle: "haustuer" });
 
-    expect(persoenlich.bestellung).toMatchObject({ aktionCode: aktion.code, teilnehmerId: lea.id, besteller, positionen: [{ produktId: "honig", menge: 2 }] });
+    expect(persoenlich.bestellung).toMatchObject({ aktionCode: aktion.code, teilnehmerId: lea.id, besteller, positionen: [{ produktId: "honig-200", menge: 2 }] });
     // Online-Bestellungen zählen erst nach der Bestätigung per Mail (Paket 03)
     expect(await ladeBestellungen(aktion.code)).toHaveLength(1);
     await bestellungBestaetigen(persoenlich.zugriffsToken);
@@ -108,9 +108,9 @@ describe("repo (PGlite)", () => {
   it("lehnt Bestellungen mit fremden Teilnehmenden oder unbekannten Produkten ab", async () => {
     const { aktion } = await aktionAnlegen(neueAktion());
     const besteller = { name: "Oma Erna", email: "erna@example.org" };
-    await ablehnung(bestellungSpeichern({ code: aktion.code, teilnehmerId: "t_fremd", besteller, positionen: [{ produktId: "honig", menge: 1 }], quelle: "sammellink" }), 400);
+    await ablehnung(bestellungSpeichern({ code: aktion.code, teilnehmerId: "t_fremd", besteller, positionen: [{ produktId: "honig-200", menge: 1 }], quelle: "sammellink" }), 400);
     await ablehnung(bestellungSpeichern({ code: aktion.code, teilnehmerId: null, besteller, positionen: [{ produktId: "gibt-es-nicht", menge: 1 }], quelle: "sammellink" }), 400);
-    await ablehnung(bestellungSpeichern({ code: "XXXXXX", teilnehmerId: null, besteller, positionen: [{ produktId: "honig", menge: 1 }], quelle: "sammellink" }), 404);
+    await ablehnung(bestellungSpeichern({ code: "XXXXXX", teilnehmerId: null, besteller, positionen: [{ produktId: "honig-200", menge: 1 }], quelle: "sammellink" }), 404);
     expect(await ladeBestellungen(aktion.code)).toEqual([]);
   });
 
@@ -118,14 +118,14 @@ describe("repo (PGlite)", () => {
     // Start vor 30 Tagen → Bestellschluss nach 21 Tagen ist vorbei
     const { aktion } = await aktionAnlegen(neueAktion({ startDatum: new Date(Date.now() - 30 * TAG_MS) }));
     const besteller = { name: "Oma Erna", email: "erna@example.org" };
-    await ablehnung(bestellungSpeichern({ code: aktion.code, teilnehmerId: null, besteller, positionen: [{ produktId: "honig", menge: 1 }], quelle: "sammellink" }), 409);
+    await ablehnung(bestellungSpeichern({ code: aktion.code, teilnehmerId: null, besteller, positionen: [{ produktId: "honig-200", menge: 1 }], quelle: "sammellink" }), 409);
     await ablehnung(teilnehmerEintragen(aktion.code, "Lea M."), 409);
     expect(await ladeBestellungen(aktion.code)).toEqual([]);
   });
 
   it("lehnt Bestellungen vor dem Start und nach dem Abschließen ab", async () => {
     const besteller = { name: "Oma Erna", email: "erna@example.org" };
-    const positionen = [{ produktId: "honig", menge: 1 }];
+    const positionen = [{ produktId: "honig-200", menge: 1 }];
 
     const { aktion: spaeter } = await aktionAnlegen(neueAktion({ startDatum: new Date(Date.now() + 3 * TAG_MS) }));
     await ablehnung(bestellungSpeichern({ code: spaeter.code, teilnehmerId: null, besteller, positionen, quelle: "sammellink" }), 409);

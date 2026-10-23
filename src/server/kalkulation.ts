@@ -1,5 +1,5 @@
-// Kalkulation für den Deckungsbeitrag (Paket 15) – ANNAHMEN, keine echten Einkaufspreise.
-// Vor dem Start durch echte Werte ersetzen. Nur intern: Diese Datei liegt bewusst unter src/server und nicht in
+// Kalkulation für den Deckungsbeitrag (Paket 15). Einkaufspreise des aktuellen Sortiments aus der Kalkulation (Okt. 2026);
+// Packen und Betreuung sind weiter Annahmen. Nur intern: Diese Datei liegt bewusst unter src/server und nicht in
 // src/data/produkte.ts oder src/lib/brand.ts – beide landen auch im Browser-Code der öffentlichen Seiten.
 // Nie aus Client-Komponenten importieren (ein Test prüft das); die Kennzahlen rechnet /api/admin/kennzahlen.
 import type { Kalkulation } from "@/lib/kennzahlen";
@@ -7,6 +7,37 @@ import type { Kalkulation } from "@/lib/kennzahlen";
 // Einkaufspreis je Stück, netto, frei Lager. Schlüssel = Produkt-ID aus src/data/produkte.ts.
 // Fehlt ein Produkt, zählt es mit 0 € und die Kennzahlen-Seite weist darauf hin.
 export const EINKAUFSPREISE: Record<string, number> = {
+  "honig-200": 4.5,
+  "honig-420": 8.1,
+  "schwarzwald-duo-klein": 9.0,
+  "schwarzwald-trio-klein": 13.5,
+  "schwarzwald-duo-gross": 16.2,
+  "aleppo-seife-12": 2.6,
+  "aleppo-seife-20": 2.9,
+  "aleppo-seife-35": 3.5,
+  "fluessigseife-zitrone-eukalyptus": 5.7,
+  "saatgeschwister-tomaten": 6.9,
+  "saatgeschwister-kuechenkraeuter": 6.9,
+  "saatgeschwister-gartengemuese": 6.9,
+  "saatgeschwister-balkongemuese": 6.9,
+  "becher-klimabaum": 3.75,
+  "becher-unentbeerlich": 3.75,
+  "becher-gans-lieben-dank": 3.75,
+  "becher-frohe-weihnachten": 3.75,
+  saatbomben: 3.16,
+  "saatgut-erdbeere": 1.66,
+  "saatgut-schnittlauch": 1.66,
+  "saatgut-basilikum": 1.66,
+  "saatgut-sonnenblume": 1.66,
+  "badeschlappen-riemen": 16.08,
+  "badeschlappen-vollflaechig": 27.9,
+  "kaffee-guatemala-500-bohne": 13.25,
+  "kaffee-enzkreis-250-gemahlen": 6.76,
+  "kaffee-enzkreis-500-bohne": 12.67,
+  "kaffee-crema-250-gemahlen": 6.98,
+  "kaffee-crema-500-bohne": 13.1,
+  "kaffee-espresso-250-gemahlen": 6.83,
+  // Ausgelaufenes Demo-Sortiment (Annahmen), für alte Aktionen
   bambussocken: 3.2,
   "gewuerz-trio": 4.1,
   duftkerze: 3.6,

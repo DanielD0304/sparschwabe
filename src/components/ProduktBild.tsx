@@ -1,12 +1,15 @@
 import {
   Candy,
+  Coffee,
   Droplets,
   Flame,
+  Flower2,
   Footprints,
   Hexagon,
   Leaf,
   Mail,
   Milk,
+  Sprout,
   UtensilsCrossed,
   type LucideIcon,
 } from "lucide-react";
@@ -24,6 +27,10 @@ const ICONS: Record<ProduktIcon, LucideIcon> = {
   schokolade: Candy,
   flasche: Milk,
   karten: Mail,
+  kaffee: Coffee,
+  pflanze: Sprout,
+  blume: Flower2,
+  schlappen: Footprints,
 };
 
 // Foto aus produkt.bilder (liegt unter public/produkte/, Format siehe README „Produktfotos“), sonst lokal generierter

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, Container, Seitenkopf } from "@/components/ui/misc";
 import { AKTION_DAUER_TAGE, AUSZAHLUNG_TAGE, LIEFERZEIT_TAGE } from "@/lib/brand";
 import { seite } from "@/lib/seo";
+import { anteilText } from "@/lib/vorlagen";
 
 export const metadata: Metadata = seite(
   "So funktioniert die Spendenaktion",
@@ -45,7 +46,7 @@ const ZEITSTRAHL = [
     icon: Banknote,
     wann: `innerhalb von ${AUSZAHLUNG_TAGE} Tagen`,
     titel: "Abrechnen",
-    text: "5 € pro Artikel behaltet ihr direkt. Nach der Lieferung bekommt eure Kontaktperson unsere Rechnung über den Rest und zahlt sie bar oder per Überweisung – es gibt keine Online-Zahlung. Geld-Belohnungen vom Kampagnenweg ziehen wir direkt von der Rechnung ab.",
+    text: `${anteilText()} pro Artikel behaltet ihr direkt. Nach der Lieferung bekommt eure Kontaktperson unsere Rechnung über den Rest und zahlt sie bar oder per Überweisung – es gibt keine Online-Zahlung. Geld-Belohnungen vom Kampagnenweg ziehen wir direkt von der Rechnung ab.`,
     tipp: "Die Abrechnung steht fertig im Dashboard – inklusive CSV für die Kassenprüfung.",
   },
 ];

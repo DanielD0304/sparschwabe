@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { ImageResponse } from "next/og";
 import { BRAND, CLAIM } from "@/lib/brand";
+import { anteilText } from "@/lib/vorlagen";
 
 // Vorschaubild für WhatsApp, Facebook, LinkedIn & Co. (1200×630), lokal generiert.
 export const alt = `${BRAND} – ${CLAIM}`;
@@ -24,7 +25,7 @@ export default async function OgBild() {
           <div style={{ fontSize: 34, color: "#5c524b", marginTop: 24 }}>Für Vereine, Schulklassen und Abijahrgänge</div>
         </div>
         <div style={{ display: "flex", alignItems: "baseline", gap: 16 }}>
-          <div style={{ fontSize: 64, fontWeight: 800, color: "#16613f" }}>5,00 €</div>
+          <div style={{ fontSize: 64, fontWeight: 800, color: "#16613f" }}>{anteilText()}</div>
           <div style={{ fontSize: 32, color: "#5c524b" }}>pro Artikel für eure Kasse</div>
         </div>
       </div>

@@ -58,10 +58,10 @@ async function aktionMitBestellungen(besteller = "erna@example.org") {
   const ben = await teilnehmerEintragen(aktion.code, "Ben M.");
   const lea = await teilnehmerEintragen(aktion.code, "Lea S.");
   const kunde = { name: "Oma Erna", email: besteller };
-  await bestellungSpeichern({ code: aktion.code, teilnehmerId: ben.id, besteller: kunde, positionen: [{ produktId: "honig", menge: 2 }], quelle: "haustuer" });
-  await bestellungSpeichern({ code: aktion.code, teilnehmerId: lea.id, besteller: { name: "Opa Jo", email: "jo@example.org" }, positionen: [{ produktId: "bambussocken", menge: 3 }], quelle: "haustuer" });
-  await bestellungSpeichern({ code: aktion.code, teilnehmerId: ben.id, besteller: { name: "Nachbar Tim", email: "" }, positionen: [{ produktId: "schokolade", menge: 1 }], quelle: "haustuer" });
-  await bestellungSpeichern({ code: aktion.code, teilnehmerSchluessel: lea.schluessel, besteller: { name: "Unbestätigt", email: "offen@example.org" }, positionen: [{ produktId: "honig", menge: 1 }], quelle: "sammellink" });
+  await bestellungSpeichern({ code: aktion.code, teilnehmerId: ben.id, besteller: kunde, positionen: [{ produktId: "honig-200", menge: 2 }], quelle: "haustuer" });
+  await bestellungSpeichern({ code: aktion.code, teilnehmerId: lea.id, besteller: { name: "Opa Jo", email: "jo@example.org" }, positionen: [{ produktId: "honig-420", menge: 3 }], quelle: "haustuer" });
+  await bestellungSpeichern({ code: aktion.code, teilnehmerId: ben.id, besteller: { name: "Nachbar Tim", email: "" }, positionen: [{ produktId: "kaffee-enzkreis-250-gemahlen", menge: 1 }], quelle: "haustuer" });
+  await bestellungSpeichern({ code: aktion.code, teilnehmerSchluessel: lea.schluessel, besteller: { name: "Unbestätigt", email: "offen@example.org" }, positionen: [{ produktId: "honig-200", menge: 1 }], quelle: "sammellink" });
   return aktion.code;
 }
 
@@ -227,7 +227,7 @@ describe("Auskunft und Löschung auf Anfrage", () => {
     expect(a.aktionenAlsKontaktperson.map((x) => x.code)).toEqual([code]);
     expect(a.laufendeAktionen).toEqual([code]);
     expect(a.bestellungen).toHaveLength(1);
-    expect(a.bestellungen[0]).toMatchObject({ aktionCode: code, besteller: { name: "Oma Erna" }, positionen: [{ produktId: "honig", menge: 2 }] });
+    expect(a.bestellungen[0]).toMatchObject({ aktionCode: code, besteller: { name: "Oma Erna" }, positionen: [{ produktId: "honig-200", menge: 2 }] });
     expect(a.kontaktanfragen).toHaveLength(1);
     // keine geheimen Schlüssel im Export
     expect(JSON.stringify(a)).not.toMatch(/verwaltungs|zugriffs|schluessel/i);

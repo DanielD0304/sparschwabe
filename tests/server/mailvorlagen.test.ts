@@ -10,7 +10,7 @@ import { aktion, bestellung } from "../hilfen/daten";
 
 const BOESE = `<script>alert("x")</script>`;
 const a = aktion({ gruppenname: `Abi ${BOESE}`, kontakt: { name: `Kim ${BOESE}`, email: "kim@example.org", telefon: "0711 1" }, liefertermin: "2026-11-20" });
-const b = bestellung([{ produktId: "honig", menge: 2 }], { besteller: { name: `Oma ${BOESE}`, email: "erna@example.org" }, teilnehmerId: "t_ben" });
+const b = bestellung([{ produktId: "honig-200", menge: 2 }], { besteller: { name: `Oma ${BOESE}`, email: "erna@example.org" }, teilnehmerId: "t_ben" });
 const anfrage: Kontaktanfrage = {
   id: "k_1", art: "partner", name: `Hanna ${BOESE}`, email: "hanna@example.org", gruppe: "", nachricht: `Honig ${BOESE}`,
   daten: { firma: "Imkerei", angebot: "produkt", kategorie: "Küche", pflichtangaben: "ja" },
@@ -24,7 +24,7 @@ const ALLE: Record<string, () => Mail> = {
   bestellMail: () => vorlagen.bestellMail(a, b),
   bestaetigungsMail: () => vorlagen.bestaetigungsMail(a, b, "tok_bestaetigen_123456789"),
   bestellungGeaendertMail: () => vorlagen.bestellungGeaendertMail(a, b, "tok_bestaetigen_123456789"),
-  bestellAenderungTeamMail: () => vorlagen.bestellAenderungTeamMail(a, b, [{ produktId: "honig", menge: 1 }], "geaendert", "kontaktperson"),
+  bestellAenderungTeamMail: () => vorlagen.bestellAenderungTeamMail(a, b, [{ produktId: "honig-200", menge: 1 }], "geaendert", "kontaktperson"),
   aktionAngelegtMail: () => vorlagen.aktionAngelegtMail(a, "verwaltung123"),
   lieferadresseErinnerungMail: () => vorlagen.lieferadresseErinnerungMail(a, "verwaltung123"),
   verwaltungslinkMail: () => vorlagen.verwaltungslinkMail(a, "verwaltung123"),

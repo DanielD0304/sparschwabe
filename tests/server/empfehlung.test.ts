@@ -61,7 +61,7 @@ async function neueWerbende() {
 
 // Haustür-Bestellung: sofort bestätigt
 async function artikelBestellen(code: string, menge: number) {
-  await bestellungSpeichern({ code, teilnehmerId: (await person(code)).id, besteller: { name: "Oma Erna", email: "" }, positionen: [{ produktId: "honig", menge }], quelle: "haustuer" });
+  await bestellungSpeichern({ code, teilnehmerId: (await person(code)).id, besteller: { name: "Oma Erna", email: "" }, positionen: [{ produktId: "honig-200", menge }], quelle: "haustuer" });
 }
 
 async function praemieZu(code: string) {

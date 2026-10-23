@@ -48,7 +48,7 @@ const anfrage = (url: string, body?: unknown) =>
   });
 const params = (code: string) => ({ params: Promise.resolve({ code }) });
 const mensch = { [HONIGTOPF]: "", [DAUER]: 20_000 };
-const positionen = [{ produktId: "honig", menge: 1 }];
+const positionen = [{ produktId: "honig-200", menge: 1 }];
 
 async function oeffentlich(code: string, t?: string) {
   const res = await sammelGet(anfrage(`http://test/api/s/${code}${t ? `?t=${encodeURIComponent(t)}` : ""}`), params(code));

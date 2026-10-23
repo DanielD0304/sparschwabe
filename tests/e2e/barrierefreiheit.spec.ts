@@ -68,7 +68,7 @@ test.beforeAll(async ({ request }) => {
     teilnehmer: teilnehmer.schluessel,
     name: "Erika Muster",
     email: "erika@example.org",
-    positionen: [{ produktId: "honig", menge: 2 }],
+    positionen: [{ produktId: "honig-200", menge: 2 }],
     webseite: "",
     dauerMs: 60_000,
   });

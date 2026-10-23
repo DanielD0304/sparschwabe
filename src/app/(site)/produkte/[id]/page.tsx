@@ -115,7 +115,7 @@ export default async function ProduktDetail({ params }: Props) {
             </div>
             <p className="mt-3 text-sm text-ink-muted">
               {anteilProzent} % des Preises bleiben bei euch. Die übrigen {euro(plattform)} decken Ware, Verpackung, Versand
-              und unseren Betrieb. Bei anderen Anbietern sind es meist {euro(MARKT_ANTEIL)} pro Artikel.
+              und unseren Betrieb.{produkt.gruppenanteil > MARKT_ANTEIL && <> Bei anderen Anbietern sind es meist {euro(MARKT_ANTEIL)} pro Artikel.</>}
             </p>
           </Card>
 

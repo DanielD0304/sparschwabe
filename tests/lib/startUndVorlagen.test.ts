@@ -35,16 +35,16 @@ describe("startCheckliste", () => {
 
   it("hakt Schritte aus den Daten selbst ab – nur mit bestätigten Bestellungen", () => {
     const a = aktion({ lieferadresse: { strasse: "Weg 1", zusatz: "", plz: "70173", ort: "Stuttgart" }, startHaken: {} });
-    const unbestaetigt = bestellung([{ produktId: "honig", menge: 1 }], { status: "unbestaetigt" });
+    const unbestaetigt = bestellung([{ produktId: "honig-200", menge: 1 }], { status: "unbestaetigt" });
     let c = startCheckliste(a, [unbestaetigt]);
     expect(c.schritte.filter((s) => s.erledigt).map((s) => s.id)).toEqual(["mitmachen", "lieferadresse"]);
 
-    const haustuer = bestellung([{ produktId: "honig", menge: 1 }], { quelle: "haustuer", teilnehmerId: "t_anna" });
+    const haustuer = bestellung([{ produktId: "honig-200", menge: 1 }], { quelle: "haustuer", teilnehmerId: "t_anna" });
     c = startCheckliste(a, [unbestaetigt, haustuer]);
     expect(c.schritte.find((s) => s.id === "ersteBestellung")?.erledigt).toBe(true);
     expect(c.schritte.find((s) => s.id === "sammellink")?.erledigt).toBe(false); // Haustür zählt nicht
 
-    const sammel = bestellung([{ produktId: "honig", menge: 1 }], { quelle: "sammellink", teilnehmerId: "t_anna" });
+    const sammel = bestellung([{ produktId: "honig-200", menge: 1 }], { quelle: "sammellink", teilnehmerId: "t_anna" });
     c = startCheckliste(a, [haustuer, sammel]);
     expect(c.schritte.find((s) => s.id === "sammellink")).toMatchObject({ erledigt: true, automatisch: true, abhakbar: false });
     expect(c.erledigt).toBe(4); // nur „Team informieren“ fehlt
@@ -115,8 +115,8 @@ describe("Bestellzettel", () => {
     const ausgelaufen = { ...PRODUKTE[1], id: "alt", imKatalog: false };
     const liste = bestellzettelProdukte([...KATALOG, ausgelaufen].filter((p) => p.imKatalog !== false));
     expect(liste.some((p) => p.id === "alt")).toBe(false);
-    const honig = bestellzettelProdukte().find((p) => p.id === "honig")!;
-    expect(honig.preis).toBe(PRODUKTE.find((p) => p.id === "honig")!.vk);
+    const honig = bestellzettelProdukte().find((p) => p.id === "honig-200")!;
+    expect(honig.preis).toBe(PRODUKTE.find((p) => p.id === "honig-200")!.vk);
     expect(honig.grundpreis).toMatch(/€ \/ kg/);
   });
 });

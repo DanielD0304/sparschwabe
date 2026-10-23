@@ -109,11 +109,14 @@ export function GewinnRechner({
           ) : (
             <>
               <Betrag wert={r.erloes} className="mt-1 block font-display text-5xl font-extrabold text-money-auf-dunkel sm:text-6xl" />
-              <p className="mt-4 text-fliess leading-relaxed text-white/85">
-                Mit {euro(MARKT_ANTEIL)} pro Artikel wären es nur{" "}
-                <span className="tabular font-semibold text-white">{euro(r.erloesMarkt)}</span> — ihr bekommt{" "}
-                <span className="tabular font-bold text-money-auf-dunkel">{euro(r.mehrAlsMarkt)} mehr</span>.
-              </p>
+              {/* Vergleich nur, wenn die Auswahl mehr bringt als der Marktanteil – sonst wäre „nur“ falsch */}
+              {r.mehrAlsMarkt > 0 && (
+                <p className="mt-4 text-fliess leading-relaxed text-white/85">
+                  Mit {euro(MARKT_ANTEIL)} pro Artikel wären es nur{" "}
+                  <span className="tabular font-semibold text-white">{euro(r.erloesMarkt)}</span> — ihr bekommt{" "}
+                  <span className="tabular font-bold text-money-auf-dunkel">{euro(r.mehrAlsMarkt)} mehr</span>.
+                </p>
+              )}
             </>
           )}
         </div>

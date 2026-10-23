@@ -118,7 +118,8 @@ export type Bestellung = {
   kassiertAm: string | null;
 };
 
-export type Kategorie = "Textil" | "Küche" | "Zuhause" | "Bad" | "Unterwegs" | "Papeterie";
+// Die ersten fünf sind das aktuelle Sortiment; die übrigen gehören zu Produkten, die nicht mehr im Katalog sind.
+export type Kategorie = "Honig" | "Kaffee" | "Seifen" | "Pflanzen" | "Non-Food" | "Textil" | "Küche" | "Zuhause" | "Bad" | "Unterwegs" | "Papeterie";
 
 export type ProduktIcon =
   | "socken"
@@ -129,7 +130,11 @@ export type ProduktIcon =
   | "honig"
   | "schokolade"
   | "flasche"
-  | "karten";
+  | "karten"
+  | "kaffee"
+  | "pflanze"
+  | "blume"
+  | "schlappen";
 
 // Warenart bestimmt die Pflichtangaben (siehe PFLICHTFELDER in src/data/produktPruefung.ts).
 // Unabhängig von der Kategorie: Geschirrtücher stehen z. B. unter „Küche“, sind aber Textil.
