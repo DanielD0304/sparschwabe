@@ -441,14 +441,16 @@ nicht die Steuer; Sachleistungen erscheinen nicht. Dashboard, Rechnung, Seite de
 
 ## Empfehlungsprogramm (Werbeprämie)
 
-Wer uns Abschlussjahrgänge vermittelt, bekommt je abgeschlossener Aktion eine Prämie. Geld fließt nie über die Website.
+Wer uns Gruppen (Vereine, Schulklassen, Abschlussjahrgänge) vermittelt, bekommt je abgeschlossener Aktion eine Prämie. Geld fließt nie über die Website.
 
 - **Anmeldung** auf `/empfehlen` (öffentlich, Bot-Schutz, Rate-Limit): Name, E-Mail, „volljährig“ und Teilnahmebedingungen.
   Per Mail kommen der Empfehlungscode (`E-XXXXXX`), der Link zum Weitergeben (`/aktion-starten?empfehlung=E-XXXXXX`) und ein
   geheimer Statuslink (`/empfehlen/status/<token>`: geworbene Gruppen, Stand, Prämie – keine Kontaktdaten der Gruppe).
+  Einstiege: hervorgehobener Punkt „Empfehlen“ in der Hauptnavigation, Hinweis-Band (`src/components/EmpfehlenTeaser.tsx`)
+  auf Startseite, „Für Vereine“ und „Für Schulklassen“, eine FAQ-Antwort und der Footer.
   Gleiche Adresse noch einmal → dieselbe Mail mit demselben Code; die Antwort der Seite verrät nicht, ob es die Adresse gibt.
 - **Code beim Anlegen:** aus dem Link vorbelegt oder von Hand eingetippt, nur für die Typen in `EMPFEHLUNG_TYPEN`
-  (`src/lib/brand.ts`, derzeit Abschlussjahrgang). Unbekannte Codes, andere Typen und Selbstempfehlung (gleiche E-Mail wie die
+  (`src/lib/brand.ts`, derzeit alle Gruppentypen). Unbekannte Codes, andere Typen und Selbstempfehlung (gleiche E-Mail wie die
   Kontaktperson) verhindern das Anlegen nicht – die Aktion entsteht dann ohne Empfehlung. Nachträglich wird nichts zugeordnet.
 - **Prämie** (`praemien`, eine je Aktion) entsteht, wenn das Team die Aktion auf „Abgeschlossen“ setzt und mindestens
   `EMPFEHLUNG_MIN_ARTIKEL` bestätigte Artikel verkauft wurden; Betrag `EMPFEHLUNG_PRAEMIE` wird eingefroren. Werbende Person

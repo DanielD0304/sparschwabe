@@ -88,7 +88,8 @@ describe("Regeln (ohne Datenbank)", () => {
     const a = testAktion({ typ: "abschlussjahrgang", werbendeId: "w_1" });
     expect(praemieHindernis(a, w, EMPFEHLUNG_MIN_ARTIKEL)).toBeNull();
     expect(praemieHindernis(a, w, EMPFEHLUNG_MIN_ARTIKEL - 1)).toMatch(/weniger als/);
-    expect(praemieHindernis({ ...a, typ: "verein" }, w, 999)).toMatch(/Gruppentyp/);
+    expect(praemieHindernis({ ...a, typ: "verein" }, w, 999)).toBeNull();
+    expect(praemieHindernis({ ...a, typ: "schulklasse" }, w, 999)).toBeNull();
     expect(praemieHindernis({ ...a, werbendeId: null }, w, 999)).toMatch(/ohne Empfehlung/);
     expect(praemieHindernis(a, { ...w, email: "KIM@example.org" }, 999)).toMatch(/Selbstempfehlung/);
     expect(praemieHindernis(a, { email: "", anonymisiertAm: new Date().toISOString() }, 999)).toMatch(/gelöscht/);
@@ -119,12 +120,14 @@ describe("Anmeldung als werbende Person", () => {
 });
 
 describe("Empfehlungscode beim Anlegen", () => {
-  it("ordnet Abschlussjahrgänge zu, andere Typen, Selbstempfehlung und unbekannte Codes nicht", async () => {
+  it("ordnet alle Gruppentypen zu, Selbstempfehlung und unbekannte Codes nicht", async () => {
     const { werbende: w } = await neueWerbende();
     const abi = await aktionAnlegen(neueAktion({ empfehlungscode: w.code.toLowerCase() }));
     expect(abi.aktion.werbendeId).toBe(w.id);
     const verein = await aktionAnlegen(neueAktion({ typ: "verein", schulleitungBestaetigtAm: null, empfehlungscode: w.code }));
-    expect(verein.aktion.werbendeId).toBeNull();
+    expect(verein.aktion.werbendeId).toBe(w.id);
+    const klasse = await aktionAnlegen(neueAktion({ typ: "schulklasse", empfehlungscode: w.code }));
+    expect(klasse.aktion.werbendeId).toBe(w.id);
     const selbst = await aktionAnlegen(neueAktion({ kontakt: { name: "Wera", email: w.email.toUpperCase(), telefon: "0711 1" }, empfehlungscode: w.code }));
     expect(selbst.aktion.werbendeId).toBeNull();
     const unbekannt = await aktionAnlegen(neueAktion({ empfehlungscode: "E-ZZZZZZ" }));

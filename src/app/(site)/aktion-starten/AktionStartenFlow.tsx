@@ -53,7 +53,7 @@ type Entwurf = {
   // Pflichtbestätigungen (Schritt „Prüfen“); Schulleitung nur bei Schulklasse und Abschlussjahrgang
   volljaehrig: boolean;
   schulleitung: boolean;
-  // Empfehlungsprogramm: aus dem Link (?empfehlung=…) vorbelegt oder von Hand eingetippt; nur für Abschlussjahrgänge
+  // Empfehlungsprogramm: aus dem Link (?empfehlung=…) vorbelegt oder von Hand eingetippt; nur für EMPFEHLUNG_TYPEN
   empfehlungscode: string;
 };
 
@@ -286,7 +286,7 @@ export function AktionStartenFlow() {
                 </Feld>
               ) : (
                 e.typ && e.empfehlungscode && (
-                  <p className="text-sm text-ink-muted">Hinweis: Empfehlungscodes gelten nur für Abschlussjahrgänge. Für euch wird der Code nicht verwendet.</p>
+                  <p className="text-sm text-ink-muted">Hinweis: Für diesen Gruppentyp gilt kein Empfehlungscode. Für euch wird der Code nicht verwendet.</p>
                 )
               )}
               <div className="grid gap-5 sm:grid-cols-2">

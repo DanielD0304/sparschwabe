@@ -6,14 +6,14 @@ import { euroGanz } from "@/lib/utils";
 import { EmpfehlenFormular } from "./EmpfehlenFormular";
 
 export const metadata: Metadata = seite(
-  "Abijahrgänge empfehlen und Prämie bekommen",
-  `Empfiehl uns einen Abschlussjahrgang: Für jede abgeschlossene Aktion über deinen Empfehlungscode bekommst du ${euroGanz(EMPFEHLUNG_PRAEMIE)} Prämie.`,
+  "Gruppe empfehlen und Prämie bekommen",
+  `Empfiehl uns einen Verein, eine Schulklasse oder einen Abijahrgang: Für jede abgeschlossene Aktion über deinen Empfehlungscode bekommst du ${euroGanz(EMPFEHLUNG_PRAEMIE)} Prämie.`,
   "/empfehlen",
 );
 
 const SCHRITTE = [
   ["Code holen", "Trag dich unten mit Name und E-Mail ein. Du bekommst deinen Empfehlungscode und einen Link zum Weitergeben per Mail."],
-  ["Weitergeben", "Schick den Link an die Kontaktperson eines Abijahrgangs – oder sie tippt deinen Code beim Anlegen der Aktion ein."],
+  ["Weitergeben", "Schick den Link an die Kontaktperson eines Vereins, einer Schulklasse oder eines Abijahrgangs – oder sie tippt deinen Code beim Anlegen der Aktion ein."],
   ["Prämie bekommen", `Ist die Aktion abgeschlossen (geliefert und bezahlt), bekommst du ${euroGanz(EMPFEHLUNG_PRAEMIE)}. Wir zahlen bar oder per Überweisung aus.`],
 ] as const;
 
@@ -23,8 +23,8 @@ export default function EmpfehlenSeite() {
     <>
       <Seitenkopf
         eyebrow="Empfehlen"
-        titel={`${euroGanz(EMPFEHLUNG_PRAEMIE)} für jeden Abijahrgang, den du uns bringst`}
-        intro="Du kennst Abschlussjahrgänge, die Geld für Abiball oder Abschlussfahrt brauchen? Empfiehl uns weiter – für jede abgeschlossene Aktion gibt es eine Prämie."
+        titel={`${euroGanz(EMPFEHLUNG_PRAEMIE)} für jede Gruppe, die du uns bringst`}
+        intro="Du kennst einen Verein, eine Schulklasse oder einen Abijahrgang, der Geld für Trikots, Klassenfahrt oder Abiball braucht? Empfiehl uns weiter – für jede abgeschlossene Aktion gibt es eine Prämie."
       />
       <Container className="max-w-3xl space-y-10 py-12">
         <ol className="grid gap-4 sm:grid-cols-3">
@@ -45,7 +45,7 @@ export default function EmpfehlenSeite() {
           <h2 id="bedingungen-titel" className="text-2xl font-bold">Teilnahmebedingungen</h2>
           <ul className="mt-3 list-disc space-y-2 pl-5 text-fliess">
             <li>Mitmachen können volljährige Personen. Wir speichern nur deinen Namen und deine E-Mail-Adresse.</li>
-            <li>Der Empfehlungscode gilt für Abschlussjahrgänge. Er muss beim Anlegen der Aktion angegeben werden; nachträglich ordnen wir nichts zu.</li>
+            <li>Der Empfehlungscode gilt für Vereine, Schulklassen und Abschlussjahrgänge. Er muss beim Anlegen der Aktion angegeben werden; nachträglich ordnen wir nichts zu.</li>
             <li>
               Die Prämie von {euroGanz(EMPFEHLUNG_PRAEMIE)} entsteht, wenn die Aktion abgeschlossen ist – also geliefert und von der Gruppe bezahlt – und dabei
               mindestens {EMPFEHLUNG_MIN_ARTIKEL} Artikel verkauft wurden. Abgesagte Aktionen zählen nicht.

@@ -36,6 +36,7 @@ export default function FuerVereine() {
           wer: "Jugendleiterin eines Fußballvereins",
         },
         rechnerStart: 28,
+        empfehlenText: "Du kennst andere Vereine, Abteilungen oder die Klasse deines Kindes? Gib deinen Empfehlungscode weiter – für jede abgeschlossene Aktion bekommst du eine Prämie.",
       }}
     />
   );

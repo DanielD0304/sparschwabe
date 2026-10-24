@@ -35,6 +35,7 @@ export default function FuerSchulklassen() {
           wer: "Abikassen-Verantwortliche, 17",
         },
         rechnerStart: 24,
+        empfehlenText: "Du kennst Parallelklassen, den nächsten Abijahrgang oder den Sportverein nebenan? Gib deinen Empfehlungscode weiter – für jede abgeschlossene Aktion bekommst du eine Prämie.",
       }}
     />
   );

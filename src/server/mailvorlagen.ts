@@ -440,8 +440,8 @@ export function werbendeAnmeldungMail(w: { name: string; email: string; code: st
     ...mailInhalt({
       anrede: hallo(w.name),
       bausteine: [
-        `schön, dass du uns Abschlussjahrgänge empfiehlst! Dein Empfehlungscode: ${w.code}`,
-        { link: `Gib diesen Link an euren oder einen anderen Abijahrgang weiter. Wer darüber eine Aktion anlegt, ist dir zugeordnet:`, href: empfehlungslink(w.code) },
+        `schön, dass du uns weiterempfiehlst! Dein Empfehlungscode: ${w.code}`,
+        { link: `Gib diesen Link an Vereine, Schulklassen oder Abijahrgänge weiter. Wer darüber eine Aktion anlegt, ist dir zugeordnet:`, href: empfehlungslink(w.code) },
         `Für jede so angelegte Aktion, die mit mindestens ${EMPFEHLUNG_MIN_ARTIKEL} verkauften Artikeln abgeschlossen (geliefert und bezahlt) ist, bekommst du ${euro(EMPFEHLUNG_PRAEMIE)} Prämie. Wir zahlen sie bar oder per Überweisung aus und melden uns dazu bei dir.`,
         `Hier siehst du jederzeit, welche Gruppen du geworben hast und wie es um deine Prämien steht.`,
         { knopf: "Meine Empfehlungen ansehen", zusatz: "(nicht weiterleiten)", href: statuslink(statusToken) },
