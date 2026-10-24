@@ -12,6 +12,12 @@ import { BRAND, CLAIM, MARKT_ANTEIL } from "@/lib/brand";
 import type { Metadata } from "next";
 import { SITE_URL, STANDARD_BESCHREIBUNG } from "@/lib/seo";
 import { euro } from "@/lib/utils";
+import { anteilText } from "@/lib/vorlagen";
+import { cent } from "@/lib/berechnungen";
+
+// Beispiel im Hero: 25 Leute × 8 Verkäufe mit dem durchschnittlichen Bonus des Sortiments
+const ANTEIL_SCHNITT = cent(KATALOG.reduce((s, p) => s + p.gruppenanteil, 0) / KATALOG.length);
+const BEISPIEL_SUMME = cent(200 * ANTEIL_SCHNITT);
 
 const SCHRITTE = [
   {
@@ -27,13 +33,12 @@ const SCHRITTE = [
   {
     icon: HandCoins,
     titel: "Verteilen, kassieren, behalten",
-    text: "Wir liefern alles an eure Kontaktperson. Jede:r bringt die Ware zu den eigenen Kund:innen und kassiert bar. 5 € pro Artikel bleiben bei euch, den Rest zahlt ihr uns nach Rechnung – bar oder per Überweisung, nie online.",
+    text: `Wir liefern alles an eure Kontaktperson. Jede:r bringt die Ware zu den eigenen Kund:innen und kassiert bar. ${anteilText()} pro Artikel bleiben bei euch, den Rest zahlt ihr uns nach Rechnung – bar oder per Überweisung, nie online.`,
   },
 ];
 
 const VERGLEICH: { punkt: string; wir: string | boolean; andere: string | boolean }[] = [
-  { punkt: "Euer Anteil pro Artikel", wir: euro(5), andere: euro(MARKT_ANTEIL) },
-  { punkt: "Bei 25 Leuten × 8 Verkäufen", wir: euro(25 * 8 * 5), andere: euro(25 * 8 * MARKT_ANTEIL) },
+  { punkt: "Euer Anteil pro Artikel", wir: anteilText(), andere: euro(MARKT_ANTEIL) },
   { punkt: "Ohne Vorkasse, ohne finanzielles Risiko", wir: true, andere: true },
   { punkt: "Persönlicher Bestell-Link für Verwandte per WhatsApp", wir: true, andere: false },
   { punkt: "Live-Dashboard mit Rangliste", wir: true, andere: false },
@@ -71,7 +76,7 @@ export default function Startseite() {
             <h1 className="mt-3 text-[2.6rem] font-extrabold leading-[1.02] sm:text-6xl lg:text-7xl">{CLAIM}</h1>
             <p className="mt-5 max-w-xl text-lg text-ink-muted sm:text-xl">
               Ihr verkauft gute Produkte im Bekanntenkreis. Pro Artikel bleiben{" "}
-              <strong className="text-money">5,00 €</strong> bei euch. Ihr sammelt erst Bestellungen, wir liefern danach genau das Bestellte – keine Restware, kein Risiko.
+              <strong className="text-money">{anteilText()}</strong> bei euch. Ihr sammelt erst Bestellungen, wir liefern danach genau das Bestellte – keine Restware, kein Risiko.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Button asChild size="lg">
@@ -86,12 +91,11 @@ export default function Startseite() {
           </div>
           <Card className="relative rotate-[-1.2deg] p-6 shadow-xl sm:p-8">
             <p className="text-sm font-semibold text-ink-muted">Beispiel: 25 Leute, je 8 Verkäufe</p>
-            <p className="tabular mt-2 font-display text-5xl font-extrabold text-money sm:text-6xl">{euro(1000)}</p>
+            <p className="tabular mt-2 font-display text-5xl font-extrabold text-money sm:text-6xl">{euro(BEISPIEL_SUMME)}</p>
             <p className="mt-1 text-ink-muted">für eure Kasse</p>
             <div className="mt-6 space-y-2 border-t border-line pt-5 text-fliess">
-              <div className="flex justify-between"><span>200 Artikel × 5,00 €</span><span className="tabular font-semibold">{euro(1000)}</span></div>
-              <div className="flex justify-between text-ink-muted"><span>bei anderen: 200 × 4,00 €</span><span className="tabular">{euro(800)}</span></div>
-              <div className="flex justify-between font-semibold text-money"><span>Unterschied</span><span className="tabular">+ {euro(200)}</span></div>
+              <div className="flex justify-between"><span>200 Artikel × Ø {euro(ANTEIL_SCHNITT)}</span><span className="tabular font-semibold">{euro(BEISPIEL_SUMME)}</span></div>
+              <p className="text-sm text-ink-muted">Ø = durchschnittlicher Bonus über alle Produkte. Je nach Produkt bleiben {anteilText()} bei euch.</p>
             </div>
           </Card>
         </Container>
@@ -138,7 +142,7 @@ export default function Startseite() {
               <MessageCircle className="size-5 text-whatsapp" aria-hidden /> Familie Weber 👨‍👩‍👧‍👦
             </div>
             <div className="mt-4 ml-auto max-w-[85%] rounded-2xl rounded-tr-sm bg-chat-eigen p-3 text-fliess shadow-sm">
-              Hallo zusammen! Wir sammeln für neue Trikots ⚽ Wer mag, kann hier bestellen – pro Artikel gehen 5 € an unsere Mannschaft:
+              Hallo zusammen! Wir sammeln für neue Trikots ⚽ Wer mag, kann hier bestellen – pro Artikel gehen bis zu 7 € an unsere Mannschaft:
               <span className="mt-2 flex items-center gap-2 rounded-lg bg-white/70 p-2 text-sm">
                 <Link2 className="size-4 shrink-0 text-primary" aria-hidden />
                 <span className="truncate font-semibold text-primary">{BRAND.toLowerCase()}.example/s/TSV7K2</span>
@@ -146,7 +150,7 @@ export default function Startseite() {
               <span className="mt-1 block text-right text-xs text-ink-muted">18:42 ✓✓</span>
             </div>
             <div className="mt-3 max-w-[70%] rounded-2xl rounded-tl-sm bg-white p-3 text-fliess shadow-sm">
-              Hab 2× Socken und den Honig genommen 😊
+              Hab 2× Honig und den Kaffee genommen 😊
               <span className="mt-1 block text-right text-xs text-ink-muted">Oma Gisela · 18:51</span>
             </div>
           </div>
@@ -164,7 +168,7 @@ export default function Startseite() {
       <Abschnitt
         eyebrow="Sortiment"
         titel="Produkte, die man gern verschenkt"
-        intro="Keine Größen, keine Kühlung, mindestens ein Jahr haltbar, alles unter 20 €."
+        intro="Keine Kühlung, lange haltbar, geschenktauglich – und in jeder Aktion immer das ganze Sortiment."
         className="bg-surface"
       >
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -212,7 +216,7 @@ export default function Startseite() {
           <div className="grid items-center gap-6 rounded-card bg-primary p-8 text-white sm:p-12 lg:grid-cols-[1fr_auto]">
             <div>
               <p className="flex items-center gap-2 text-sm font-bold uppercase tracking-[0.12em] text-white/80"><Sparkles className="size-4" aria-hidden /> Vereinsedition</p>
-              <h2 className="mt-2 text-3xl font-bold sm:text-4xl">Socken im Vereinslogo. Trinkflaschen mit Abi-Motto.</h2>
+              <h2 className="mt-2 text-3xl font-bold sm:text-4xl">Badeschlappen mit Vereinslogo oder Abi-Motto.</h2>
               <p className="mt-3 max-w-2xl text-lg text-white/85">Ab 100 Stück personalisieren wir ausgewählte Produkte mit eurem Logo oder Jahrgangsmotiv. Verkauft sich erfahrungsgemäß noch besser.</p>
             </div>
             <Button asChild size="lg" className="bg-white text-primary hover:bg-sand">

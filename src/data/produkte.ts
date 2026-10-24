@@ -7,10 +7,224 @@ import type { Kategorie, Produkt } from "./types";
 // Alle Pflichtangaben unten sind PLATZHALTER und müssen vor dem Start durch echte Angaben ersetzt werden.
 const PLATZHALTER_HERSTELLER = { name: "Platzhalter GmbH", anschrift: "Musterstraße 1, 12345 Musterstadt" };
 
-// Auswahlregeln: keine Größen, keine Kühlung, ≥ 12 Monate haltbar,
-// geschenktauglich, unter 20 €, für jedes Alter anschlussfähig.
-// Preise sind Annahmen für die Demo.
-export const PRODUKTE: Produkt[] = [
+// Sortiment laut Kalkulation (Okt. 2026): vk = Kundenpreis inklusive Bonus, gruppenanteil = Bonus für die Gruppe.
+// Einkaufspreise stehen in src/server/kalkulation.ts. Vor dem Start prüfen: Texte, Herkunft, Inhalt (z. B. Gewicht der
+// Aleppo-Seifen, Größen der Badeschlappen, Anzahl Saatbomben), MwSt.-Sätze der Pflanzen-Artikel und alle „Platzhalter“.
+const HERKUNFT_OFFEN = "Herkunft wird noch ergänzt";
+const honig = (
+  id: string,
+  name: string,
+  inhalt: string,
+  gramm: number,
+  vk: number,
+  gruppenanteil: number,
+  kurzbeschreibung: string,
+  beschreibung: string,
+): Produkt => ({
+  id,
+  name,
+  kurzbeschreibung,
+  beschreibung,
+  vk,
+  gruppenanteil,
+  kategorie: "Honig",
+  farbe: "#D08C1C",
+  icon: "honig",
+  vereinsedition: false,
+  herkunft: "aus dem Schwarzwald",
+  warenart: "lebensmittel",
+  inhalt,
+  grundpreis: { menge: gramm, einheit: "g" },
+  mwstSatz: 7,
+  hersteller: PLATZHALTER_HERSTELLER,
+  zutaten: "Platzhalter: Honig",
+  allergene: "Platzhalter: Keine",
+});
+
+const aleppo = (prozent: number, vk: number, gruppenanteil: number): Produkt => ({
+  id: `aleppo-seife-${prozent}`,
+  name: `Aleppo Seife ${prozent} % Lorbeeröl`,
+  kurzbeschreibung: `Traditionelle Olivenölseife mit ${prozent} % Lorbeeröl – für Gesicht, Körper und Haar.`,
+  beschreibung: `Klassische Aleppo-Seife aus Olivenöl und Lorbeeröl, lange gereift und ohne Duftzusätze. Der Lorbeerölanteil bestimmt, wie pflegend sie ist: ${prozent <= 12 ? "mit 12 % mild und gut für jeden Tag" : prozent <= 20 ? "mit 20 % ausgewogen, für normale bis empfindliche Haut" : "mit 35 % besonders reichhaltig, für trockene Haut"}. Ein Stück hält lange und lässt sich ungekühlt lagern.`,
+  vk,
+  gruppenanteil,
+  kategorie: "Seifen",
+  farbe: "#6E8B4E",
+  icon: "seife",
+  vereinsedition: false,
+  herkunft: "nach traditionellem Aleppo-Verfahren gesiedet",
+  warenart: "kosmetik",
+  inhalt: "1 Stück",
+  grundpreis: { text: "Gewicht je Stück wird noch ergänzt" },
+  mwstSatz: 19,
+  hersteller: PLATZHALTER_HERSTELLER,
+  inhaltsstoffe: "Platzhalter: Sodium Olivate, Aqua, Sodium Laurate (Laurus Nobilis Fruit Oil), Glycerin",
+});
+
+const saatgeschwister = (id: string, name: string, vk: number, kurzbeschreibung: string): Produkt => ({
+  id,
+  name,
+  kurzbeschreibung,
+  beschreibung: `${kurzbeschreibung} Ein Set zum Selberziehen auf Fensterbank, Balkon oder im Garten – mit Anleitung, damit auch ohne grünen Daumen etwas wächst. Ein Geschenk, das noch Wochen später Freude macht.`,
+  vk,
+  gruppenanteil: 4.0,
+  kategorie: "Pflanzen",
+  farbe: "#4F7A5A",
+  icon: "pflanze",
+  vereinsedition: false,
+  herkunft: "von Saatgeschwister",
+  warenart: "sonstiges",
+  inhalt: "1 Set mit Saatgut und Anleitung",
+  mwstSatz: 19,
+  hersteller: PLATZHALTER_HERSTELLER,
+});
+
+const becher = (id: string, spruch: string): Produkt => ({
+  id,
+  name: `Komplimente-Becher „${spruch}“`,
+  kurzbeschreibung: `Kleiner Pflanzbecher mit dem Spruch „${spruch}“ – zum Verschenken und Wachsenlassen.`,
+  beschreibung: `Ein kleiner Becher mit Erde und Saatgut, bedruckt mit „${spruch}“. Gießen, auf die Fensterbank stellen und nach ein paar Tagen keimt es. Die perfekte Kleinigkeit zum Danke- oder Hallo-Sagen.`,
+  vk: 7.25,
+  gruppenanteil: 2.0,
+  kategorie: "Pflanzen",
+  farbe: "#7A9A3A",
+  icon: "pflanze",
+  vereinsedition: false,
+  herkunft: HERKUNFT_OFFEN,
+  warenart: "sonstiges",
+  inhalt: "1 Becher mit Erde und Saatgut",
+  mwstSatz: 19,
+  hersteller: PLATZHALTER_HERSTELLER,
+});
+
+const saatgut = (id: string, sorte: string, farbe: string, icon: "pflanze" | "blume"): Produkt => ({
+  id,
+  name: `Saatgut – ${sorte}`,
+  kurzbeschreibung: `Ein Tütchen ${sorte}-Saatgut zum Aussäen.`,
+  beschreibung: `Saatgut für ${sorte} mit Aussaat-Anleitung auf der Rückseite. Klein, leicht und günstig – ideal für alle, die „nur eine Kleinigkeit“ nehmen möchten.`,
+  vk: 4.95,
+  gruppenanteil: 2.0,
+  kategorie: "Pflanzen",
+  farbe,
+  icon,
+  vereinsedition: false,
+  herkunft: HERKUNFT_OFFEN,
+  warenart: "sonstiges",
+  inhalt: "1 Tütchen Saatgut",
+  mwstSatz: 7,
+  hersteller: PLATZHALTER_HERSTELLER,
+});
+
+const schlappen = (id: string, name: string, vk: number, kurzbeschreibung: string): Produkt => ({
+  id,
+  name,
+  kurzbeschreibung,
+  beschreibung: `${kurzbeschreibung} Leicht, wasserfest und schnell trocken – für Schwimmbad, die Dusche nach dem Training und den Sommer. In der Vereinsedition mit eurem Logo auf dem Riemen.`,
+  vk,
+  gruppenanteil: 5.0,
+  kategorie: "Non-Food",
+  farbe: "#2E5E6E",
+  icon: "schlappen",
+  vereinsedition: true,
+  herkunft: HERKUNFT_OFFEN,
+  warenart: "sonstiges",
+  inhalt: "1 Paar",
+  mwstSatz: 19,
+  hersteller: PLATZHALTER_HERSTELLER,
+});
+
+const kaffee = (id: string, name: string, inhalt: string, gramm: number, vk: number, kurzbeschreibung: string): Produkt => ({
+  id,
+  name,
+  kurzbeschreibung,
+  beschreibung: `${kurzbeschreibung} Bio-Kaffee, frisch geröstet und aromadicht verpackt. ${inhalt.includes("gemahlen") ? "Gemahlen, passend für Filter, French Press und Siebträger." : "Ganze Bohne – am besten frisch vor dem Aufbrühen mahlen."} Ungeöffnet viele Monate haltbar.`,
+  vk,
+  gruppenanteil: 3.0,
+  kategorie: "Kaffee",
+  farbe: "#6B3E2E",
+  icon: "kaffee",
+  vereinsedition: false,
+  herkunft: "geröstet in der Region Pforzheim",
+  warenart: "lebensmittel",
+  inhalt,
+  grundpreis: { menge: gramm, einheit: "g" },
+  mwstSatz: 7,
+  hersteller: PLATZHALTER_HERSTELLER,
+  zutaten: "Platzhalter: Röstkaffee* (*aus kontrolliert biologischem Anbau)",
+  allergene: "Platzhalter: Keine",
+});
+
+const SORTIMENT: Produkt[] = [
+  honig("honig-200", "Einzelhonig 200 g", "1 Glas à 200 g", 200, 8.5, 2.0, "Ein Glas Honig aus dem Schwarzwald – die kleine Freude.", "Ein Glas Honig von Imkereien aus dem Schwarzwald, naturbelassen und nicht mit Importware gemischt. Honig ist praktisch unbegrenzt haltbar und ein Mitbringsel, das fast immer passt."),
+  honig("honig-420", "Einzelhonig 420 g", "1 Glas à 420 g", 420, 13.0, 3.0, "Das große Glas Honig aus dem Schwarzwald.", "Das große Glas für alle, die täglich Honig essen. Von Imkereien aus dem Schwarzwald, naturbelassen und nicht mit Importware gemischt. Praktisch unbegrenzt haltbar."),
+  honig("schwarzwald-duo-klein", "Schwarzwald-Duo klein", "2 Gläser à 200 g", 400, 16.4, 4.5, "Zwei kleine Gläser Schwarzwald-Honig im Set.", "Zwei Gläser à 200 g Honig aus dem Schwarzwald im Set. Zum Vergleichen, Teilen oder Verschenken."),
+  honig("schwarzwald-trio-klein", "Schwarzwald-Trio klein", "3 Gläser à 200 g", 600, 24.0, 7.0, "Drei kleine Gläser Schwarzwald-Honig im Set.", "Drei Gläser à 200 g Honig aus dem Schwarzwald im Set – das Geschenk mit dem höchsten Bonus für eure Gruppe."),
+  honig("schwarzwald-duo-gross", "Schwarzwald-Duo groß", "2 Gläser à 420 g", 840, 25.0, 6.5, "Zwei große Gläser Schwarzwald-Honig im Set.", "Zwei Gläser à 420 g Honig aus dem Schwarzwald im Set – für Familien und echte Honigfans."),
+  aleppo(12, 8.6, 3.0),
+  aleppo(20, 9.5, 3.0),
+  aleppo(35, 10.9, 3.0),
+  {
+    id: "fluessigseife-zitrone-eukalyptus",
+    name: "Flüssigseife Zitrone-Eukalyptus 250 ml",
+    kurzbeschreibung: "Frische Flüssigseife mit Zitrone und Eukalyptus.",
+    beschreibung:
+      "Milde Flüssigseife für die Hände mit frischem Duft nach Zitrone und Eukalyptus. 250 ml, passt neben jedes Waschbecken in Bad und Küche.",
+    vk: 11.5,
+    gruppenanteil: 3.0,
+    kategorie: "Seifen",
+    farbe: "#C9A93A",
+    icon: "seife",
+    vereinsedition: false,
+    herkunft: HERKUNFT_OFFEN,
+    warenart: "kosmetik",
+    inhalt: "1 Flasche à 250 ml",
+    grundpreis: { menge: 250, einheit: "ml" },
+    mwstSatz: 19,
+    hersteller: PLATZHALTER_HERSTELLER,
+    inhaltsstoffe: "Platzhalter: Aqua, Sodium Laureth Sulfate, Cocamidopropyl Betaine, Glycerin, Citrus Limon Peel Oil, Eucalyptus Globulus Leaf Oil, Limonene",
+  },
+  saatgeschwister("saatgeschwister-tomaten", "Saatgeschwister Set Tomaten", 14.95, "Tomaten selbst ziehen – vom Samen bis zur ersten Frucht."),
+  saatgeschwister("saatgeschwister-kuechenkraeuter", "Saatgeschwister Set Küchenkräuter", 16.95, "Frische Küchenkräuter für die Fensterbank."),
+  saatgeschwister("saatgeschwister-gartengemuese", "Saatgeschwister Set Gartengemüse", 16.95, "Gemüse fürs eigene Beet."),
+  saatgeschwister("saatgeschwister-balkongemuese", "Saatgeschwister Set Balkongemüse", 16.95, "Gemüse, das auch auf dem Balkon wächst."),
+  becher("becher-klimabaum", "Klimabaum"),
+  becher("becher-unentbeerlich", "Du bist unentbeerlich"),
+  becher("becher-gans-lieben-dank", "Gans lieben Dank"),
+  becher("becher-frohe-weihnachten", "Frohe Weihnachten"),
+  {
+    id: "saatbomben",
+    name: "Saatbomben",
+    kurzbeschreibung: "Saatkugeln aus Erde, Ton und Blumensamen – einfach auslegen und warten.",
+    beschreibung:
+      "Kleine Kugeln aus Erde, Ton und Wildblumensamen. Einfach auf ein Stück Erde legen – der Regen erledigt den Rest. Bringt Farbe in Garten und Balkonkasten und hilft Bienen.",
+    vk: 8.95,
+    gruppenanteil: 3.0,
+    kategorie: "Pflanzen",
+    farbe: "#A4502A",
+    icon: "blume",
+    vereinsedition: false,
+    herkunft: HERKUNFT_OFFEN,
+    warenart: "sonstiges",
+    inhalt: "1 Packung",
+    mwstSatz: 19,
+    hersteller: PLATZHALTER_HERSTELLER,
+  },
+  saatgut("saatgut-erdbeere", "Erdbeere", "#C45A4A", "pflanze"),
+  saatgut("saatgut-schnittlauch", "Schnittlauch", "#4F7A5A", "pflanze"),
+  saatgut("saatgut-basilikum", "Basilikum", "#3F7A3A", "pflanze"),
+  saatgut("saatgut-sonnenblume", "Sonnenblume", "#D0A01C", "blume"),
+  schlappen("badeschlappen-riemen", "Unisex-Badeschlappen mit bedrucktem Riemen", 29.0, "Badeschlappen aus PVC mit bedrucktem Riemen."),
+  schlappen("badeschlappen-vollflaechig", "Unisex-Badeschlappen mit vollflächig bedrucktem Riemen", 34.0, "Badeschlappen aus PVC, der Riemen ist vollflächig bedruckt."),
+  kaffee("kaffee-guatemala-500-bohne", "Guatemala Bio, 500 g ganze Bohne", "500 g, ganze Bohne", 500, 18.9, "Sortenreiner Bio-Kaffee aus Guatemala."),
+  kaffee("kaffee-enzkreis-250-gemahlen", "Enzkreis Bio Mischung, 250 g gemahlen", "250 g, gemahlen", 250, 11.9, "Die Enzkreis-Mischung – ausgewogen für jeden Tag."),
+  kaffee("kaffee-enzkreis-500-bohne", "Enzkreis Bio Mischung, 500 g ganze Bohne", "500 g, ganze Bohne", 500, 18.9, "Die Enzkreis-Mischung – ausgewogen für jeden Tag."),
+  kaffee("kaffee-crema-250-gemahlen", "Pforzheimer Café Crema Bio, 250 g gemahlen", "250 g, gemahlen", 250, 11.9, "Runder Café Crema für den Vollautomaten und die Kanne."),
+  kaffee("kaffee-crema-500-bohne", "Pforzheimer Café Crema Bio, 500 g ganze Bohne", "500 g, ganze Bohne", 500, 18.9, "Runder Café Crema für den Vollautomaten und die Kanne."),
+  kaffee("kaffee-espresso-250-gemahlen", "Espresso Classico Spezial Bio, 250 g gemahlen", "250 g, gemahlen", 250, 11.9, "Kräftiger Espresso aus Bio-Bohnen."),
+];
+
+// Erstes Demo-Sortiment (Okt. 2026 ersetzt). Nicht mehr bestellbar, bleibt für alte Bestellungen, Packlisten und Rechnungen.
+const AUSGELAUFEN: Produkt[] = ([
   {
     id: "bambussocken",
     name: "Bambussocken",
@@ -193,9 +407,11 @@ export const PRODUKTE: Produkt[] = [
     mwstSatz: 19,
     hersteller: PLATZHALTER_HERSTELLER,
   },
-];
+] satisfies Produkt[]).map((p) => ({ ...p, imKatalog: false }));
 
-export const KATEGORIEN: Kategorie[] = ["Textil", "Küche", "Zuhause", "Bad", "Unterwegs", "Papeterie"];
+export const PRODUKTE: Produkt[] = [...SORTIMENT, ...AUSGELAUFEN];
+
+export const KATEGORIEN: Kategorie[] = ["Honig", "Kaffee", "Seifen", "Pflanzen", "Non-Food"];
 
 // Unvollständige Pflichtangaben stoppen Build und Tests sofort (Bilder prüft zusätzlich tests/data/produkte.test.ts).
 const FEHLER = sortimentFehler(PRODUKTE);

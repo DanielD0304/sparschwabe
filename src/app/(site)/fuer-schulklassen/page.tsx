@@ -17,19 +17,19 @@ export default function FuerSchulklassen() {
         intro:
           "Für Klassenkassen, Abikassen und Abschlussfahrten. Einmal anlegen, Gruppen-Link in die Elterngruppe – jedes Kind holt sich seinen Bestell-Link, und ihr wisst jederzeit, wie viel noch fehlt.",
         beispiele: [
-          { titel: "Klasse 5b", wofuer: "Zuschuss zur Klassenfahrt", gruppe: 22, verkaeufe: 10, produktIds: ["bambussocken", "seife-set", "schokolade", "grusskarten"] },
-          { titel: "Abschlussjahrgang", wofuer: "Abiball-Location und DJ", gruppe: 94, verkaeufe: 12, produktIds: ["bambussocken", "duftkerze", "honig", "trinkflasche"] },
-          { titel: "Kursstufe Bio", wofuer: "Exkursion ins Wattenmeer", gruppe: 26, verkaeufe: 6, produktIds: ["honig", "gewuerz-trio", "schokolade"] },
+          { titel: "Klasse 5b", wofuer: "Zuschuss zur Klassenfahrt", gruppe: 22, verkaeufe: 10, produktIds: ["honig-200", "saatgut-erdbeere", "becher-klimabaum", "aleppo-seife-12"] },
+          { titel: "Abschlussjahrgang", wofuer: "Abiball-Location und DJ", gruppe: 94, verkaeufe: 12, produktIds: ["badeschlappen-riemen", "kaffee-crema-250-gemahlen", "honig-420", "saatbomben"] },
+          { titel: "Kursstufe Bio", wofuer: "Exkursion ins Wattenmeer", gruppe: 26, verkaeufe: 6, produktIds: ["saatgeschwister-tomaten", "saatbomben", "honig-200"] },
         ],
         vorteile: [
           "Eine volljährige Kontaktperson reicht – Lehrkraft oder Elternteil.",
           "Eine Lieferung an die Kontaktperson, pro Person eine beschriftete Tüte – das Verteilen in der Klasse dauert fünf Minuten.",
           "Keine Online-Zahlung, keine Bankdaten von Schüler:innen: Bezahlt wird bar bei der Übergabe, die Rechnung begleicht die Kontaktperson bar oder per Überweisung.",
-          "Abi-Motto auf Trinkflaschen oder Socken – ab 100 Stück als Vereinsedition.",
+          "Abi-Motto auf Badeschlappen – ab 100 Stück als Vereinsedition.",
           "Dashboard mit Zielbalken, den ihr am Elternabend an die Wand werfen könnt.",
           "Erst 3 Wochen Bestellungen sammeln, dann kommt genau das Bestellte – nichts bleibt übrig.",
         ],
-        produktIds: ["bambussocken", "duftkerze", "schokolade", "grusskarten"],
+        produktIds: ["honig-200", "becher-gans-lieben-dank", "saatgut-sonnenblume", "kaffee-enzkreis-250-gemahlen"],
         zitat: {
           text: "Als Abikassenwartin will ich nicht 90 Leuten hinterherrennen. Mit dem Dashboard sehe ich einfach, wer schon verkauft hat.",
           wer: "Abikassen-Verantwortliche, 17",

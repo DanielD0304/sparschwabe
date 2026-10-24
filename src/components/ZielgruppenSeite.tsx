@@ -47,9 +47,11 @@ export function ZielgruppenSeite({ inhalt }: { inhalt: ZielgruppenInhalt }) {
                 <p className="tabular mt-1 text-sm text-ink-muted">
                   {b.gruppe} × {b.verkaeufe} Verkäufe = {zahl(r.artikelGesamt)} Artikel × Ø {euro(r.durchschnittAnteil)}
                 </p>
-                <p className="tabular mt-3 border-t border-line pt-3 text-sm">
-                  Bei {euro(MARKT_ANTEIL)}/Artikel: {euro(r.erloesMarkt)} · <strong className="text-money">+{euro(r.mehrAlsMarkt)}</strong>
-                </p>
+                {r.mehrAlsMarkt > 0 && (
+                  <p className="tabular mt-3 border-t border-line pt-3 text-sm">
+                    Bei {euro(MARKT_ANTEIL)}/Artikel: {euro(r.erloesMarkt)} · <strong className="text-money">+{euro(r.mehrAlsMarkt)}</strong>
+                  </p>
+                )}
               </Card>
             );
           })}

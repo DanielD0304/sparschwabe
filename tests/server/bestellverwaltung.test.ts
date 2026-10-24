@@ -64,14 +64,14 @@ async function aufbau() {
     code: aktion.code,
     teilnehmerId: anna.id,
     besteller: { name: "Familie Weber", email: "" },
-    positionen: [{ produktId: "honig", menge: 1 }],
+    positionen: [{ produktId: "honig-200", menge: 1 }],
     quelle: "haustuer",
   });
   const offen = await bestellungSpeichern({
     code: aktion.code,
     teilnehmerId: anna.id,
     besteller: { name: "Opa Kurt", email: "kurt@example.org" },
-    positionen: [{ produktId: "honig", menge: 2 }],
+    positionen: [{ produktId: "honig-200", menge: 2 }],
     quelle: "sammellink",
   });
   mails.mockClear();
@@ -138,20 +138,20 @@ describe("Kontaktperson bestätigt, bearbeitet, storniert", () => {
     await bestellungVerwaltenBestaetigen(code, offen.id);
     mails.mockClear();
     const res = await verwaltenPatch(
-      anfrage("PATCH", { k: token, positionen: [{ produktId: "honig", menge: 4 }], teilnehmerId: ben.id, besteller: { name: "Hacker", email: "x@example.org" } }),
+      anfrage("PATCH", { k: token, positionen: [{ produktId: "honig-200", menge: 4 }], teilnehmerId: ben.id, besteller: { name: "Hacker", email: "x@example.org" } }),
       pb(code, offen.id),
     );
     expect(res.status).toBe(200);
     const { bestellung } = (await res.json()) as { bestellung: Bestellung };
-    expect(bestellung.positionen).toEqual([{ produktId: "honig", menge: 4 }]);
+    expect(bestellung.positionen).toEqual([{ produktId: "honig-200", menge: 4 }]);
     expect(bestellung.teilnehmerId).toBe(ben.id);
     // Sammel-Link: Name und E-Mail gehören der bestellenden Person und bleiben unverändert
     expect(bestellung.besteller).toEqual({ name: "Opa Kurt", email: "kurt@example.org" });
     expect(bestellung.aenderungen.at(-1)).toMatchObject({
       art: "geaendert",
       von: "kontaktperson",
-      vorher: [{ produktId: "honig", menge: 2 }],
-      nachher: [{ produktId: "honig", menge: 4 }],
+      vorher: [{ produktId: "honig-200", menge: 2 }],
+      nachher: [{ produktId: "honig-200", menge: 4 }],
       verkauftVon: { vorher: anna.id, nachher: ben.id },
     });
     expect(await artikel(code)).toBe(5);
@@ -163,7 +163,7 @@ describe("Kontaktperson bestätigt, bearbeitet, storniert", () => {
   it("Haustür-Bestellung lässt sich nachträglich korrigieren (Name, E-Mail, Person, Artikel)", async () => {
     const { code, haustuer, ben } = await aufbau();
     const { bestellung, eintrag } = await bestellungVerwaltenAendern(code, haustuer.id, {
-      positionen: [{ produktId: "bambussocken", menge: 2 }],
+      positionen: [{ produktId: "honig-420", menge: 2 }],
       teilnehmerId: ben.id,
       besteller: { name: "Familie Wéber", email: "weber@example.org" },
     });
@@ -171,9 +171,9 @@ describe("Kontaktperson bestätigt, bearbeitet, storniert", () => {
     expect(bestellung.teilnehmerId).toBe(ben.id);
     expect(eintrag).toMatchObject({ kundeGeaendert: true, verkauftVon: { vorher: expect.any(String), nachher: ben.id } });
     // Haustür braucht immer eine verkaufende Person; fremde Personen werden abgelehnt
-    await ablehnung(bestellungVerwaltenAendern(code, haustuer.id, { positionen: [{ produktId: "honig", menge: 1 }], teilnehmerId: null }), 400);
+    await ablehnung(bestellungVerwaltenAendern(code, haustuer.id, { positionen: [{ produktId: "honig-200", menge: 1 }], teilnehmerId: null }), 400);
     const fremd = await aufbau();
-    await ablehnung(bestellungVerwaltenAendern(code, haustuer.id, { positionen: [{ produktId: "honig", menge: 1 }], teilnehmerId: fremd.anna.id }), 400);
+    await ablehnung(bestellungVerwaltenAendern(code, haustuer.id, { positionen: [{ produktId: "honig-200", menge: 1 }], teilnehmerId: fremd.anna.id }), 400);
   });
 
   it("unveränderte Bestellung erzeugt keinen Eintrag und keine Mails", async () => {
@@ -196,7 +196,7 @@ describe("Kontaktperson bestätigt, bearbeitet, storniert", () => {
     const daten = (await (await dashboard(code, token)).json()) as DashboardDaten;
     expect(daten.weitereBestellungen.find((b) => b.id === haustuer.id)?.status).toBe("storniert");
     await ablehnung(bestellungVerwaltenStornieren(code, haustuer.id), 409);
-    await ablehnung(bestellungVerwaltenAendern(code, haustuer.id, { positionen: [{ produktId: "honig", menge: 1 }], teilnehmerId: null }), 409);
+    await ablehnung(bestellungVerwaltenAendern(code, haustuer.id, { positionen: [{ produktId: "honig-200", menge: 1 }], teilnehmerId: null }), 409);
 
     // unbestätigte (z. B. Spaßbestellung) stornieren: das Team kannte sie nicht → keine Mail
     mails.mockClear();
@@ -210,12 +210,12 @@ describe("Nach Bestellschluss", () => {
   it("Bearbeiten, Stornieren und Bestätigen werden abgelehnt (Repo und API)", async () => {
     const { code, token, haustuer, offen, anna } = await aufbau();
     await bestellschlussVorbei(code);
-    const fehler = await ablehnung(bestellungVerwaltenAendern(code, haustuer.id, { positionen: [{ produktId: "honig", menge: 5 }], teilnehmerId: anna.id }), 409);
+    const fehler = await ablehnung(bestellungVerwaltenAendern(code, haustuer.id, { positionen: [{ produktId: "honig-200", menge: 5 }], teilnehmerId: anna.id }), 409);
     expect(fehler.message).toContain("Bestellschluss");
     await ablehnung(bestellungVerwaltenStornieren(code, haustuer.id), 409);
     await ablehnung(bestellungVerwaltenBestaetigen(code, offen.id), 409);
 
-    const res = await verwaltenPatch(anfrage("PATCH", { k: token, positionen: [{ produktId: "honig", menge: 5 }], teilnehmerId: anna.id }), pb(code, haustuer.id));
+    const res = await verwaltenPatch(anfrage("PATCH", { k: token, positionen: [{ produktId: "honig-200", menge: 5 }], teilnehmerId: anna.id }), pb(code, haustuer.id));
     expect(res.status).toBe(409);
     expect((await verwaltenDelete(anfrage("DELETE", { k: token }), pb(code, haustuer.id))).status).toBe(409);
     expect(await artikel(code)).toBe(1);
@@ -228,7 +228,7 @@ describe("Zugriff", () => {
     const { code, haustuer } = await aufbau();
     const andere = await aufbau();
     const antworten = [
-      await verwaltenPatch(anfrage("PATCH", { k: "falsch", positionen: [{ produktId: "honig", menge: 3 }], teilnehmerId: null }), pb(code, haustuer.id)),
+      await verwaltenPatch(anfrage("PATCH", { k: "falsch", positionen: [{ produktId: "honig-200", menge: 3 }], teilnehmerId: null }), pb(code, haustuer.id)),
       await verwaltenDelete(anfrage("DELETE", { k: andere.token }), pb(code, haustuer.id)),
       await verwaltenPost(anfrage("POST", {}), pb(code, haustuer.id)),
       await verwaltenDelete(anfrage("DELETE", { k: "falsch" }), pb("ZZZZZZ", haustuer.id)),

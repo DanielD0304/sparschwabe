@@ -68,7 +68,7 @@ test.beforeAll(async ({ request }) => {
     teilnehmer: teilnehmer.schluessel,
     name: "Erika Muster",
     email: "erika@example.org",
-    positionen: [{ produktId: "honig", menge: 2 }],
+    positionen: [{ produktId: "honig-200", menge: 2 }],
     webseite: "",
     dauerMs: 60_000,
   });
@@ -86,7 +86,7 @@ test("Sammel-Link: Auswahl, Formular mit Fehlern", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toContainText("TSV Barrierefrei");
   await pruefeAxe(page, "Sammel-Link Auswahl");
 
-  await page.getByRole("button", { name: /Honig.*eins mehr/ }).first().click();
+  await page.getByRole("button", { name: /Einzelhonig 200 g: eins mehr/ }).first().click();
   await page.getByRole("button", { name: "Weiter" }).click();
   await expect(page.getByRole("heading", { name: "Fast geschafft" })).toBeVisible();
   await pruefeAxe(page, "Sammel-Link Formular");
@@ -102,7 +102,7 @@ test("Sammel-Link: Auswahl, Formular mit Fehlern", async ({ page }) => {
 test("Sammel-Link: Bestellung absenden und Bestätigungsseite", async ({ page }, info) => {
   test.skip(info.project.name !== "handy", "eine Bestellung reicht");
   await page.goto(`/s/${anlage.code}?t=${anlage.schluessel}`);
-  await page.getByRole("button", { name: /Schokolade.*eins mehr/ }).first().click();
+  await page.getByRole("button", { name: /Guatemala.*: eins mehr/ }).first().click();
   await page.getByRole("button", { name: "Weiter" }).click();
   await page.getByLabel("Dein Name").fill("Max Tester");
   await page.getByLabel("Deine E-Mail").fill("max@example.org");

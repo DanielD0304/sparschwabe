@@ -40,7 +40,7 @@ beforeEach(() => {
 
 const STUNDE = 3_600_000;
 const besteller = { name: "Oma Erna", email: "erna@example.org" };
-const positionen = [{ produktId: "honig", menge: 2 }];
+const positionen = [{ produktId: "honig-200", menge: 2 }];
 
 const neueAktion = (): NeueAktionDaten => ({
   gruppenname: "TSV Bestätigt",

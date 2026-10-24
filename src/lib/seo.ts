@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { BRAND, CLAIM } from "./brand";
+import { anteilText } from "./vorlagen";
 
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
 
@@ -9,7 +10,7 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3
 export const INDEXIERUNG = process.env.NEXT_PUBLIC_INDEXIERUNG === "true" && process.env.UMGEBUNG?.trim().toLowerCase() !== "staging";
 
 export const STANDARD_BESCHREIBUNG =
-  "Spendenaktion ohne Risiko für Vereine, Schulklassen und Abijahrgänge: Bestellungen sammeln, 5 € pro Artikel behalten, wir liefern genau das Bestellte – keine Restware. Mit Sammel-Link für Verwandte per WhatsApp.";
+  `Spendenaktion ohne Risiko für Vereine, Schulklassen und Abijahrgänge: Bestellungen sammeln, ${anteilText()} pro Artikel behalten, wir liefern genau das Bestellte – keine Restware. Mit persönlichen Bestell-Links für Verwandte per WhatsApp.`;
 
 // Einheitliche Seiten-Metadaten: Titel, Beschreibung, Canonical-URL und Social-Vorschau.
 export function seite(titel: string, beschreibung: string, pfad: string, extra: Metadata = {}): Metadata {

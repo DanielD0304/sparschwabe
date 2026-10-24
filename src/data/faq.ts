@@ -1,4 +1,5 @@
 import { AUSZAHLUNG_TAGE, VEREINSEDITION_MIN_MENGE } from "@/lib/brand";
+import { anteilText } from "@/lib/vorlagen";
 
 export type FaqEintrag = { frage: string; antwort: string; kategorie: "Start" | "Verkauf" | "Geld" | "Ware" };
 
@@ -13,7 +14,7 @@ export const FAQ: FaqEintrag[] = [
     kategorie: "Geld",
     frage: "Wie viel bleibt bei uns?",
     antwort:
-      "Bei den meisten Produkten 5,00 € pro verkauftem Artikel, bei der Trinkflasche 7,00 €, bei den Grußkarten 4,00 €. Der Gewinnrechner zeigt euch, was das für eure Gruppengröße bedeutet.",
+      `Je nach Produkt ${anteilText()} pro verkauftem Artikel – bei Saatgut und Komplimente-Bechern 2 €, beim Schwarzwald-Trio 7 €. Der Gewinnrechner zeigt euch, was das für eure Gruppengröße bedeutet.`,
   },
   {
     kategorie: "Ware",
@@ -36,7 +37,7 @@ export const FAQ: FaqEintrag[] = [
   {
     kategorie: "Geld",
     frage: `Wann und wie wird bezahlt?`,
-    antwort: `Eure Bestellenden zahlen bar bei der Übergabe der Ware an euch – es gibt keine Online-Zahlung, auch nicht über den Sammel-Link. Euren Anteil von 5 € pro Artikel behaltet ihr direkt. Nach der Lieferung bekommt eure Kontaktperson unsere Rechnung über den Rest und zahlt sie innerhalb von ${AUSZAHLUNG_TAGE} Tagen bar oder per Überweisung. Geld-Belohnungen vom Kampagnenweg ziehen wir direkt von der Rechnung ab.`,
+    antwort: `Eure Bestellenden zahlen bar bei der Übergabe der Ware an euch – es gibt keine Online-Zahlung, auch nicht über den Sammel-Link. Euren Anteil von ${anteilText()} pro Artikel behaltet ihr direkt. Nach der Lieferung bekommt eure Kontaktperson unsere Rechnung über den Rest und zahlt sie innerhalb von ${AUSZAHLUNG_TAGE} Tagen bar oder per Überweisung. Geld-Belohnungen vom Kampagnenweg ziehen wir direkt von der Rechnung ab.`,
   },
   {
     kategorie: "Start",
@@ -47,13 +48,13 @@ export const FAQ: FaqEintrag[] = [
   {
     kategorie: "Ware",
     frage: "Können wir Produkte mit unserem Logo bekommen?",
-    antwort: `Ja, mit der Vereinsedition. Ausgewählte Produkte (Socken, Kerze, Geschirrtücher, Trinkflasche, Grußkarten) gibt es ab ${VEREINSEDITION_MIN_MENGE} Stück mit eurem Logo oder Jahrgangsmotiv.`,
+    antwort: `Ja, mit der Vereinsedition. Die Badeschlappen gibt es ab ${VEREINSEDITION_MIN_MENGE} Stück mit eurem Logo oder Jahrgangsmotiv.`,
   },
   {
     kategorie: "Verkauf",
     frage: "Müssen wir Größen abfragen?",
     antwort:
-      "Kaum. Wir haben das Sortiment bewusst so gewählt, dass nichts anprobiert werden muss. Nur bei den Socken gibt es zwei Größenbereiche.",
+      "Kaum. Fast nichts im Sortiment muss anprobiert werden. Nur die Badeschlappen gibt es in verschiedenen Größen.",
   },
   {
     kategorie: "Start",
