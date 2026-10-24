@@ -1,4 +1,5 @@
-import { AUSZAHLUNG_TAGE, VEREINSEDITION_MIN_MENGE } from "@/lib/brand";
+import { AUSZAHLUNG_TAGE, EMPFEHLUNG_MIN_ARTIKEL, EMPFEHLUNG_PRAEMIE, VEREINSEDITION_MIN_MENGE } from "@/lib/brand";
+import { euroGanz } from "@/lib/utils";
 import { anteilText } from "@/lib/vorlagen";
 
 export type FaqEintrag = { frage: string; antwort: string; kategorie: "Start" | "Verkauf" | "Geld" | "Ware" };
@@ -60,5 +61,10 @@ export const FAQ: FaqEintrag[] = [
     kategorie: "Start",
     frage: "Wer darf eine Aktion starten?",
     antwort: `Vereine, Schulklassen, Abschlussjahrgänge und Fördervereine. Bei Minderjährigen braucht es eine volljährige Kontaktperson – bei Abikassen etwa eine Lehrkraft oder ein Elternteil. Bei Schulklassen und Abschlussjahrgängen muss außerdem die Schulleitung informiert und einverstanden sein.`,
+  },
+  {
+    kategorie: "Geld",
+    frage: "Bekomme ich etwas, wenn ich euch weiterempfehle?",
+    antwort: `Ja. Hol dir unter „Empfehlen“ deinen Empfehlungscode und gib ihn an Vereine, Schulklassen oder Abijahrgänge weiter. Legt eine Gruppe damit ihre Aktion an, bekommst du ${euroGanz(EMPFEHLUNG_PRAEMIE)}, sobald die Aktion mit mindestens ${EMPFEHLUNG_MIN_ARTIKEL} verkauften Artikeln abgeschlossen ist – bar oder per Überweisung.`,
   },
 ];

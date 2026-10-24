@@ -1,5 +1,6 @@
 import { ArrowRight, Check, HandCoins, Link2, MessageCircle, PackageOpen, Sparkles, Store, X } from "lucide-react";
 import Link from "next/link";
+import { EmpfehlenTeaser } from "@/components/EmpfehlenTeaser";
 import { GewinnRechner } from "@/components/GewinnRechner";
 import { BeispielAktionen, BeispielSammelLink, KampagnenTeaser } from "@/components/LiveInseln";
 import { ProduktKarte } from "@/components/ProduktKarte";
@@ -225,6 +226,8 @@ export default function Startseite() {
           </div>
         </Container>
       </section>
+
+      <EmpfehlenTeaser />
 
       {/* FAQ-Anriss */}
       <Abschnitt eyebrow="Häufige Fragen" titel="Kurz beantwortet" className="bg-surface">

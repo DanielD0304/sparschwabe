@@ -5,6 +5,7 @@ import type { Produkt } from "@/data/types";
 import { rechne } from "@/lib/berechnungen";
 import { MARKT_ANTEIL, PROTOTYP } from "@/lib/brand";
 import { euro, zahl } from "@/lib/utils";
+import { EmpfehlenTeaser } from "./EmpfehlenTeaser";
 import { GewinnRechner } from "./GewinnRechner";
 import { ProduktKarte } from "./ProduktKarte";
 import { Button } from "./ui/button";
@@ -19,6 +20,7 @@ export type ZielgruppenInhalt = {
   produktIds: string[];
   zitat: { text: string; wer: string };
   rechnerStart: number;
+  empfehlenText: string; // Hinweis aufs Empfehlungsprogramm am Seitenende
 };
 
 // Gleiche Struktur für Vereine und Schulklassen, andere Beispiele und Zahlen.
@@ -88,6 +90,8 @@ export function ZielgruppenSeite({ inhalt }: { inhalt: ZielgruppenInhalt }) {
       <Abschnitt eyebrow="Selbst rechnen" titel="Und bei euch?" className="bg-surface">
         <GewinnRechner kompakt startGruppe={inhalt.rechnerStart} />
       </Abschnitt>
+
+      <EmpfehlenTeaser text={inhalt.empfehlenText} />
     </>
   );
 }

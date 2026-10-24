@@ -5,8 +5,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BRAND, PROTOTYP_HINWEIS } from "@/lib/brand";
-import { cn } from "@/lib/utils";
+import { BRAND, EMPFEHLUNG_PRAEMIE, PROTOTYP_HINWEIS } from "@/lib/brand";
+import { cn, euroGanz } from "@/lib/utils";
 import { Button } from "./ui/button";
 import { Container } from "./ui/misc";
 
@@ -16,6 +16,7 @@ const NAV = [
   { href: "/rechner", label: "Rechner" },
   { href: "/fuer-vereine", label: "Für Vereine" },
   { href: "/fuer-schulklassen", label: "Für Schulklassen" },
+  { href: "/empfehlen", label: `Empfehlen: ${euroGanz(EMPFEHLUNG_PRAEMIE)}`, hervor: true },
 ];
 
 export const LOGO_SCHWEIN = "/marke/sparschwabe-schwein.png";
@@ -40,14 +41,17 @@ export function SiteHeader() {
     <header className="sticky top-0 z-40 border-b border-line bg-background/90 backdrop-blur">
       <Container className="flex h-16 items-center justify-between gap-4">
         <Logo />
-        <nav aria-label="Hauptnavigation" className="hidden lg:block">
+        <nav aria-label="Hauptnavigation" className="hidden xl:block">
           <ul className="flex items-center gap-1">
             {NAV.map((n) => (
               <li key={n.href}>
                 <Link
                   href={n.href}
                   aria-current={pfad === n.href ? "page" : undefined}
-                  className="rounded-full px-3 py-2 text-fliess font-medium text-ink-muted hover:bg-sand hover:text-ink aria-[current=page]:text-ink aria-[current=page]:bg-sand"
+                  className={cn(
+                    "whitespace-nowrap rounded-full px-3 py-2 text-fliess font-medium text-ink-muted hover:bg-sand hover:text-ink aria-[current=page]:text-ink aria-[current=page]:bg-sand",
+                    n.hervor && "bg-money-soft font-semibold text-money hover:bg-money-soft hover:text-money-hover",
+                  )}
                 >
                   {n.label}
                 </Link>
@@ -62,7 +66,7 @@ export function SiteHeader() {
           <Button
             variant="ghost"
             size="icon"
-            className="lg:hidden"
+            className="xl:hidden"
             aria-expanded={offen}
             aria-controls="mobil-nav"
             aria-label={offen ? "Menü schließen" : "Menü öffnen"}
@@ -73,12 +77,12 @@ export function SiteHeader() {
         </div>
       </Container>
       {offen && (
-        <nav id="mobil-nav" aria-label="Mobile Navigation" className="border-t border-line bg-background lg:hidden">
+        <nav id="mobil-nav" aria-label="Mobile Navigation" className="border-t border-line bg-background xl:hidden">
           <Container className="py-3">
             <ul className="flex flex-col">
               {NAV.map((n) => (
                 <li key={n.href}>
-                  <Link href={n.href} className="block rounded-lg px-2 py-3 text-lg font-medium hover:bg-sand">
+                  <Link href={n.href} className={cn("block rounded-lg px-2 py-3 text-lg font-medium hover:bg-sand", n.hervor && "font-semibold text-money")}>
                     {n.label}
                   </Link>
                 </li>
