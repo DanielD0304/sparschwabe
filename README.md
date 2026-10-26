@@ -14,9 +14,11 @@ Dann http://localhost:3000 öffnen. Ohne `DATABASE_URL` speichert die App in ein
 
 ## Ablauf
 
-1. **Aktion anlegen** (`/aktion-starten`) – Gruppe, Ziel, Kontaktperson. Pflicht: „Ich bin volljährig und Kontaktperson
-   dieser Aktion“, bei Schulklasse und Abschlussjahrgang zusätzlich „Die Schulleitung ist informiert und einverstanden“
-   (beides mit Zeitstempel an der Aktion gespeichert; ohne lehnt der Server ab). Die Kontaktperson bekommt per Mail:
+1. **Aktion anlegen** (`/aktion-starten`) – Gruppe, Ziel, Kontaktperson. Ohne Ankreuzfelder: Ein Hinweis über „Aktion
+   anlegen“ sagt, dass das Anlegen „volljährig und Kontaktperson dieser Aktion“ bestätigt, bei Schulklasse und
+   Abschlussjahrgang zusätzlich „Die Schulleitung ist informiert und einverstanden“ (beides mit Zeitstempel an der Aktion
+   gespeichert; ohne lehnt der Server ab). Danach zeigt das Dashboard den Mitmachen-Link direkt im grünen Hinweis und
+   darunter zum Teilen. Die Kontaktperson bekommt per Mail:
    - den **Verwaltungslink** `/aktion/CODE?k=…` (Dashboard, nur für sie – wer ihn hat, sieht alle Bestellungen),
    - den **Gruppen-Link** (Mitmachen-Link) `/mitmachen/CODE` – den einen Link, den sie in die Klassen-, Mannschafts- oder
      Elterngruppe schickt. Er steht auch oben im Dashboard, in den Textvorlagen und als QR-Code auf Elternbrief, Flyer und Plakat.
@@ -385,8 +387,8 @@ nicht die Steuer; Sachleistungen erscheinen nicht. Dashboard, Rechnung, Seite de
   - `elternbrief` – A4 hoch, Brief mit QR-Code, Bestellschluss und Zielbalken
   - `flyer` – `a5` oder `a4-2` (zwei A5-Flyer auf A4 quer, mit Schnittlinie)
   - `plakat` – `a4` oder `a3`, Zielbalken mit Vierteln zum Ausmalen
-  - `bestellzettel` – A4 quer: alle Produkte mit `imKatalog: true` (Preis, Inhalt, Grundpreis) in derselben Reihenfolge
-    wie die Haustür-Erfassung; Spalten „Verkauft von“, Kundin/Kunde, E-Mail (freiwillig), Menge je Produkt, Betrag;
+  - `bestellzettel` – A4 quer: alle Produkte mit `imKatalog: true` außer `nurKontaktperson` (Preis, Inhalt, Grundpreis)
+    in derselben Reihenfolge wie die Haustür-Erfassung; Spalten „Verkauft von“, Kundin/Kunde, E-Mail (freiwillig), Menge je Produkt, Betrag;
     Hinweis auf Barzahlung bei Übergabe.
 - **QR-Code** führt auf den Gruppen-Link (`/mitmachen/CODE`, Adresse der aufgerufenen Seite). Der Bestellzettel hat
   keinen QR-Code mehr (online bestellt man nur über einen persönlichen Link). Erzeugt im Browser mit
@@ -640,6 +642,11 @@ Symbolbild aus `farbe` und `icon`.
 **Aus dem Katalog nehmen:** `imKatalog: false` setzen, **nie löschen**. Das Produkt verschwindet aus Katalog, Startseite,
 Rechner und allen Bestellauswahlen und lässt sich nicht mehr neu bestellen. Bestehende Bestellungen zeigen und berechnen es
 weiter; dort lässt sich die Menge nur noch senken.
+
+**Nur über die Kontaktperson:** `nurKontaktperson: true` (derzeit die Badeschlappen). Das Produkt steht im Katalog, lässt
+sich aber nur im Dashboard (Haustür-Erfassung, Bestellung bearbeiten) eintragen – nicht über Sammel-Link, „Bestellung
+ändern“ oder den Bestellzettel. Solche Produkte stehen in `SORTIMENT` ganz hinten, damit die Nummern auf dem Bestellzettel
+zur Haustür-Erfassung passen.
 
 **Prüfen:** `npm test` (und damit CI) scheitert, sobald eine Pflichtangabe fehlt, Preise oder MwSt.-Satz ungültig sind,
 eine ID doppelt ist oder ein angegebenes Bild nicht unter `public/` liegt (`tests/data/produkte.test.ts`). Fehlende

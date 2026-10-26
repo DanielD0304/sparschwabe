@@ -119,13 +119,14 @@ const schlappen = (id: string, name: string, vk: number, kurzbeschreibung: strin
   id,
   name,
   kurzbeschreibung,
-  beschreibung: `${kurzbeschreibung} Leicht, wasserfest und schnell trocken – für Schwimmbad, die Dusche nach dem Training und den Sommer. In der Vereinsedition mit eurem Logo auf dem Riemen.`,
+  beschreibung: `${kurzbeschreibung} Leicht, wasserfest und schnell trocken – für Schwimmbad, die Dusche nach dem Training und den Sommer. In der Vereinsedition mit eurem Logo auf dem Riemen. Bestellt die Kontaktperson eurer Gruppe gesammelt im Dashboard – nicht über die Bestell-Links.`,
   vk,
   gruppenanteil: 5.0,
   kategorie: "Non-Food",
   farbe: "#2E5E6E",
   icon: "schlappen",
   vereinsedition: true,
+  nurKontaktperson: true,
   herkunft: HERKUNFT_OFFEN,
   warenart: "sonstiges",
   inhalt: "1 Paar",
@@ -213,14 +214,15 @@ const SORTIMENT: Produkt[] = [
   saatgut("saatgut-schnittlauch", "Schnittlauch", "#4F7A5A", "pflanze"),
   saatgut("saatgut-basilikum", "Basilikum", "#3F7A3A", "pflanze"),
   saatgut("saatgut-sonnenblume", "Sonnenblume", "#D0A01C", "blume"),
-  schlappen("badeschlappen-riemen", "Unisex-Badeschlappen mit bedrucktem Riemen", 29.0, "Badeschlappen aus PVC mit bedrucktem Riemen."),
-  schlappen("badeschlappen-vollflaechig", "Unisex-Badeschlappen mit vollflächig bedrucktem Riemen", 34.0, "Badeschlappen aus PVC, der Riemen ist vollflächig bedruckt."),
   kaffee("kaffee-guatemala-500-bohne", "Guatemala Bio, 500 g ganze Bohne", "500 g, ganze Bohne", 500, 18.9, "Sortenreiner Bio-Kaffee aus Guatemala."),
   kaffee("kaffee-enzkreis-250-gemahlen", "Enzkreis Bio Mischung, 250 g gemahlen", "250 g, gemahlen", 250, 11.9, "Die Enzkreis-Mischung – ausgewogen für jeden Tag."),
   kaffee("kaffee-enzkreis-500-bohne", "Enzkreis Bio Mischung, 500 g ganze Bohne", "500 g, ganze Bohne", 500, 18.9, "Die Enzkreis-Mischung – ausgewogen für jeden Tag."),
   kaffee("kaffee-crema-250-gemahlen", "Pforzheimer Café Crema Bio, 250 g gemahlen", "250 g, gemahlen", 250, 11.9, "Runder Café Crema für den Vollautomaten und die Kanne."),
   kaffee("kaffee-crema-500-bohne", "Pforzheimer Café Crema Bio, 500 g ganze Bohne", "500 g, ganze Bohne", 500, 18.9, "Runder Café Crema für den Vollautomaten und die Kanne."),
   kaffee("kaffee-espresso-250-gemahlen", "Espresso Classico Spezial Bio, 250 g gemahlen", "250 g, gemahlen", 250, 11.9, "Kräftiger Espresso aus Bio-Bohnen."),
+  // Badeschlappen zuletzt: nur die Kontaktperson bestellt sie, der Bestellzettel lässt sie weg – so bleiben die Nummern gleich.
+  schlappen("badeschlappen-riemen", "Unisex-Badeschlappen mit bedrucktem Riemen", 29.0, "Badeschlappen aus PVC mit bedrucktem Riemen."),
+  schlappen("badeschlappen-vollflaechig", "Unisex-Badeschlappen mit vollflächig bedrucktem Riemen", 34.0, "Badeschlappen aus PVC, der Riemen ist vollflächig bedruckt."),
 ];
 
 // Erstes Demo-Sortiment (Okt. 2026 ersetzt). Nicht mehr bestellbar, bleibt für alte Bestellungen, Packlisten und Rechnungen.
@@ -409,7 +411,19 @@ const AUSGELAUFEN: Produkt[] = ([
   },
 ] satisfies Produkt[]).map((p) => ({ ...p, imKatalog: false }));
 
-export const PRODUKTE: Produkt[] = [...SORTIMENT, ...AUSGELAUFEN];
+// Okt. 2026 aus dem Katalog genommen. Bleiben für alte Bestellungen, Packlisten und Rechnungen.
+const AUS_DEM_KATALOG = new Set([
+  "saatbomben",
+  "badeschlappen-vollflaechig",
+  "saatgeschwister-balkongemuese",
+  "becher-frohe-weihnachten",
+  "saatgut-sonnenblume",
+  "schwarzwald-duo-klein",
+  "schwarzwald-trio-klein",
+  "schwarzwald-duo-gross",
+]);
+
+export const PRODUKTE: Produkt[] = [...SORTIMENT.map((p) => (AUS_DEM_KATALOG.has(p.id) ? { ...p, imKatalog: false } : p)), ...AUSGELAUFEN];
 
 export const KATEGORIEN: Kategorie[] = ["Honig", "Kaffee", "Seifen", "Pflanzen", "Non-Food"];
 
@@ -425,6 +439,9 @@ export function getProdukt(id: string): Produkt | undefined {
 }
 
 export const imKatalog = (p: Produkt) => p.imKatalog !== false;
+
+// Nur die Kontaktperson trägt es im Dashboard ein (z. B. Badeschlappen), nicht über Sammel-Link oder „Bestellung ändern“.
+export const nurKontaktperson = (p: Produkt) => p.nurKontaktperson === true;
 
 // Was Katalog, Startseite, Rechner und Bestellauswahl zeigen.
 export const KATALOG: Produkt[] = PRODUKTE.filter(imKatalog);

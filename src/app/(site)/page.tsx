@@ -7,18 +7,20 @@ import { ProduktKarte } from "@/components/ProduktKarte";
 import { Button } from "@/components/ui/button";
 import { Abschnitt, Card, Container, Eyebrow } from "@/components/ui/misc";
 import { FAQ } from "@/data/faq";
-import { KATALOG } from "@/data/produkte";
+import { KATALOG, nurKontaktperson } from "@/data/produkte";
 import { JsonLd } from "@/components/JsonLd";
 import { BRAND, CLAIM, MARKT_ANTEIL } from "@/lib/brand";
 import type { Metadata } from "next";
 import { SITE_URL, STANDARD_BESCHREIBUNG } from "@/lib/seo";
-import { euro } from "@/lib/utils";
+import { euro, euroGanz } from "@/lib/utils";
 import { anteilText } from "@/lib/vorlagen";
 import { cent } from "@/lib/berechnungen";
 
 // Beispiel im Hero: 25 Leute × 8 Verkäufe mit dem durchschnittlichen Bonus des Sortiments
 const ANTEIL_SCHNITT = cent(KATALOG.reduce((s, p) => s + p.gruppenanteil, 0) / KATALOG.length);
 const BEISPIEL_SUMME = cent(200 * ANTEIL_SCHNITT);
+// Höchster Anteil, den Verwandte über einen Bestell-Link erreichen (WhatsApp-Beispiel)
+const LINK_ANTEIL_MAX = Math.max(...KATALOG.filter((p) => !nurKontaktperson(p)).map((p) => p.gruppenanteil));
 
 const SCHRITTE = [
   {
@@ -143,7 +145,7 @@ export default function Startseite() {
               <MessageCircle className="size-5 text-whatsapp" aria-hidden /> Familie Weber 👨‍👩‍👧‍👦
             </div>
             <div className="mt-4 ml-auto max-w-[85%] rounded-2xl rounded-tr-sm bg-chat-eigen p-3 text-fliess shadow-sm">
-              Hallo zusammen! Wir sammeln für neue Trikots ⚽ Wer mag, kann hier bestellen – pro Artikel gehen bis zu 7 € an unsere Mannschaft:
+              Hallo zusammen! Wir sammeln für neue Trikots ⚽ Wer mag, kann hier bestellen – pro Artikel gehen bis zu {euroGanz(LINK_ANTEIL_MAX)} an unsere Mannschaft:
               <span className="mt-2 flex items-center gap-2 rounded-lg bg-white/70 p-2 text-sm">
                 <Link2 className="size-4 shrink-0 text-primary" aria-hidden />
                 <span className="truncate font-semibold text-primary">{BRAND.toLowerCase()}.example/s/TSV7K2</span>
@@ -178,7 +180,7 @@ export default function Startseite() {
           ))}
         </div>
         <Button asChild variant="secondary" className="mt-8">
-          <Link href="/produkte">Alle 9 Produkte ansehen <ArrowRight /></Link>
+          <Link href="/produkte">Alle {KATALOG.length} Produkte ansehen <ArrowRight /></Link>
         </Button>
       </Abschnitt>
 

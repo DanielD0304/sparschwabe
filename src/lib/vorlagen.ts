@@ -1,7 +1,7 @@
 // Textvorlagen und Druckmaterial für die Kontaktperson (Paket 14): WhatsApp, E-Mail, Elternbrief, Flyer, Plakat, Bestellzettel.
 // Alle Texte im Ton der Gruppe (Du/Ihr-Form). Daten kommen aus der Aktion; der Link ist der Gruppen-Link (/mitmachen/CODE):
 // Darüber holt sich jede:r den persönlichen Bestell-Link – bestellt wird nur über diese persönlichen Links.
-import { KATALOG } from "@/data/produkte";
+import { KATALOG, nurKontaktperson } from "@/data/produkte";
 import type { Aktion } from "@/data/types";
 import { grundpreisText } from "@/lib/berechnungen";
 import { datum, euro, euroGanz } from "@/lib/utils";
@@ -68,11 +68,12 @@ export function elternbrief(a: VorlagenAktion, url: string): Brief {
 export const briefText = (b: Brief, url: string) =>
   [b.anrede, ...b.absaetze, `Link zum Mitmachen: ${url}`, b.gruss.join("\n")].join("\n\n");
 
-// Bestellzettel für die Haustür: jedes Produkt im Katalog, in derselben Reihenfolge wie die Haustür-Erfassung im Dashboard.
+// Bestellzettel für die Haustür: jedes Produkt im Katalog außer „nurKontaktperson“ (stehen im Katalog ganz hinten), in
+// derselben Reihenfolge und mit denselben Nummern wie die Haustür-Erfassung im Dashboard.
 export type ZettelProdukt = { nr: number; id: string; name: string; kurzname: string; inhalt: string; preis: number; grundpreis: string | null };
 
 export function bestellzettelProdukte(produkte = KATALOG): ZettelProdukt[] {
-  return produkte.map((p, i) => ({
+  return produkte.filter((p) => !nurKontaktperson(p)).map((p, i) => ({
     nr: i + 1,
     id: p.id,
     name: p.name,

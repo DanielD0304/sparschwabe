@@ -90,7 +90,7 @@ describe("aktionKennzahlen", () => {
     expect(menge("honig-200").menge).toBe(3);
     expect(menge("honig-200").gruppenanteil).toBe(cent(3 * anteil("honig-200")));
     expect(menge("honig-200").umsatz).toBe(cent(3 * p("honig-200").vk));
-    expect(menge("saatbomben").menge).toBe(0);
+    expect(menge("saatgut-erdbeere").menge).toBe(0);
   });
 
   it("summiert je Teilnehmer, inklusive Sammel-Link-Zeile, absteigend sortiert", () => {

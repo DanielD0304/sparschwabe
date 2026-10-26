@@ -15,7 +15,7 @@ export const FAQ: FaqEintrag[] = [
     kategorie: "Geld",
     frage: "Wie viel bleibt bei uns?",
     antwort:
-      `Je nach Produkt ${anteilText()} pro verkauftem Artikel – bei Saatgut und Komplimente-Bechern 2 €, beim Schwarzwald-Trio 7 €. Der Gewinnrechner zeigt euch, was das für eure Gruppengröße bedeutet.`,
+      `Je nach Produkt ${anteilText()} pro verkauftem Artikel – bei Saatgut und Komplimente-Bechern 2 €, bei den Saatgeschwister-Sets 4 €, bei den Badeschlappen 5 €. Der Gewinnrechner zeigt euch, was das für eure Gruppengröße bedeutet.`,
   },
   {
     kategorie: "Ware",

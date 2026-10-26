@@ -105,6 +105,16 @@ describe("repo (PGlite)", () => {
     expect(alle.map((b) => b.quelle)).toEqual(["sammellink", "haustuer"]);
   });
 
+  it("Badeschlappen nur über die Kontaktperson (Dashboard), nicht über den Bestell-Link", async () => {
+    const { aktion } = await aktionAnlegen(neueAktion());
+    const lea = await teilnehmerEintragen(aktion.code, "Lea M.");
+    const besteller = { name: "Oma Erna", email: "erna@example.org" };
+    const schlappen = [{ produktId: "badeschlappen-riemen", menge: 1 }];
+    await ablehnung(bestellungSpeichern({ code: aktion.code, teilnehmerSchluessel: lea.schluessel, besteller, positionen: schlappen, quelle: "sammellink" }), 400);
+    const dashboard = await bestellungSpeichern({ code: aktion.code, teilnehmerId: lea.id, besteller, positionen: schlappen, quelle: "haustuer" });
+    expect(dashboard.bestellung.positionen).toEqual(schlappen);
+  });
+
   it("lehnt Bestellungen mit fremden Teilnehmenden oder unbekannten Produkten ab", async () => {
     const { aktion } = await aktionAnlegen(neueAktion());
     const besteller = { name: "Oma Erna", email: "erna@example.org" };

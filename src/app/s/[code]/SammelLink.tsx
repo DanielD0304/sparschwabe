@@ -8,11 +8,11 @@ import { Betrag } from "@/components/Betrag";
 import { useBotSchutz } from "@/components/BotSchutz";
 import { KampagnenHinweis } from "@/components/Kampagnenweg";
 import { Fortschritt } from "@/components/Fortschritt";
-import { type Korb, korbAendern, positionenAusKorb, ProduktAuswahl } from "@/components/ProduktAuswahl";
+import { auswahlListe, type Korb, korbAendern, positionenAusKorb, ProduktAuswahl } from "@/components/ProduktAuswahl";
 import { Button } from "@/components/ui/button";
 import { Feld, Input } from "@/components/ui/form";
 import { Fehlerzustand, Ladezustand } from "@/components/ui/zustaende";
-import { getProdukt, KATALOG } from "@/data/produkte";
+import { getProdukt } from "@/data/produkte";
 import type { OeffentlicheAktion, SammelBestellAntwort } from "@/data/api";
 import { aktionPhase, aktionStatus, bestellWerte, lieferDatum, restzeit } from "@/lib/berechnungen";
 import { BESTAETIGUNG_STUNDEN, BESTELL_BUTTON, PROTOTYP } from "@/lib/brand";
@@ -78,7 +78,7 @@ export function SammelLink({ code, schluessel, start }: { code: string; schluess
   }
 
   const k = daten.kennzahlen;
-  const produkte = KATALOG; // alle Katalogprodukte sind immer bestellbar
+  const produkte = auswahlListe(undefined, true); // alles, was über den Bestell-Link bestellbar ist
   const tName = persoenlich?.name;
   const r = restzeit(aktion.endDatum);
   // Bestellen geht nur in der Sammelphase (vor dem Start lehnt der Server ab). Pausiert/storniert: eigener Hinweis.
@@ -161,8 +161,8 @@ export function SammelLink({ code, schluessel, start }: { code: string; schluess
           </div>
         )}
 
-        <Button variant="secondary" className="mt-6 w-full" onClick={() => { setBestaetigt(null); setPhase("auswahl"); }}>
-          Noch etwas bestellen
+        <Button size="lg" className="mt-6 w-full" onClick={() => { setBestaetigt(null); setPhase("auswahl"); }}>
+          <ShoppingBag aria-hidden /> Noch etwas bestellen
         </Button>
       </div>
     );
@@ -254,7 +254,7 @@ export function SammelLink({ code, schluessel, start }: { code: string; schluess
                   <p className="flex items-center gap-1.5 text-sm text-ink-muted">
                     <ShoppingBag className="size-4" aria-hidden /> {werte.artikel} Artikel · <span className="tabular">{euro(werte.umsatz)}</span>
                   </p>
-                  <p className="tabular font-bold text-money">{euro(werte.gruppenanteil)} für die Gruppe</p>
+                  <p className="tabular text-xl font-extrabold text-money sm:text-2xl">{euro(werte.gruppenanteil)} für die Gruppe</p>
                 </div>
                 <Button size="lg" onClick={() => setPhase("formular")}>
                   Weiter <ArrowRight />
@@ -271,9 +271,9 @@ export function SammelLink({ code, schluessel, start }: { code: string; schluess
           onSubmit={(e) => { e.preventDefault(); absenden(); }}
         >
           {bot.feld}
-          <button type="button" onClick={() => setPhase("auswahl")} className="inline-flex items-center gap-1 text-fliess font-semibold text-primary hover:underline">
-            <ArrowLeft className="size-4" aria-hidden /> Auswahl ändern
-          </button>
+          <Button type="button" variant="secondary" size="lg" className="w-full" onClick={() => setPhase("auswahl")}>
+            <ArrowLeft aria-hidden /> Zurück – weitere Artikel auswählen
+          </Button>
           <h2 ref={kopfRef} tabIndex={-1} className="mt-3 text-2xl font-bold outline-none">Fast geschafft</h2>
 
           <div className="mt-4 rounded-card border border-line bg-surface p-4">
@@ -290,8 +290,8 @@ export function SammelLink({ code, schluessel, start }: { code: string; schluess
             <div className="mt-3 flex justify-between border-t border-line pt-3 font-bold">
               <span>Summe</span><span className="tabular">{euro(werte.umsatz)}</span>
             </div>
-            <p className="mt-1 flex justify-between text-fliess font-semibold text-money">
-              <span>Davon für die Gruppe</span><span className="tabular">{euro(werte.gruppenanteil)}</span>
+            <p className="mt-2 flex items-baseline justify-between rounded-feld bg-money-soft px-3 py-2 font-bold text-money">
+              <span>Davon für die Gruppe</span><span className="tabular text-2xl font-extrabold">{euro(werte.gruppenanteil)}</span>
             </p>
             <p className="mt-3 text-sm text-ink-muted">{tName} bringt dir die Ware nach Bestellschluss vorbei.</p>
           </div>
@@ -314,6 +314,9 @@ export function SammelLink({ code, schluessel, start }: { code: string; schluess
 
           <Button type="submit" size="lg" className="mt-4 w-full" disabled={phase === "sendet"} aria-describedby="bestell-rechtliches">
             {phase === "sendet" ? <><Loader2 className="animate-spin" /> Wird gespeichert …</> : <>{BESTELL_BUTTON} · {euro(werte.umsatz)}</>}
+          </Button>
+          <Button type="button" variant="secondary" className="mt-3 w-full" onClick={() => setPhase("auswahl")} disabled={phase === "sendet"}>
+            <ArrowLeft aria-hidden /> Noch etwas dazunehmen
           </Button>
           <p id="bestell-rechtliches" className="mt-2 text-center text-sm text-ink-muted">
             Bitte lies vorher die{" "}

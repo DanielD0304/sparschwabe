@@ -1,7 +1,7 @@
 // Datenzugriff: übersetzt zwischen Datenbankzeilen und den Domänentypen aus src/data/types.ts.
 import { randomBytes } from "node:crypto";
 import { and, asc, count, desc, eq, inArray, isNull, lt, lte, ne, notInArray, or, sql } from "drizzle-orm";
-import { getProdukt, istBestellbar } from "@/data/produkte";
+import { getProdukt, istBestellbar, nurKontaktperson } from "@/data/produkte";
 import {
   NOTIZ_TYPEN,
   type Aktion,
@@ -283,7 +283,7 @@ export async function bestellungSpeichern(daten: {
       : (daten.teilnehmerId ?? null);
     if (!teilnehmerId) throw new Ablehnung(400, daten.quelle === "sammellink" ? OHNE_PERSON_TEXT : "Wer hat verkauft?");
     if (daten.positionen.some((p) => !getProdukt(p.produktId))) throw new Ablehnung(400, "Unbekanntes Produkt.");
-    sortimentPruefen(daten.positionen);
+    sortimentPruefen(daten.positionen, [], daten.quelle === "haustuer");
     // Haustür: die Kontaktperson hat die Bestellung selbst erfasst → sofort bestätigt. Sammel-Link: erst nach Mail-Bestätigung.
     const sofort = daten.quelle === "haustuer";
     const [row] = await tx
@@ -370,13 +370,15 @@ async function aenderbareBestellung(tx: Tx, token: string) {
   return { bestellung, aktion };
 }
 
-// Produkte außerhalb des Katalogs (imKatalog: false) sind nicht mehr bestellbar.
-// In einer bestehenden Bestellung darf ihre Menge bleiben oder sinken, aber nicht steigen.
-function sortimentPruefen(neu: Bestellposition[], bisher: Bestellposition[] = []) {
+// Produkte außerhalb des Katalogs (imKatalog: false) sind nicht mehr bestellbar; Produkte „nurKontaktperson“ nur über das
+// Dashboard (kontaktperson = true). In einer bestehenden Bestellung darf ihre Menge bleiben oder sinken, aber nicht steigen.
+function sortimentPruefen(neu: Bestellposition[], bisher: Bestellposition[] = [], kontaktperson = false) {
   for (const p of neu) {
-    if (istBestellbar(p.produktId)) continue;
+    const produkt = getProdukt(p.produktId);
+    const gesperrt = !istBestellbar(p.produktId) ? "gibt es nicht mehr im Sortiment." : !kontaktperson && produkt && nurKontaktperson(produkt) ? "bestellt nur die Kontaktperson der Gruppe." : null;
+    if (!gesperrt) continue;
     const vorher = bisher.find((b) => b.produktId === p.produktId)?.menge ?? 0;
-    if (p.menge > vorher) throw new Ablehnung(400, `„${getProdukt(p.produktId)?.name ?? p.produktId}“ gibt es nicht mehr im Sortiment.`);
+    if (p.menge > vorher) throw new Ablehnung(400, `„${produkt?.name ?? p.produktId}“ ${gesperrt}`);
   }
 }
 
@@ -472,7 +474,7 @@ export async function bestellungVerwaltenAendern(
     if (neu.teilnehmerId && !aktion.teilnehmer.some((t) => t.id === neu.teilnehmerId)) throw new Ablehnung(400, "Diese Person gehört nicht zur Aktion.");
     // Eine Zuordnung lässt sich ändern, aber nicht mehr entfernen (nur Altbestände ohne Person dürfen ohne bleiben)
     if (!neu.teilnehmerId && (bestellung.quelle === "haustuer" || bestellung.teilnehmerId)) throw new Ablehnung(400, "Wer hat verkauft?");
-    sortimentPruefen(neu.positionen, bestellung.positionen);
+    sortimentPruefen(neu.positionen, bestellung.positionen, true);
 
     const kunde = bestellung.quelle === "haustuer" && neu.besteller ? neu.besteller : bestellung.besteller;
     const kundeGeaendert = kunde.name !== bestellung.besteller.name || kunde.email !== bestellung.besteller.email;
