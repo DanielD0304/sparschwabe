@@ -146,7 +146,7 @@ export function bestellAenderungTeamMail(
 
 // ---------- Aktion und Verwaltungslink ----------
 
-// An die Kontaktperson: Verwaltungslink + Mitmachen-Link. Der Verwaltungslink ist der einzige Zugang zum Dashboard.
+// An die Kontaktperson: Verwaltungslink + Mitmachen-Link. Ins Dashboard geht es über den Verwaltungslink oder – wenn festgelegt – mit Aktionscode und Passwort.
 export function aktionAngelegtMail(aktion: Aktion, token: string): Mail {
   return {
     art: "aktion_angelegt", empfaenger: "kontaktperson", aktionCode: aktion.code,
@@ -166,6 +166,7 @@ export function aktionAngelegtMail(aktion: Aktion, token: string): Mail {
         `Bestellschluss: ${datum(aktion.endDatum)}. Danach liefern wir alle Bestellungen in einer Lieferung an dich, pro Person vorsortiert. Den Versand übernehmen wir.`,
         lieferHinweis(aktion),
         `Eure Bestellenden zahlen bar bei der Übergabe. Nach der Lieferung bekommst du unsere Rechnung und zahlst sie bar oder per Überweisung – eine Online-Zahlung gibt es nicht.`,
+        { link: `Tipp: Leg im Dashboard unter „Anmelden ohne Mail-Link“ ein Passwort fest. Dann kommst du jederzeit mit Aktionscode ${aktion.code} und Passwort unter „Mein Dashboard“ hinein:`, href: `${SITE_URL}/aktion/anmelden?code=${aktion.code}` },
         { link: `Link verloren oder versehentlich weitergeleitet? Hier bekommst du einen neuen:`, href: linkAnfordern() },
         { klein: `Es gelten unsere`, links: [{ text: "Nutzungsbedingungen für Gruppen", href: `${SITE_URL}/nutzungsbedingungen` }] },
       ],

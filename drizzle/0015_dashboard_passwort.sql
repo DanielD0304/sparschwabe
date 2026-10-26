@@ -1,0 +1,1 @@
+ALTER TABLE "aktionen" ADD COLUMN "passwort_hash" text;

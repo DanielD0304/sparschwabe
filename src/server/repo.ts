@@ -42,6 +42,7 @@ import { START_ASSISTENT_STATUS, startSchrittAbhakbar } from "@/lib/startAssiste
 import { rechnungsempfaengerPruefen } from "@/lib/rechnungsempfaenger";
 import { neueId, neuerCode } from "@/lib/utils";
 import { db, type DbOderTx, type Tx } from "./db";
+import { passwortFehler, passwortHashen, passwortPruefen } from "./passwort";
 import { adminNutzer, aktionen, aktionNotizen, bestellungen, kampagnen, kontaktanfragen, praemien, rechnungen, teilnehmer, werbende } from "./schema";
 
 const MAX_TEILNEHMER = 300;
@@ -584,6 +585,40 @@ export async function verwaltungslinkAnfordern(
   if (!geladen || geladen.aktion.kontakt.email.trim().toLowerCase() !== email.trim().toLowerCase()) return null;
   if (!(await darf())) return null;
   return verwaltungsTokenErneuern(geladen.aktion.code);
+}
+
+// ---------- Anmeldung mit Aktionscode und Passwort (statt Verwaltungslink aus der Mail) ----------
+
+// Setzt oder entfernt (null) das Passwort. Nur über den Verwaltungslink aufrufen – die Route prüft das.
+export async function aktionPasswortSetzen(code: string, passwort: string | null): Promise<void> {
+  if (passwort !== null) {
+    const f = passwortFehler(passwort);
+    if (f) throw new Ablehnung(400, f);
+  }
+  const d = await db();
+  const [row] = await d
+    .update(aktionen)
+    .set({ passwortHash: passwort === null ? null : await passwortHashen(passwort) })
+    .where(and(eq(aktionen.code, code.toUpperCase()), isNull(aktionen.anonymisiertAm)))
+    .returning({ code: aktionen.code });
+  if (!row) throw new Ablehnung(404, "Diese Aktion gibt es nicht.");
+}
+
+export async function aktionPasswortGesetzt(code: string): Promise<boolean> {
+  const d = await db();
+  const [row] = await d.select({ hash: aktionen.passwortHash }).from(aktionen).where(eq(aktionen.code, code.toUpperCase()));
+  return !!row?.hash;
+}
+
+// Stimmen Code und Passwort, gibt es den aktuellen Verwaltungs-Token zurück, sonst null (gleiche Antwort für alle Fehlerfälle).
+export async function mitPasswortAnmelden(code: string, passwort: string): Promise<{ code: string; token: string } | null> {
+  const sauber = code.trim().toUpperCase();
+  const d = await db();
+  const [row] = /^[A-Z0-9]{3,12}$/.test(sauber)
+    ? await d.select({ code: aktionen.code, token: aktionen.verwaltungsToken, hash: aktionen.passwortHash, anonym: aktionen.anonymisiertAm }).from(aktionen).where(eq(aktionen.code, sauber))
+    : [];
+  const passt = await passwortPruefen(passwort, row?.hash);
+  return passt && row && !row.anonym ? { code: row.code, token: row.token } : null;
 }
 
 // Verfallene unbestätigte Bestellungen löschen (Datensparsamkeit). Gezählt werden sie ohnehin nie.

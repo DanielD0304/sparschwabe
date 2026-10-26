@@ -70,6 +70,10 @@ export function LinkAnfordernFormular({ code: start }: { code: string }) {
             </form>
           </Card>
         )}
+        <p className="mt-6 text-center text-sm text-ink-muted">
+          Ihr habt im Dashboard ein Passwort festgelegt?{" "}
+          <Link href={`/aktion/anmelden${code.trim() ? `?code=${encodeURIComponent(code.trim())}` : ""}`} className="font-semibold text-primary hover:underline">Mit Aktionscode und Passwort anmelden</Link>
+        </p>
       </Container>
     </>
   );

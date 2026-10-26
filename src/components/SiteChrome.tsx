@@ -1,6 +1,6 @@
 "use client";
 
-import { Menu, X } from "lucide-react";
+import { LogIn, Menu, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -60,7 +60,11 @@ export function SiteHeader() {
           </ul>
         </nav>
         <div className="flex items-center gap-2">
-          <Button asChild size="sm" className="hidden sm:inline-flex">
+          {/* Neben der vollen Navigation (xl) nur das Symbol, sonst wird die Kopfzeile zu eng */}
+          <Button asChild size="sm" variant="ghost" className="hidden whitespace-nowrap sm:inline-flex">
+            <Link href="/aktion/anmelden" aria-label="Mein Dashboard" title="Mein Dashboard"><LogIn /><span className="xl:hidden 2xl:inline">Mein Dashboard</span></Link>
+          </Button>
+          <Button asChild size="sm" className="hidden whitespace-nowrap sm:inline-flex">
             <Link href="/aktion-starten">Aktion starten</Link>
           </Button>
           <Button
@@ -91,6 +95,9 @@ export function SiteHeader() {
             <Button asChild className="mt-3 w-full">
               <Link href="/aktion-starten">Aktion starten</Link>
             </Button>
+            <Button asChild variant="secondary" className="mt-2 w-full">
+              <Link href="/aktion/anmelden"><LogIn /> Mein Dashboard</Link>
+            </Button>
           </Container>
         </nav>
       )}
@@ -116,6 +123,8 @@ export function SiteFooter() {
           ["/so-funktioniert-es", "So funktioniert’s"],
           ["/produkte", "Produkte"],
           ["/empfehlen", "Empfehlen & Prämie bekommen"],
+          ["/aktion/anmelden", "Mein Dashboard"],
+          ["/aktion/link-anfordern", "Dashboard-Link verloren?"],
         ]} />
         <FooterSpalte titel="Für wen" links={[
           ["/fuer-vereine", "Für Vereine"],
