@@ -49,7 +49,7 @@ async function aufbau(status: "geliefert" | "eingekauft" = "geliefert") {
   const a2 = await haustuer(anna.id, "Herr Ott", 2);
   const b1 = await haustuer(ben.id, "Frau Lang", 3);
   const link = (
-    await bestellungSpeichern({ code: aktion.code, teilnehmerId: ben.id, besteller: { name: "Opa Kurt", email: "kurt@example.org" }, positionen: [{ produktId: "saatbomben", menge: 1 }], quelle: "sammellink" })
+    await bestellungSpeichern({ code: aktion.code, teilnehmerId: ben.id, besteller: { name: "Opa Kurt", email: "kurt@example.org" }, positionen: [{ produktId: "saatgut-erdbeere", menge: 1 }], quelle: "sammellink" })
   ).bestellung;
   const d = await db();
   await d.update(bestellungen).set({ teilnehmerId: null }).where(eq(bestellungen.id, link.id));

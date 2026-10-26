@@ -156,6 +156,7 @@ export type Produkt = {
   vereinsedition: boolean;
   herkunft: string;
   imKatalog?: boolean; // Standard true; false = nicht mehr bestellbar, bleibt in alten Bestellungen lesbar. Nie löschen!
+  nurKontaktperson?: boolean; // true = nur die Kontaktperson trägt es im Dashboard ein, nicht über Bestell-Links
   bilder?: string[]; // Pfade unter public/, z. B. "/produkte/honig-1.jpg"; ohne Bild das SVG-Icon
 
   // Pflichtangaben für den Verkauf an Verbraucher

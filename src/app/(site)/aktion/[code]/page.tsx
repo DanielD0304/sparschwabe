@@ -9,7 +9,7 @@ import { KampagnenwegKarte } from "@/components/Kampagnenweg";
 import { LieferadresseFormular } from "@/components/LieferadresseFormular";
 import { Countdown } from "@/components/Countdown";
 import { Fortschritt } from "@/components/Fortschritt";
-import { MitmachenLinkBox } from "@/components/SammelLinkBox";
+import { absolut, MitmachenLinkBox } from "@/components/SammelLinkBox";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, Container } from "@/components/ui/misc";
 import { Fehlerzustand, Ladezustand } from "@/components/ui/zustaende";
@@ -155,8 +155,9 @@ function Dashboard() {
             <div className="flex-1">
               <p className="font-bold text-money">Eure Aktion ist angelegt!</p>
               <p className="mt-1 text-fliess">
-                Aktionscode <strong className="tabular">{aktion.code}</strong>. Als Nächstes: den <strong>Mitmachen-Link</strong> (Tab
-                „Team“) in die Gruppe schicken – jede:r trägt sich ein und bekommt den eigenen Bestell-Link. Nach Bestellschluss am{" "}
+                Aktionscode <strong className="tabular">{aktion.code}</strong>. Als Nächstes: euren <strong>Mitmachen-Link</strong>{" "}
+                <Link href={`/mitmachen/${aktion.code}`} target="_blank" className="break-all font-semibold text-primary underline">{absolut(`/mitmachen/${aktion.code}`)}</Link>{" "}
+                in die Gruppe schicken – jede:r trägt sich dort ein und bekommt den eigenen Bestell-Link. Nach Bestellschluss am{" "}
                 {datum(aktion.endDatum)} liefern wir alles in einer Lieferung an {aktion.kontakt.name}, pro Person vorsortiert. Eure
                 Bestellenden zahlen bar bei der Übergabe; unsere Rechnung zahlst du danach bar oder per Überweisung.
               </p>
@@ -178,6 +179,8 @@ function Dashboard() {
             </button>
           </div>
         )}
+        {/* Direkt nach dem Anlegen: Gruppen-Link zum Teilen gleich unter dem Hinweis, nicht erst im Tab „Team“ */}
+        {neuBanner && sammeln && <MitmachenLinkBox aktion={aktion} className="mb-6" />}
 
         {daten.start && <StartAssistent aktion={aktion} daten={daten.start} token={token ?? null} onGeaendert={neuLaden} onZiel={zuZiel} />}
 

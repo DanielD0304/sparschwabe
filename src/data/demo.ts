@@ -80,8 +80,8 @@ type BestellOptionen = {
 
 // Alle Produkte sind bestellbar; Honig und Kaffee gehen voraussichtlich am besten (Annahme), nicht genannte zählen 1.
 const BELIEBTHEIT: Record<string, number> = {
-  "honig-200": 5, "honig-420": 4, "schwarzwald-duo-klein": 2.5, "kaffee-enzkreis-250-gemahlen": 3, "kaffee-crema-250-gemahlen": 3,
-  "kaffee-crema-500-bohne": 2, "aleppo-seife-20": 2, "saatgut-basilikum": 2, "becher-gans-lieben-dank": 2, "badeschlappen-vollflaechig": 0.5,
+  "honig-200": 5, "honig-420": 4, "kaffee-enzkreis-250-gemahlen": 3, "kaffee-crema-250-gemahlen": 3,
+  "kaffee-crema-500-bohne": 2, "aleppo-seife-20": 2, "saatgut-basilikum": 2, "becher-gans-lieben-dank": 2, "badeschlappen-riemen": 0.5,
 };
 function waehleProdukt(rng: Rng) {
   const summe = KATALOG.reduce((s, p) => s + (BELIEBTHEIT[p.id] ?? 1), 0);

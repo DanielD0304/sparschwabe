@@ -67,7 +67,7 @@ beforeAll(async () => {
   await bestellungSpeichern({ code, besteller: { name: "Oma Erna", email: "erna@example.org" }, positionen: [{ produktId: "honig-200", menge: 3 }], quelle: "haustuer", teilnehmerId: t.id });
   // Online-Bestellung über den persönlichen Link (öffentliche API), Link aus der Bestätigungsmail
   mails.mockClear();
-  const res = await sammelPost(anfrage(`/api/s/${code}/bestellungen`, { teilnehmer: schluessel, name: "Opa Otto", email: "otto@example.org", positionen: [{ produktId: "saatbomben", menge: 2 }], [HONIGTOPF]: "", [DAUER]: 20_000 }), params({ code }));
+  const res = await sammelPost(anfrage(`/api/s/${code}/bestellungen`, { teilnehmer: schluessel, name: "Opa Otto", email: "otto@example.org", positionen: [{ produktId: "saatgut-erdbeere", menge: 2 }], [HONIGTOPF]: "", [DAUER]: 20_000 }), params({ code }));
   expect(res.status).toBe(201);
   bestellToken = mails.mock.calls[0][0].text.match(/\/bestellung\/([\w-]+)/)![1];
 });

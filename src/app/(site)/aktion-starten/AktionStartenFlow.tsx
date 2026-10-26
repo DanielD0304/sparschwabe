@@ -50,9 +50,6 @@ type Entwurf = {
   rechnungZusatz: string;
   rechnungPlz: string;
   rechnungOrt: string;
-  // Pflichtbestätigungen (Schritt „Prüfen“); Schulleitung nur bei Schulklasse und Abschlussjahrgang
-  volljaehrig: boolean;
-  schulleitung: boolean;
   // Empfehlungsprogramm: aus dem Link (?empfehlung=…) vorbelegt oder von Hand eingetippt; nur für EMPFEHLUNG_TYPEN
   empfehlungscode: string;
 };
@@ -106,10 +103,6 @@ function pruefe(schritt: number, e: Entwurf): Fehler {
     if (rechnung.fehler) f.rechnungName = rechnung.fehler;
     else if (e.rechnungAbweichend && !rechnung.empfaenger) f.rechnungName = "Bitte Name und Anschrift für die Rechnung angeben – oder das Häkchen entfernen.";
   }
-  if (schritt === 3) {
-    if (!e.volljaehrig) f.volljaehrig = "Bitte bestätige das, sonst können wir die Aktion nicht anlegen.";
-    if (brauchtSchulleitung(e.typ) && !e.schulleitung) f.schulleitung = "Bitte bestätige das, sonst können wir die Aktion nicht anlegen.";
-  }
   return f;
 }
 
@@ -143,8 +136,6 @@ export function AktionStartenFlow() {
     rechnungZusatz: "",
     rechnungPlz: "",
     rechnungOrt: "",
-    volljaehrig: false,
-    schulleitung: false,
     empfehlungscode: codeNormalisieren(suche.get("empfehlung") ?? "").slice(0, 20),
   });
   const kopfRef = useRef<HTMLHeadingElement>(null);
@@ -200,8 +191,9 @@ export function AktionStartenFlow() {
         kontakt: { name: e.kontaktName.trim(), email: e.kontaktEmail.trim(), telefon: e.kontaktTelefon.trim() },
         lieferadresse: lieferadresse(e).adresse,
         rechnungsempfaenger: rechnungsempfaenger(e).empfaenger,
-        volljaehrig: e.volljaehrig,
-        schulleitung: brauchtSchulleitung(e.typ) && e.schulleitung,
+        // Pflichtbestätigungen: der Hinweis über dem Knopf „Aktion anlegen“ sagt, dass Anlegen sie bestätigt
+        volljaehrig: true,
+        schulleitung: brauchtSchulleitung(e.typ),
         empfehlungscode: empfehlungGilt(e.typ) ? codeNormalisieren(e.empfehlungscode) : "",
         ...bot.felder(),
       });
@@ -449,25 +441,10 @@ export function AktionStartenFlow() {
                 <p className="text-sm font-semibold text-money">Hochrechnung bei {PROGNOSE_VERKAEUFE} Verkäufen pro Person</p>
                 <p className="tabular font-display text-3xl font-extrabold text-money">{euro(prognose.erloes)}</p>
               </div>
-              <fieldset className="mt-6 space-y-3">
-                <legend className="text-fliess font-semibold">Bitte bestätigen</legend>
-                <Bestaetigung
-                  id="b-volljaehrig"
-                  checked={e.volljaehrig}
-                  onChange={(v) => set("volljaehrig", v)}
-                  fehler={fehler.volljaehrig}
-                  text="Ich bin volljährig und Kontaktperson dieser Aktion."
-                />
-                {brauchtSchulleitung(e.typ) && (
-                  <Bestaetigung
-                    id="b-schulleitung"
-                    checked={e.schulleitung}
-                    onChange={(v) => set("schulleitung", v)}
-                    fehler={fehler.schulleitung}
-                    text="Die Schulleitung ist informiert und einverstanden."
-                  />
-                )}
-              </fieldset>
+              <p className="mt-6 text-fliess">
+                Mit „Aktion anlegen“ bestätigst du, dass du volljährig und Kontaktperson dieser Aktion bist
+                {brauchtSchulleitung(e.typ) ? " und die Schulleitung informiert und einverstanden ist." : "."}
+              </p>
               {status === "fehler" && (
                 <Fehlerzustand
                   className="mt-5"

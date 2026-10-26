@@ -104,10 +104,11 @@ describe("Textvorlagen", () => {
 });
 
 describe("Bestellzettel", () => {
-  it("enthält automatisch jedes Produkt mit imKatalog – in der Reihenfolge der Haustür-Erfassung", () => {
+  it("enthält automatisch jedes Produkt mit imKatalog außer nurKontaktperson – in der Reihenfolge der Haustür-Erfassung", () => {
     const zettel = bestellzettelProdukte();
-    expect(zettel.map((p) => p.id)).toEqual(PRODUKTE.filter((p) => p.imKatalog !== false).map((p) => p.id));
-    expect(zettel.map((p) => p.id)).toEqual(auswahlListe().map((p) => p.id));
+    expect(zettel.map((p) => p.id)).toEqual(PRODUKTE.filter((p) => p.imKatalog !== false && !p.nurKontaktperson).map((p) => p.id));
+    expect(zettel.map((p) => p.id)).toEqual(auswahlListe(undefined, true).map((p) => p.id));
+    expect(auswahlListe(undefined, false).slice(0, zettel.length).map((p) => p.id)).toEqual(zettel.map((p) => p.id)); // gleiche Nummern im Dashboard
     expect(zettel.map((p) => p.nr)).toEqual(zettel.map((_, i) => i + 1));
   });
 

@@ -20,7 +20,7 @@ export default function FuerVereine() {
         beispiele: [
           { titel: "E-Jugend", wofuer: "Trikotsatz für 18 Kinder", gruppe: 18, verkaeufe: 8, produktIds: ["honig-200", "kaffee-enzkreis-250-gemahlen", "saatgut-basilikum"] },
           { titel: "Ganze Jugendabteilung", wofuer: "Neuer Mannschaftsbus-Zuschuss", gruppe: 85, verkaeufe: 7, produktIds: ["badeschlappen-riemen", "honig-420", "kaffee-crema-500-bohne", "aleppo-seife-20"] },
-          { titel: "Musikverein", wofuer: "Instrumente für die Bläserklasse", gruppe: 40, verkaeufe: 10, produktIds: ["schwarzwald-duo-klein", "kaffee-crema-250-gemahlen", "becher-gans-lieben-dank"] },
+          { titel: "Musikverein", wofuer: "Instrumente für die Bläserklasse", gruppe: 40, verkaeufe: 10, produktIds: ["honig-420", "kaffee-crema-250-gemahlen", "becher-gans-lieben-dank"] },
         ],
         vorteile: [
           "Kein Vorstandsbeschluss über Vorkasse nötig – ihr zahlt nichts im Voraus und habt keine Restware.",
