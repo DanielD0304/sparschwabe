@@ -53,7 +53,16 @@ Dann http://localhost:3000 öffnen. Ohne `DATABASE_URL` speichert die App in ein
    - **Verwaltungslink erneuern:** Button unten im Dashboard (alter Link sofort gesperrt, neuer per Mail) oder
      `/aktion/link-anfordern` mit Aktionscode + E-Mail der Kontaktperson. Die Antwort ist immer neutral („Falls die
      Angaben stimmen …“), sie verrät nicht, ob ein Code existiert. Begrenzt auf 5 Anfragen pro Stunde je Adresse und
-     3 neue Links pro Stunde je Aktion.
+     3 neue Links pro Stunde je Aktion. Erreichbar über „Mein Dashboard“ (Kopfzeile) und den Footer.
+   - **Anmelden ohne Mail-Link:** Die Kontaktperson legt im Dashboard (Karte „Anmelden ohne Mail-Link“, nur mit
+     Verwaltungslink) ein Passwort fest. Danach meldet sie sich unter `/aktion/anmelden` („Mein Dashboard“) mit Aktionscode
+     und Passwort an und landet im Dashboard. Gespeichert wird nur ein scrypt-Hash (`aktionen.passwort_hash`,
+     `src/server/passwort.ts`); falsche Angaben bekommen immer dieselbe Antwort, begrenzt auf 10 Versuche je Adresse in
+     15 Minuten und 20 je Aktion pro Stunde. Der Aktionscode allein reicht nie: Er steht in jedem Bestell-Link.
+   - **Aktionsübersicht als PDF** (`GET /api/aktionen/[code]/uebersicht`, `src/server/aktionPdf.ts`): Angaben, Ergebnis,
+     Artikel je Produkt, Teilnehmende und jede bestätigte Bestellung, oben ein Prüf-Hinweis. Download im Dashboard
+     (Karte rechts); ab Bestellschluss zusätzlich ein Hinweis oben, die PDF herunterzuladen und alles auf Richtigkeit zu
+     prüfen, bevor die Rechnung bezahlt wird.
 4. **Bestellschluss → wir kaufen ein und liefern** genau das Bestellte in einer Lieferung an die Lieferadresse der
    Kontaktperson, pro Person vorsortiert (Sammel-Einkaufsliste und Packliste im internen Bereich, siehe „Einkauf und
    Packlisten“; Packliste auch im Dashboard). **Versand übernehmen wir.** Liefertermin, Lieferstatus und die Ansprechperson im Team
@@ -727,6 +736,7 @@ Pflichtangaben stoppen zusätzlich `npm run dev` und `npm run build` mit einer L
   (`adminPruefen`). Ändern im Dashboard über die Admin-Sitzung (ohne Verwaltungslink) braucht mindestens die Rolle „Team“.
   Anmeldelinks und Sitzungsschlüssel stehen nur als SHA-256-Hash in der Datenbank.
   Der Verwaltungslink lässt sich erneuern (Dashboard oder `/aktion/link-anfordern`); danach gilt nur noch der neue.
+  Alternativ Aktionscode + Passwort (`/aktion/anmelden`), das Passwort nur als scrypt-Hash; Anonymisieren löscht es.
   Hinweis Demo: Nach dem Erneuern funktioniert der Demo-Link `?k=demo-…` der betroffenen Aktion nicht mehr.
 - Rate-Limits für Bestellungen, Anmeldungen, Aktion anlegen, Kontakt und Login. Die Zähler liegen in der Datenbank
   (Tabelle `rate_limits`), gelten also auch bei mehreren Server-Instanzen; lokal genauso in PGlite.

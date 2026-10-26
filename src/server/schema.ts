@@ -30,6 +30,8 @@ export const aktionen = pgTable(
   code: text("code").primaryKey(),
   // Geheimer Schlüssel für das Dashboard der Gruppe (steht im Verwaltungslink, nie öffentlich)
   verwaltungsToken: text("verwaltungs_token").notNull().unique(),
+  // Optionales Passwort der Kontaktperson für die Anmeldung mit Aktionscode (/aktion/anmelden), nur als scrypt-Hash
+  passwortHash: text("passwort_hash"),
   gruppenname: text("gruppenname").notNull(),
   typ: text("typ").$type<AktionTyp>().notNull(),
   plz: text("plz").notNull(),

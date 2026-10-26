@@ -4,7 +4,7 @@ import { uebergabeliste, uebergabeMoeglich, UEBERGABE_STATUS, aktionStatus } fro
 import { startAssistentZeigen, startCheckliste } from "@/lib/startAssistent";
 import { darfVerwalten, fehler, ok, sicher, verwaltungslinkGueltig } from "@/server/http";
 import { abrechnungBerechnen, kurz, ladeRechnungen, ladeZahlungen } from "@/server/rechnungen";
-import { ladeAktion, ladeAnsprechpartner, ladeBestellungen, ladeKampagnen, ladeWeitereBestellungen } from "@/server/repo";
+import { aktionPasswortGesetzt, ladeAktion, ladeAnsprechpartner, ladeBestellungen, ladeKampagnen, ladeWeitereBestellungen } from "@/server/repo";
 
 export const runtime = "nodejs";
 
@@ -17,13 +17,14 @@ export async function GET(req: Request, { params }: { params: Promise<{ code: st
     if (!geladen || !(await darfVerwalten(k, geladen.token, "lesen"))) {
       return fehler(404, "Aktion nicht gefunden oder Verwaltungslink ungültig.");
     }
-    const [bestellungen, weitereBestellungen, kampagnen, ansprechpartner, rechnungen, zahlungen] = await Promise.all([
+    const [bestellungen, weitereBestellungen, kampagnen, ansprechpartner, rechnungen, zahlungen, passwortGesetzt] = await Promise.all([
       ladeBestellungen(code),
       ladeWeitereBestellungen(geladen.aktion),
       ladeKampagnen(),
       ladeAnsprechpartner(geladen.aktion),
       ladeRechnungen(code),
       ladeZahlungen(code),
+      aktionPasswortGesetzt(code),
     ]);
     const start = startCheckliste(geladen.aktion, bestellungen, verwaltungslinkGueltig(k, geladen.token));
     return ok<DashboardDaten>({
@@ -38,6 +39,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ code: st
       uebergabe: UEBERGABE_STATUS.includes(aktionStatus(geladen.aktion)) ? uebergabeliste(geladen.aktion, bestellungen) : null,
       abhaken: uebergabeMoeglich(geladen.aktion) && verwaltungslinkGueltig(k, geladen.token),
       start: startAssistentZeigen(geladen.aktion, start) ? start : null,
+      passwortGesetzt,
     });
   });
 }

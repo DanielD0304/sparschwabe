@@ -72,7 +72,7 @@ async function aktionAnonymisieren(tx: Tx, code: string, jetzt: Date) {
 
   // Notizen des Teams (Paket 10) enthalten Absprachen mit der Kontaktperson – mit der Aktion löschen
   await tx.delete(aktionNotizen).where(eq(aktionNotizen.aktionCode, code));
-  await tx.update(aktionen).set({ kontakt: ANONYM_KONTAKT, lieferadresse: null, rechnungsempfaenger: null, verwaltungsToken: neuerToken(), anonymisiertAm: jetzt }).where(eq(aktionen.code, code));
+  await tx.update(aktionen).set({ kontakt: ANONYM_KONTAKT, lieferadresse: null, rechnungsempfaenger: null, verwaltungsToken: neuerToken(), passwortHash: null, anonymisiertAm: jetzt }).where(eq(aktionen.code, code));
 }
 
 // ---------- Auskunft und Löschung auf Anfrage (Admin) ----------

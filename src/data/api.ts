@@ -51,6 +51,8 @@ export type DashboardDaten = {
   abhaken: boolean;
   // Paket 14: Start-Assistent (Checkliste der ersten Tage), solange er angezeigt wird, sonst null
   start: StartAssistent | null;
+  // Anmeldung mit Aktionscode: Hat die Kontaktperson ein Passwort festgelegt? (der Hash bleibt auf dem Server)
+  passwortGesetzt: boolean;
 };
 
 // Teilnehmende über den persönlichen Link (Paket 13): nur die eigenen Bestellungen, Haken nur lesen.

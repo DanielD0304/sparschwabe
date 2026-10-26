@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, CalendarCheck, Check, KeyRound, Link2, Mail, MapPin, PartyPopper, Phone, ShoppingBag, Target, Truck, UserRound, X } from "lucide-react";
+import { ArrowLeft, CalendarCheck, Check, ClipboardCheck, FileDown, KeyRound, Loader2, Link2, Mail, MapPin, PartyPopper, Phone, ShoppingBag, Target, Truck, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
@@ -11,6 +11,7 @@ import { Countdown } from "@/components/Countdown";
 import { Fortschritt } from "@/components/Fortschritt";
 import { absolut, MitmachenLinkBox } from "@/components/SammelLinkBox";
 import { Button } from "@/components/ui/button";
+import { Feld, Input } from "@/components/ui/form";
 import { Badge, Card, Container } from "@/components/ui/misc";
 import { Fehlerzustand, Ladezustand } from "@/components/ui/zustaende";
 import { Hinweis } from "@/components/ui/hinweis";
@@ -182,6 +183,21 @@ function Dashboard() {
         {/* Direkt nach dem Anlegen: Gruppen-Link zum Teilen gleich unter dem Hinweis, nicht erst im Tab „Team“ */}
         {neuBanner && sammeln && <MitmachenLinkBox aktion={aktion} className="mb-6" />}
 
+        {/* Nach Bestellschluss: Übersicht als PDF prüfen, bevor die Rechnung bezahlt wird */}
+        {!sammeln && status !== "storniert" && (
+          <div className="mb-6 flex flex-col gap-4 rounded-card border-2 border-warning/40 bg-warning-soft p-5 sm:flex-row sm:items-center">
+            <ClipboardCheck className="size-8 shrink-0 text-ink" aria-hidden />
+            <div className="flex-1">
+              <p className="font-bold">{status === "abgeschlossen" ? "Eure Aktion ist abgeschlossen." : "Der Bestellschluss ist vorbei."} Bitte prüft jetzt alles.</p>
+              <p className="mt-1 text-fliess">
+                Ladet die Aktionsübersicht als PDF herunter, geht sie noch einmal in Ruhe durch und prüft alles auf Richtigkeit: Namen,
+                Artikel, Mengen und Beträge. Stimmt etwas nicht, meldet euch bei uns.
+              </p>
+            </div>
+            <Button asChild className="shrink-0"><a href={uebersichtPdf(aktion.code, token)}><FileDown /> PDF herunterladen</a></Button>
+          </div>
+        )}
+
         {daten.start && <StartAssistent aktion={aktion} daten={daten.start} token={token ?? null} onGeaendert={neuLaden} onZiel={zuZiel} />}
 
         {/* Kennzahlen */}
@@ -226,6 +242,8 @@ function Dashboard() {
             )}
             {daten.ansprechpartner && <AnsprechpartnerKarte person={daten.ansprechpartner} />}
             {sammeln && <MitmachenLinkBox aktion={aktion} />}
+            <UebersichtPdfKarte code={aktion.code} token={token ?? null} />
+            {token && <PasswortKarte code={aktion.code} token={token} gesetzt={daten.passwortGesetzt} onGeaendert={neuLaden} />}
           </div>
         </div>
 
@@ -358,6 +376,96 @@ const SCHRITT: Record<AktionStatus, number> = {
 };
 
 // Zeigt, wo die Aktion steht: Countdown bis Bestellschluss, danach Liefertermin und Lieferstatus.
+const uebersichtPdf = (code: string, token: string | null | undefined) =>
+  `/api/aktionen/${code}/uebersicht?download=1${token ? `&k=${encodeURIComponent(token)}` : ""}`;
+
+// Alles zur Aktion als PDF – zum Prüfen und Ablegen (src/server/aktionPdf.ts)
+function UebersichtPdfKarte({ code, token }: { code: string; token: string | null }) {
+  return (
+    <Card>
+      <p className="flex items-center gap-2 font-bold"><FileDown className="size-5 text-primary" aria-hidden /> Aktionsübersicht als PDF</p>
+      <p className="mt-1 text-sm text-ink-muted">
+        Alles auf einen Blick: Angaben, Ergebnis, Produkte, Teilnehmende und jede Bestellung. Bitte vor dem Bezahlen der Rechnung
+        noch einmal durchgehen und auf Richtigkeit prüfen.
+      </p>
+      <Button asChild variant="secondary" className="mt-3 w-full"><a href={uebersichtPdf(code, token)}>PDF herunterladen</a></Button>
+    </Card>
+  );
+}
+
+// Passwort für die Anmeldung mit Aktionscode (/aktion/anmelden) – nur über den Verwaltungslink, nie über eine Admin-Sitzung
+function PasswortKarte({ code, token, gesetzt, onGeaendert }: { code: string; token: string; gesetzt: boolean; onGeaendert: () => void }) {
+  const [offen, setOffen] = useState(false);
+  const [passwort, setPasswort] = useState("");
+  const [wiederholung, setWiederholung] = useState("");
+  const [meldung, setMeldung] = useState<{ ton: "erfolg" | "fehler"; text: string } | null>(null);
+  const [sendet, setSendet] = useState(false);
+
+  const speichern = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (passwort !== wiederholung) return setMeldung({ ton: "fehler", text: "Die beiden Passwörter stimmen nicht überein." });
+    setSendet(true);
+    setMeldung(null);
+    try {
+      await apiSenden(`/api/aktionen/${code}/passwort`, "POST", { k: token, passwort });
+      setMeldung({ ton: "erfolg", text: `Gespeichert. Ab jetzt könnt ihr euch unter „Mein Dashboard“ mit ${code} und diesem Passwort anmelden.` });
+      setPasswort("");
+      setWiederholung("");
+      setOffen(false);
+      onGeaendert();
+    } catch (err) {
+      setMeldung({ ton: "fehler", text: err instanceof Error ? err.message : "Das hat nicht geklappt." });
+    } finally {
+      setSendet(false);
+    }
+  };
+  const entfernen = async () => {
+    setSendet(true);
+    try {
+      await apiSenden(`/api/aktionen/${code}/passwort`, "DELETE", { k: token });
+      setMeldung({ ton: "erfolg", text: "Passwort entfernt. Ins Dashboard kommt ihr jetzt nur noch über den Verwaltungslink." });
+      onGeaendert();
+    } catch (err) {
+      setMeldung({ ton: "fehler", text: err instanceof Error ? err.message : "Das hat nicht geklappt." });
+    } finally {
+      setSendet(false);
+    }
+  };
+
+  return (
+    <Card>
+      <p className="flex items-center gap-2 font-bold"><KeyRound className="size-5 text-primary" aria-hidden /> Anmelden ohne Mail-Link</p>
+      <p className="mt-1 text-sm text-ink-muted">
+        {gesetzt
+          ? <>Ein Passwort ist festgelegt. Unter <Link href={`/aktion/anmelden?code=${code}`} className="font-semibold text-primary hover:underline">Mein Dashboard</Link> meldet ihr euch mit dem Aktionscode <strong>{code}</strong> und dem Passwort an.</>
+          : <>Legt ein Passwort fest, dann kommt ihr unter „Mein Dashboard“ mit dem Aktionscode <strong>{code}</strong> und dem Passwort hierher – ohne die Mail zu suchen.</>}
+      </p>
+      {meldung && <Hinweis ton={meldung.ton} className="mt-3">{meldung.text}</Hinweis>}
+      {offen ? (
+        <form onSubmit={speichern} className="mt-3 space-y-3">
+          {/* Benutzername für Passwortmanager */}
+          <input type="text" name="username" autoComplete="username" value={code} readOnly hidden />
+          <Feld id="pw-neu" label="Neues Passwort" hinweis="Mindestens 8 Zeichen.">
+            <Input type="password" autoComplete="new-password" value={passwort} onChange={(e) => setPasswort(e.target.value)} />
+          </Feld>
+          <Feld id="pw-wdh" label="Passwort wiederholen">
+            <Input type="password" autoComplete="new-password" value={wiederholung} onChange={(e) => setWiederholung(e.target.value)} />
+          </Feld>
+          <div className="flex gap-2">
+            <Button type="submit" disabled={sendet} className="flex-1">{sendet ? <Loader2 className="animate-spin" /> : "Speichern"}</Button>
+            <Button type="button" variant="ghost" onClick={() => setOffen(false)}>Abbrechen</Button>
+          </div>
+        </form>
+      ) : (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button variant="secondary" className="flex-1" onClick={() => { setOffen(true); setMeldung(null); }}>{gesetzt ? "Passwort ändern" : "Passwort festlegen"}</Button>
+          {gesetzt && <Button variant="ghost" onClick={entfernen} disabled={sendet}>Entfernen</Button>}
+        </div>
+      )}
+    </Card>
+  );
+}
+
 function AblaufKarte({ aktion, status, artikel }: { aktion: Aktion; status: AktionStatus; artikel: number }) {
   const aktuell = SCHRITT[status];
   const termin = datum(lieferDatum(aktion));

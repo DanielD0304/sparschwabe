@@ -19,6 +19,7 @@ export const MINDEST_DAUER = {
   rueckruf: 2500, // Name und Telefon
   musterpaket: 4000, // mit Versandadresse
   partner: 4000, // Hersteller & Partner
+  anmelden: 1500, // Aktionscode und Passwort (Passwortmanager füllen schnell aus)
 } as const;
 
 export type BotFormular = keyof typeof MINDEST_DAUER;
