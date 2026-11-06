@@ -423,7 +423,25 @@ const AUS_DEM_KATALOG = new Set([
   "schwarzwald-duo-gross",
 ]);
 
-export const PRODUKTE: Produkt[] = [...SORTIMENT.map((p) => (AUS_DEM_KATALOG.has(p.id) ? { ...p, imKatalog: false } : p)), ...AUSGELAUFEN];
+// Produktfotos (Dateien unter public/produkte/, Format siehe README „Produktfotos“). Das erste Foto ist das Hauptbild.
+// Quelle: Pflanzen-Sortiment von Saatgeschwister / Die Stadtgärtner, aufbereitet auf 4:3.
+const FOTOS: Record<string, string[]> = {
+  "saatgeschwister-tomaten": ["/produkte/saatgeschwister-tomaten-1.jpg"],
+  "saatgeschwister-kuechenkraeuter": ["/produkte/saatgeschwister-kuechenkraeuter-1.jpg"],
+  "saatgeschwister-gartengemuese": ["/produkte/saatgeschwister-gartengemuese-1.jpg"],
+  "saatgeschwister-balkongemuese": ["/produkte/saatgeschwister-balkongemuese-1.jpg", "/produkte/saatgeschwister-balkongemuese-2.jpg"],
+  saatbomben: ["/produkte/saatbomben-1.jpg", "/produkte/saatbomben-2.jpg"],
+  "saatgut-erdbeere": ["/produkte/saatgut-erdbeere-1.jpg"],
+  "saatgut-schnittlauch": ["/produkte/saatgut-schnittlauch-1.jpg", "/produkte/saatgut-schnittlauch-2.jpg"],
+  "saatgut-basilikum": ["/produkte/saatgut-basilikum-1.jpg", "/produkte/saatgut-basilikum-2.jpg"],
+  "saatgut-sonnenblume": ["/produkte/saatgut-sonnenblume-1.jpg", "/produkte/saatgut-sonnenblume-2.jpg"],
+};
+const mitFotos = (p: Produkt): Produkt => (FOTOS[p.id] ? { ...p, bilder: FOTOS[p.id] } : p);
+
+export const PRODUKTE: Produkt[] = [
+  ...SORTIMENT.map((p) => mitFotos(AUS_DEM_KATALOG.has(p.id) ? { ...p, imKatalog: false } : p)),
+  ...AUSGELAUFEN,
+];
 
 export const KATEGORIEN: Kategorie[] = ["Honig", "Kaffee", "Seifen", "Pflanzen", "Non-Food"];
 
