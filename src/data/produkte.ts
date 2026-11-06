@@ -432,6 +432,12 @@ const FOTOS: Record<string, string[]> = {
   "schwarzwald-duo-klein": ["/produkte/honig-schwarzwald-1.jpg"],
   "schwarzwald-trio-klein": ["/produkte/honig-schwarzwald-1.jpg"],
   "schwarzwald-duo-gross": ["/produkte/honig-420-1.jpg", "/produkte/honig-schwarzwald-1.jpg"],
+  // Aleppo Pure (aleppo-pure.de, Nutzung für die Website vom Lieferanten am 01.11.2026 bestätigt). Die Faltschachteln zeigen
+  // noch die bisherige Verpackung; sobald die ersten Seifen da sind, eigene Fotos ergänzen.
+  "aleppo-seife-12": ["/produkte/aleppo-seife-12-1.jpg"],
+  "aleppo-seife-20": ["/produkte/aleppo-seife-20-1.jpg"],
+  "aleppo-seife-35": ["/produkte/aleppo-seife-35-1.jpg"],
+  "fluessigseife-zitrone-eukalyptus": ["/produkte/fluessigseife-zitrone-eukalyptus-1.jpg", "/produkte/fluessigseife-zitrone-eukalyptus-2.jpg"],
   // Komplimente-Becher (Drive: Komplimente / Anzuchtset Becher): Frontal und Inhalt
   "becher-klimabaum": ["/produkte/becher-klimabaum-1.jpg", "/produkte/becher-klimabaum-2.jpg"],
   "becher-unentbeerlich": ["/produkte/becher-unentbeerlich-1.jpg", "/produkte/becher-unentbeerlich-2.jpg"],
