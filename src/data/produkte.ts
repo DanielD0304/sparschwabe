@@ -426,6 +426,16 @@ const AUS_DEM_KATALOG = new Set([
 // Produktfotos (Dateien unter public/produkte/, Format siehe README „Produktfotos“). Das erste Foto ist das Hauptbild.
 // Quelle: Pflanzen-Sortiment von Saatgeschwister / Die Stadtgärtner, aufbereitet auf 4:3.
 const FOTOS: Record<string, string[]> = {
+  // Honig: Fotos der Imkerei (die-kleine-schwarzwaldimkerei.de), 420-g-Glas und Gläser-Stapel
+  "honig-200": ["/produkte/honig-schwarzwald-1.jpg"],
+  "honig-420": ["/produkte/honig-420-1.jpg", "/produkte/honig-schwarzwald-1.jpg"],
+  "schwarzwald-duo-klein": ["/produkte/honig-schwarzwald-1.jpg"],
+  "schwarzwald-trio-klein": ["/produkte/honig-schwarzwald-1.jpg"],
+  "schwarzwald-duo-gross": ["/produkte/honig-420-1.jpg", "/produkte/honig-schwarzwald-1.jpg"],
+  // Komplimente-Becher (Drive: Komplimente / Anzuchtset Becher): Frontal und Inhalt
+  "becher-klimabaum": ["/produkte/becher-klimabaum-1.jpg", "/produkte/becher-klimabaum-2.jpg"],
+  "becher-unentbeerlich": ["/produkte/becher-unentbeerlich-1.jpg", "/produkte/becher-unentbeerlich-2.jpg"],
+  "becher-gans-lieben-dank": ["/produkte/becher-gans-lieben-dank-1.jpg", "/produkte/becher-gans-lieben-dank-2.jpg"],
   "saatgeschwister-tomaten": ["/produkte/saatgeschwister-tomaten-1.jpg"],
   "saatgeschwister-kuechenkraeuter": ["/produkte/saatgeschwister-kuechenkraeuter-1.jpg"],
   "saatgeschwister-gartengemuese": ["/produkte/saatgeschwister-gartengemuese-1.jpg"],
