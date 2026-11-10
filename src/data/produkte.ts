@@ -432,6 +432,14 @@ const FOTOS: Record<string, string[]> = {
   "schwarzwald-duo-klein": ["/produkte/honig-schwarzwald-1.jpg"],
   "schwarzwald-trio-klein": ["/produkte/honig-schwarzwald-1.jpg"],
   "schwarzwald-duo-gross": ["/produkte/honig-420-1.jpg", "/produkte/honig-schwarzwald-1.jpg"],
+  // Kaffee: Fotos der Pforzheimer Kaffeerösterei (pforzheimer-kaffeeroesterei.de). Hochformatbilder, auf 4:3 mit weichem Hintergrund.
+  // Je Sorte ein Foto für alle Größen (Bohne und gemahlen).
+  "kaffee-guatemala-500-bohne": ["/produkte/kaffee-guatemala-1.jpg"],
+  "kaffee-enzkreis-250-gemahlen": ["/produkte/kaffee-enzkreis-1.jpg"],
+  "kaffee-enzkreis-500-bohne": ["/produkte/kaffee-enzkreis-1.jpg"],
+  "kaffee-crema-250-gemahlen": ["/produkte/kaffee-crema-1.jpg"],
+  "kaffee-crema-500-bohne": ["/produkte/kaffee-crema-1.jpg"],
+  "kaffee-espresso-250-gemahlen": ["/produkte/kaffee-espresso-1.jpg"],
   // Aleppo Pure (aleppo-pure.de, Nutzung für die Website vom Lieferanten am 01.11.2026 bestätigt). Die Faltschachteln zeigen
   // noch die bisherige Verpackung; sobald die ersten Seifen da sind, eigene Fotos ergänzen.
   "aleppo-seife-12": ["/produkte/aleppo-seife-12-1.jpg"],
