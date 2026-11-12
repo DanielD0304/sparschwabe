@@ -4,8 +4,13 @@ import type { Kategorie, Produkt } from "./types";
 // Produkt ergänzen, ändern oder aus dem Katalog nehmen: siehe README, Abschnitt „Sortiment pflegen“.
 // Produkte nie löschen – alte Bestellungen, Packlisten und Rechnungen brauchen sie weiter. Stattdessen imKatalog: false.
 
-// Alle Pflichtangaben unten sind PLATZHALTER und müssen vor dem Start durch echte Angaben ersetzt werden.
+// Hersteller laut Impressum der Lieferanten (Stand Nov. 2026). Nur die Badeschlappen (Lieferant noch offen) und das
+// ausgelaufene Demo-Sortiment haben noch den Platzhalter.
 const PLATZHALTER_HERSTELLER = { name: "Platzhalter GmbH", anschrift: "Musterstraße 1, 12345 Musterstadt" };
+const HERSTELLER_HONIG = { name: "Axel Kull, die kleine Schwarzwaldimkerei", anschrift: "Tannenweg 5, 75323 Bad Wildbad" };
+const HERSTELLER_KAFFEE = { name: "Pforzheimer Kaffeerösterei Schwarzmeier e.K.", anschrift: "Westliche Friedrichstr. 9, 75210 Keltern" };
+const HERSTELLER_ALEPPO = { name: "Aleppo Pure, Jamal Baydoun", anschrift: "Nanette-Bald-Str. 41, 81245 München" };
+const HERSTELLER_STADTGAERTNER = { name: "TDJ Stadtgärtner GmbH (Saatgeschwister)", anschrift: "Frieslandstraße 5, 48527 Nordhorn" };
 
 // Sortiment laut Kalkulation (Okt. 2026): vk = Kundenpreis inklusive Bonus, gruppenanteil = Bonus für die Gruppe.
 // Einkaufspreise stehen in src/server/kalkulation.ts. Vor dem Start prüfen: Texte, Herkunft, Inhalt (z. B. Gewicht der
@@ -31,21 +36,27 @@ const honig = (
   farbe: "#D08C1C",
   icon: "honig",
   vereinsedition: false,
-  herkunft: "aus dem Schwarzwald",
+  herkunft: "Bio-Honig aus Bad Wildbad im Schwarzwald",
   warenart: "lebensmittel",
   inhalt,
   grundpreis: { menge: gramm, einheit: "g" },
   mwstSatz: 7,
-  hersteller: PLATZHALTER_HERSTELLER,
-  zutaten: "Platzhalter: Honig",
-  allergene: "Platzhalter: Keine",
+  hersteller: HERSTELLER_HONIG,
+  zutaten: "Bio-Honig",
+  allergene: "Keine",
 });
 
+// Bezeichnung und Einsatz laut aleppo-pure.de: Classic 12 %, Balance 20 %, Active 35 % Lorbeeröl.
+const ALEPPO_SORTE: Record<number, { name: string; fuer: string }> = {
+  12: { name: "Classic", fuer: "wirkt klärend und entfettend, passt zu fettiger Haut und fettigen Haaren und ist auch ein Allrounder im Haushalt" },
+  20: { name: "Balance", fuer: "ist die ausgewogene Seife für die tägliche Pflege, passend für normale bis gemischte Haut" },
+  35: { name: "Active", fuer: "wirkt stark rückfettend und beruhigend, passend für trockene Haut und trockene Kopfhaut" },
+};
 const aleppo = (prozent: number, vk: number, gruppenanteil: number): Produkt => ({
   id: `aleppo-seife-${prozent}`,
-  name: `Aleppo Seife ${prozent} % Lorbeeröl`,
+  name: `Aleppo Seife ${ALEPPO_SORTE[prozent].name} ${prozent} % Lorbeeröl`,
   kurzbeschreibung: `Traditionelle Olivenölseife mit ${prozent} % Lorbeeröl – für Gesicht, Körper und Haar.`,
-  beschreibung: `Klassische Aleppo-Seife aus Olivenöl und Lorbeeröl, lange gereift und ohne Duftzusätze. Der Lorbeerölanteil bestimmt, wie pflegend sie ist: ${prozent <= 12 ? "mit 12 % mild und gut für jeden Tag" : prozent <= 20 ? "mit 20 % ausgewogen, für normale bis empfindliche Haut" : "mit 35 % besonders reichhaltig, für trockene Haut"}. Ein Stück hält lange und lässt sich ungekühlt lagern.`,
+  beschreibung: `Aleppo-Seife aus Olivenöl und Lorbeeröl nach traditionellem Verfahren, ohne Duftzusätze. Die Variante ${ALEPPO_SORTE[prozent].name} mit ${prozent} % Lorbeeröl ${ALEPPO_SORTE[prozent].fuer}. Verwendbar für Gesicht, Körper und Haar.`,
   vk,
   gruppenanteil,
   kategorie: "Seifen",
@@ -57,8 +68,8 @@ const aleppo = (prozent: number, vk: number, gruppenanteil: number): Produkt => 
   inhalt: "1 Stück",
   grundpreis: { text: "Gewicht je Stück wird noch ergänzt" },
   mwstSatz: 19,
-  hersteller: PLATZHALTER_HERSTELLER,
-  inhaltsstoffe: "Platzhalter: Sodium Olivate, Aqua, Sodium Laurate (Laurus Nobilis Fruit Oil), Glycerin",
+  hersteller: HERSTELLER_ALEPPO,
+  inhaltsstoffe: "Olea Europaea Fruit Oil, Laurus Nobilis Fruit Oil, Sodium Hydroxide, Aqua",
 });
 
 const saatgeschwister = (id: string, name: string, vk: number, kurzbeschreibung: string): Produkt => ({
@@ -72,29 +83,29 @@ const saatgeschwister = (id: string, name: string, vk: number, kurzbeschreibung:
   farbe: "#4F7A5A",
   icon: "pflanze",
   vereinsedition: false,
-  herkunft: "von Saatgeschwister",
+  herkunft: "von Saatgeschwister, Nordhorn",
   warenart: "sonstiges",
   inhalt: "1 Set mit Saatgut und Anleitung",
   mwstSatz: 19,
-  hersteller: PLATZHALTER_HERSTELLER,
+  hersteller: HERSTELLER_STADTGAERTNER,
 });
 
 const becher = (id: string, spruch: string): Produkt => ({
   id,
   name: `Komplimente-Becher „${spruch}“`,
   kurzbeschreibung: `Kleiner Pflanzbecher mit dem Spruch „${spruch}“ – zum Verschenken und Wachsenlassen.`,
-  beschreibung: `Ein kleiner Becher mit Erde und Saatgut, bedruckt mit „${spruch}“. Gießen, auf die Fensterbank stellen und nach ein paar Tagen keimt es. Die perfekte Kleinigkeit zum Danke- oder Hallo-Sagen.`,
+  beschreibung: `Ein nachhaltiger Pflanzbecher mit Saatgut, Quelltablette und leicht verständlicher Anleitung, bedruckt mit „${spruch}“. Quelltablette einweichen, Samen aussäen, auf die Fensterbank stellen – nach ein paar Tagen keimt es. Handgefertigt und verpackt in deutschen Werkstätten für Menschen mit Behinderung. Die perfekte Kleinigkeit zum Danke- oder Hallo-Sagen.`,
   vk: 7.25,
   gruppenanteil: 2.0,
   kategorie: "Pflanzen",
   farbe: "#7A9A3A",
   icon: "pflanze",
   vereinsedition: false,
-  herkunft: HERKUNFT_OFFEN,
+  herkunft: "handgefertigt in deutschen Werkstätten für Menschen mit Behinderung",
   warenart: "sonstiges",
-  inhalt: "1 Becher mit Erde und Saatgut",
+  inhalt: "1 Becher mit Saatgut, Quelltablette und Anleitung",
   mwstSatz: 19,
-  hersteller: PLATZHALTER_HERSTELLER,
+  hersteller: HERSTELLER_STADTGAERTNER,
 });
 
 const saatgut = (id: string, sorte: string, farbe: string, icon: "pflanze" | "blume"): Produkt => ({
@@ -108,11 +119,11 @@ const saatgut = (id: string, sorte: string, farbe: string, icon: "pflanze" | "bl
   farbe,
   icon,
   vereinsedition: false,
-  herkunft: HERKUNFT_OFFEN,
+  herkunft: "von Saatgeschwister, Nordhorn",
   warenart: "sonstiges",
   inhalt: "1 Tütchen Saatgut",
   mwstSatz: 7,
-  hersteller: PLATZHALTER_HERSTELLER,
+  hersteller: HERSTELLER_STADTGAERTNER,
 });
 
 const schlappen = (id: string, name: string, vk: number, kurzbeschreibung: string): Produkt => ({
@@ -134,31 +145,32 @@ const schlappen = (id: string, name: string, vk: number, kurzbeschreibung: strin
   hersteller: PLATZHALTER_HERSTELLER,
 });
 
-const kaffee = (id: string, name: string, inhalt: string, gramm: number, vk: number, kurzbeschreibung: string): Produkt => ({
+// sorte = Angaben der Rösterei (Bohnen, Herkunft, Geschmack, Intensität). Alle Kaffees sind Bio-zertifiziert (DE-ÖKO-007).
+const kaffee = (id: string, name: string, inhalt: string, gramm: number, vk: number, kurzbeschreibung: string, sorte: string): Produkt => ({
   id,
   name,
   kurzbeschreibung,
-  beschreibung: `${kurzbeschreibung} Bio-Kaffee, frisch geröstet und aromadicht verpackt. ${inhalt.includes("gemahlen") ? "Gemahlen, passend für Filter, French Press und Siebträger." : "Ganze Bohne – am besten frisch vor dem Aufbrühen mahlen."} Ungeöffnet viele Monate haltbar.`,
+  beschreibung: `${kurzbeschreibung} ${sorte} Bio-Kaffee (DE-ÖKO-007), im Trommelröster langsam und schonend geröstet. ${inhalt.includes("gemahlen") ? "Gemahlen." : "Ganze Bohne – am besten frisch vor dem Aufbrühen mahlen."}`,
   vk,
   gruppenanteil: 3.0,
   kategorie: "Kaffee",
   farbe: "#6B3E2E",
   icon: "kaffee",
   vereinsedition: false,
-  herkunft: "geröstet in der Region Pforzheim",
+  herkunft: "geröstet in Keltern bei Pforzheim",
   warenart: "lebensmittel",
   inhalt,
   grundpreis: { menge: gramm, einheit: "g" },
   mwstSatz: 7,
-  hersteller: PLATZHALTER_HERSTELLER,
-  zutaten: "Platzhalter: Röstkaffee* (*aus kontrolliert biologischem Anbau)",
-  allergene: "Platzhalter: Keine",
+  hersteller: HERSTELLER_KAFFEE,
+  zutaten: "Röstkaffee* (*aus kontrolliert biologischem Anbau)",
+  allergene: "Keine",
 });
 
 const SORTIMENT: Produkt[] = [
-  honig("honig-200", "Einzelhonig 200 g", "1 Glas à 200 g", 200, 8.5, 2.0, "Ein Glas Honig aus dem Schwarzwald – die kleine Freude.", "Ein Glas Honig von Imkereien aus dem Schwarzwald, naturbelassen und nicht mit Importware gemischt. Honig ist praktisch unbegrenzt haltbar und ein Mitbringsel, das fast immer passt."),
-  honig("honig-420", "Einzelhonig 420 g", "1 Glas à 420 g", 420, 13.0, 3.0, "Das große Glas Honig aus dem Schwarzwald.", "Das große Glas für alle, die täglich Honig essen. Von Imkereien aus dem Schwarzwald, naturbelassen und nicht mit Importware gemischt. Praktisch unbegrenzt haltbar."),
-  honig("schwarzwald-duo-klein", "Schwarzwald-Duo klein", "2 Gläser à 200 g", 400, 16.4, 4.5, "Zwei kleine Gläser Schwarzwald-Honig im Set.", "Zwei Gläser à 200 g Honig aus dem Schwarzwald im Set. Zum Vergleichen, Teilen oder Verschenken."),
+  honig("honig-200", "Einzelhonig 200 g", "1 Glas à 200 g", 200, 8.5, 2.0, "Ein Glas Bio-Honig aus dem Schwarzwald – die kleine Freude.", "Ein Glas Bio-Honig der kleinen Schwarzwaldimkerei aus Bad Wildbad, naturbelassen und aus eigener Imkerei. Honig ist praktisch unbegrenzt haltbar und ein Mitbringsel, das fast immer passt."),
+  honig("honig-420", "Einzelhonig 420 g", "1 Glas à 420 g", 420, 13.0, 3.0, "Das große Glas Bio-Honig aus dem Schwarzwald.", "Das große Glas für alle, die täglich Honig essen. Bio-Honig der kleinen Schwarzwaldimkerei aus Bad Wildbad, naturbelassen und aus eigener Imkerei. Praktisch unbegrenzt haltbar."),
+  honig("schwarzwald-duo-klein", "Schwarzwald-Duo klein", "2 Gläser à 200 g", 400, 16.4, 4.5, "Zwei kleine Gläser Schwarzwald-Honig im Set.", "Zwei Gläser à 200 g Bio-Honig aus dem Schwarzwald im Set. Zum Vergleichen, Teilen oder Verschenken."),
   honig("schwarzwald-trio-klein", "Schwarzwald-Trio klein", "3 Gläser à 200 g", 600, 24.0, 7.0, "Drei kleine Gläser Schwarzwald-Honig im Set.", "Drei Gläser à 200 g Honig aus dem Schwarzwald im Set – das Geschenk mit dem höchsten Bonus für eure Gruppe."),
   honig("schwarzwald-duo-gross", "Schwarzwald-Duo groß", "2 Gläser à 420 g", 840, 25.0, 6.5, "Zwei große Gläser Schwarzwald-Honig im Set.", "Zwei Gläser à 420 g Honig aus dem Schwarzwald im Set – für Familien und echte Honigfans."),
   aleppo(12, 8.6, 3.0),
@@ -167,22 +179,22 @@ const SORTIMENT: Produkt[] = [
   {
     id: "fluessigseife-zitrone-eukalyptus",
     name: "Flüssigseife Zitrone-Eukalyptus 250 ml",
-    kurzbeschreibung: "Frische Flüssigseife mit Zitrone und Eukalyptus.",
+    kurzbeschreibung: "Aleppo-Handseife mit Zitronen-Eukalyptusöl in der Glas-Pumpflasche.",
     beschreibung:
-      "Milde Flüssigseife für die Hände mit frischem Duft nach Zitrone und Eukalyptus. 250 ml, passt neben jedes Waschbecken in Bad und Küche.",
+      "Aleppo-Handseife aus Olivenöl und Kokosöl mit Zitronen-Eukalyptusöl: sanfte, erfrischende Handreinigung mit Zitrusduft, vegan und ohne Parabene, Silikone und Mikroplastik. Die Glas-Pumpflasche (250 ml) lässt sich gut dosieren und passt neben jedes Waschbecken in Bad und Küche. Bis zu 12 Monate haltbar.",
     vk: 11.5,
     gruppenanteil: 3.0,
     kategorie: "Seifen",
     farbe: "#C9A93A",
     icon: "seife",
     vereinsedition: false,
-    herkunft: HERKUNFT_OFFEN,
+    herkunft: "in Deutschland hergestellt",
     warenart: "kosmetik",
     inhalt: "1 Flasche à 250 ml",
     grundpreis: { menge: 250, einheit: "ml" },
     mwstSatz: 19,
-    hersteller: PLATZHALTER_HERSTELLER,
-    inhaltsstoffe: "Platzhalter: Aqua, Sodium Laureth Sulfate, Cocamidopropyl Betaine, Glycerin, Citrus Limon Peel Oil, Eucalyptus Globulus Leaf Oil, Limonene",
+    hersteller: HERSTELLER_ALEPPO,
+    inhaltsstoffe: "Aqua, Olea Europaea (Olive) Fruit Oil, Cocos Nucifera Oil, Potassium Chloride, Eucalyptus Citriodora Oil, Citronellol*, Linalool*, Eugenol*, Limonene* (*Bestandteil der eingesetzten ätherischen Öle)",
   },
   saatgeschwister("saatgeschwister-tomaten", "Saatgeschwister Set Tomaten", 14.95, "Tomaten selbst ziehen – vom Samen bis zur ersten Frucht."),
   saatgeschwister("saatgeschwister-kuechenkraeuter", "Saatgeschwister Set Küchenkräuter", 16.95, "Frische Küchenkräuter für die Fensterbank."),
@@ -197,29 +209,29 @@ const SORTIMENT: Produkt[] = [
     name: "Saatbomben",
     kurzbeschreibung: "Saatkugeln aus Erde, Ton und Blumensamen – einfach auslegen und warten.",
     beschreibung:
-      "Kleine Kugeln aus Erde, Ton und Wildblumensamen. Einfach auf ein Stück Erde legen – der Regen erledigt den Rest. Bringt Farbe in Garten und Balkonkasten und hilft Bienen.",
+      "Kleine Kugeln aus Ton, Erde und Wildkräutersamen. Einfach auf ein Stück Erde legen – der Regen erledigt den Rest. Bringt Farbe in Garten und Balkonkasten und hilft Bienen.",
     vk: 8.95,
     gruppenanteil: 3.0,
     kategorie: "Pflanzen",
     farbe: "#A4502A",
     icon: "blume",
     vereinsedition: false,
-    herkunft: HERKUNFT_OFFEN,
+    herkunft: "von Saatgeschwister, Nordhorn",
     warenart: "sonstiges",
     inhalt: "1 Packung",
     mwstSatz: 19,
-    hersteller: PLATZHALTER_HERSTELLER,
+    hersteller: HERSTELLER_STADTGAERTNER,
   },
   saatgut("saatgut-erdbeere", "Erdbeere", "#C45A4A", "pflanze"),
   saatgut("saatgut-schnittlauch", "Schnittlauch", "#4F7A5A", "pflanze"),
   saatgut("saatgut-basilikum", "Basilikum", "#3F7A3A", "pflanze"),
   saatgut("saatgut-sonnenblume", "Sonnenblume", "#D0A01C", "blume"),
-  kaffee("kaffee-guatemala-500-bohne", "Guatemala Bio, 500 g ganze Bohne", "500 g, ganze Bohne", 500, 18.9, "Sortenreiner Bio-Kaffee aus Guatemala."),
-  kaffee("kaffee-enzkreis-250-gemahlen", "Enzkreis Bio Mischung, 250 g gemahlen", "250 g, gemahlen", 250, 11.9, "Die Enzkreis-Mischung – ausgewogen für jeden Tag."),
-  kaffee("kaffee-enzkreis-500-bohne", "Enzkreis Bio Mischung, 500 g ganze Bohne", "500 g, ganze Bohne", 500, 18.9, "Die Enzkreis-Mischung – ausgewogen für jeden Tag."),
-  kaffee("kaffee-crema-250-gemahlen", "Pforzheimer Café Crema Bio, 250 g gemahlen", "250 g, gemahlen", 250, 11.9, "Runder Café Crema für den Vollautomaten und die Kanne."),
-  kaffee("kaffee-crema-500-bohne", "Pforzheimer Café Crema Bio, 500 g ganze Bohne", "500 g, ganze Bohne", 500, 18.9, "Runder Café Crema für den Vollautomaten und die Kanne."),
-  kaffee("kaffee-espresso-250-gemahlen", "Espresso Classico Spezial Bio, 250 g gemahlen", "250 g, gemahlen", 250, 11.9, "Kräftiger Espresso aus Bio-Bohnen."),
+  kaffee("kaffee-guatemala-500-bohne", "Guatemala Bio, 500 g ganze Bohne", "500 g, ganze Bohne", 500, 18.9, "Sortenreiner Bio-Kaffee aus Guatemala – fruchtig und vollmundig.", "100 % Arabica aus der Region Huehuetenango auf 1.350 m, von Hand geerntet und gewaschen. Klare, sanfte Säure, Noten von Orange und Schokolade, Intensität 2 von 5."),
+  kaffee("kaffee-enzkreis-250-gemahlen", "Enzkreis Bio Mischung, 250 g gemahlen", "250 g, gemahlen", 250, 11.9, "Die Enzkreis-Mischung – mild und rund für jeden Tag.", "Arabica und Robusta aus Äthiopien, Mexiko und Indien. Mildes Aroma, sanfter runder Körper, leicht schokoladige und florale Noten, Intensität 2 von 5."),
+  kaffee("kaffee-enzkreis-500-bohne", "Enzkreis Bio Mischung, 500 g ganze Bohne", "500 g, ganze Bohne", 500, 18.9, "Die Enzkreis-Mischung – mild und rund für jeden Tag.", "Arabica und Robusta aus Äthiopien, Mexiko und Indien. Mildes Aroma, sanfter runder Körper, leicht schokoladige und florale Noten, Intensität 2 von 5."),
+  kaffee("kaffee-crema-250-gemahlen", "Pforzheimer Café Crema Bio, 250 g gemahlen", "250 g, gemahlen", 250, 11.9, "Kräftig-würziger Café Crema mit samtigem Körper.", "Arabica und Robusta aus Äthiopien, Mexiko und Indien. Kräftig-würziges Aroma, süßliche und nussige Noten mit einem Hauch Zartbitterschokolade, Intensität 3 von 5."),
+  kaffee("kaffee-crema-500-bohne", "Pforzheimer Café Crema Bio, 500 g ganze Bohne", "500 g, ganze Bohne", 500, 18.9, "Kräftig-würziger Café Crema mit samtigem Körper.", "Arabica und Robusta aus Äthiopien, Mexiko und Indien. Kräftig-würziges Aroma, süßliche und nussige Noten mit einem Hauch Zartbitterschokolade, Intensität 3 von 5."),
+  kaffee("kaffee-espresso-250-gemahlen", "Espresso Classico Spezial Bio, 250 g gemahlen", "250 g, gemahlen", 250, 11.9, "Kräftiger Espresso aus Bio-Bohnen.", "50 % Arabica, 50 % Robusta aus Äthiopien, Mexiko und Indien. Sehr kräftig-würzig mit vollem Körper, Noten von Zartbitterschokolade und Haselnuss, Intensität 5 von 5."),
   // Badeschlappen zuletzt: nur die Kontaktperson bestellt sie, der Bestellzettel lässt sie weg – so bleiben die Nummern gleich.
   schlappen("badeschlappen-riemen", "Unisex-Badeschlappen mit bedrucktem Riemen", 29.0, "Badeschlappen aus PVC mit bedrucktem Riemen."),
   schlappen("badeschlappen-vollflaechig", "Unisex-Badeschlappen mit vollflächig bedrucktem Riemen", 34.0, "Badeschlappen aus PVC, der Riemen ist vollflächig bedruckt."),
