@@ -44,7 +44,7 @@ async function aufbau(status: "geliefert" | "eingekauft" = "geliefert") {
   const anna = await teilnehmerEintragen(aktion.code, "Anna B.");
   const ben = await teilnehmerEintragen(aktion.code, "Ben C.");
   const haustuer = async (teilnehmerId: string, name: string, menge: number) =>
-    (await bestellungSpeichern({ code: aktion.code, teilnehmerId, besteller: { name, email: "" }, positionen: [{ produktId: "honig-200", menge }], quelle: "haustuer" })).bestellung;
+    (await bestellungSpeichern({ code: aktion.code, teilnehmerId, besteller: { name, email: "" }, positionen: [{ produktId: "honig-200-wildbluete", menge }], quelle: "haustuer" })).bestellung;
   const a1 = await haustuer(anna.id, "Familie Weber", 1);
   const a2 = await haustuer(anna.id, "Herr Ott", 2);
   const b1 = await haustuer(ben.id, "Frau Lang", 3);
@@ -56,7 +56,7 @@ async function aufbau(status: "geliefert" | "eingekauft" = "geliefert") {
   const [{ zugriffsToken }] = await d.select({ zugriffsToken: bestellungen.zugriffsToken }).from(bestellungen).where(eq(bestellungen.id, link.id));
   await bestellungBestaetigen(zugriffsToken);
   const offen = (
-    await bestellungSpeichern({ code: aktion.code, teilnehmerId: ben.id, besteller: { name: "Unbekannt", email: "u@example.org" }, positionen: [{ produktId: "honig-200", menge: 1 }], quelle: "sammellink" })
+    await bestellungSpeichern({ code: aktion.code, teilnehmerId: ben.id, besteller: { name: "Unbekannt", email: "u@example.org" }, positionen: [{ produktId: "honig-200-wildbluete", menge: 1 }], quelle: "sammellink" })
   ).bestellung;
   await d.update(bestellungen).set({ teilnehmerId: null }).where(eq(bestellungen.id, offen.id));
   await bisStatus(aktion.code, status);

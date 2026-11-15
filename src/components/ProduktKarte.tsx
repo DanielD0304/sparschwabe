@@ -1,5 +1,6 @@
 import { Sparkles } from "lucide-react";
 import Link from "next/link";
+import { preisAb } from "@/data/produkte";
 import type { Produkt } from "@/data/types";
 import { grundpreisText } from "@/lib/berechnungen";
 import { euro } from "@/lib/utils";
@@ -30,7 +31,7 @@ export function ProduktKarte({ produkt }: { produkt: Produkt }) {
         <div className="mt-4 flex items-end justify-between gap-3 border-t border-line pt-4">
           <div>
             <div className="text-xs text-ink-muted">Verkaufspreis</div>
-            <div className="tabular font-semibold">{euro(produkt.vk)}</div>
+            <div className="tabular font-semibold">{preisAb(produkt) && "ab "}{euro(produkt.vk)}</div>
             <div className="tabular text-xs text-ink-muted">{produkt.inhalt}{grundpreis && ` · ${grundpreis}`}</div>
           </div>
           <div className="text-right">

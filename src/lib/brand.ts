@@ -10,7 +10,7 @@ export const PROTOTYP_HINWEIS =
 
 // Geschäftsannahmen, an einer Stelle gebündelt.
 export const MARKT_ANTEIL = 4.0; // marktüblicher Anteil pro Artikel bei anderen Anbietern
-export const KUCHENBASAR_ERLOES = 120; // durchschnittlicher Erlös eines Kuchenbasars
+export const KUCHENBASAR_ERLOES = 80; // Erlös eines Kuchenbasars (Vergleichswert im Rechner, wird nicht angezeigt)
 // Ablauf (Vorbestellung): 3 Wochen Bestellungen sammeln → Bestellschluss → wir liefern genau die bestellte Ware,
 // in einem Paket, pro Teilnehmer:in vorsortiert. Keine Ware vorab, keine Restware.
 export const AKTION_DAUER_TAGE = 21; // Sammelphase bis Bestellschluss

@@ -590,8 +590,8 @@ Zeit bis die Mengen-Knöpfe reagieren, mit 4× gedrosselter CPU). Gemessen am 11
 ## Produkt ergänzen, ändern, aus dem Katalog nehmen
 
 Das Sortiment steht in `src/data/produkte.ts` (eine Admin-Produktverwaltung gibt es nicht). Jede Aktion bietet immer alle
-Produkte im Katalog. Die derzeitigen Pflichtangaben sind **Platzhalter** („Platzhalter GmbH“, Texte mit „Platzhalter:“) und
-müssen vor dem Start ersetzt werden.
+Produkte im Katalog. Die Angaben des aktuellen Sortiments stammen von den Lieferanten; nur das ausgelaufene Demo-Sortiment hat noch
+**Platzhalter** („Platzhalter GmbH“, Texte mit „Platzhalter:“).
 
 **Ergänzen:** einen Eintrag in `PRODUKTE` kopieren und anpassen. Welche Angaben Pflicht sind, hängt von `warenart` ab:
 
@@ -651,6 +651,13 @@ Symbolbild aus `farbe` und `icon`.
 **Aus dem Katalog nehmen:** `imKatalog: false` setzen, **nie löschen**. Das Produkt verschwindet aus Katalog, Startseite,
 Rechner und allen Bestellauswahlen und lässt sich nicht mehr neu bestellen. Bestehende Bestellungen zeigen und berechnen es
 weiter; dort lässt sich die Menge nur noch senken.
+
+**Sorten (Varianten):** Mehrere Produkte mit demselben `variantengruppe` (z. B. `"honig-200"`) und eigener `variante`
+(„Waldhonig“) erscheinen auf der Website als **ein** Produkt mit Sorten-Auswahl: eine Karte im Katalog („ab …“), ein
+Dropdown in Sammel-Link, „Bestellung ändern“ und Dashboard, Sorten-Links auf der Produktseite. Name und Kurztext der Karte
+stehen in `VARIANTENGRUPPEN`. Jede Sorte bleibt ein eigenes Produkt mit eigener `id`, eigenem Preis und eigenem
+Einkaufspreis in `src/server/kalkulation.ts` – Packliste, Rechnung und Einkauf zeigen also die genaue Sorte. Der
+Bestellzettel listet alle Sorten einzeln.
 
 **Nur über die Kontaktperson:** `nurKontaktperson: true` (derzeit die Badeschlappen). Das Produkt steht im Katalog, lässt
 sich aber nur im Dashboard (Haustür-Erfassung, Bestellung bearbeiten) eintragen – nicht über Sammel-Link, „Bestellung

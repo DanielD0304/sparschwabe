@@ -7,7 +7,7 @@ import { ProduktKarte } from "@/components/ProduktKarte";
 import { Button } from "@/components/ui/button";
 import { Abschnitt, Card, Container, Eyebrow } from "@/components/ui/misc";
 import { FAQ } from "@/data/faq";
-import { KATALOG, nurKontaktperson } from "@/data/produkte";
+import { KATALOG, KATALOG_ANZEIGE, nurKontaktperson } from "@/data/produkte";
 import { JsonLd } from "@/components/JsonLd";
 import { BRAND, CLAIM, MARKT_ANTEIL } from "@/lib/brand";
 import type { Metadata } from "next";
@@ -17,7 +17,7 @@ import { anteilText } from "@/lib/vorlagen";
 import { cent } from "@/lib/berechnungen";
 
 // Beispiel im Hero: 25 Leute × 8 Verkäufe mit dem durchschnittlichen Bonus des Sortiments
-const ANTEIL_SCHNITT = cent(KATALOG.reduce((s, p) => s + p.gruppenanteil, 0) / KATALOG.length);
+const ANTEIL_SCHNITT = cent(KATALOG_ANZEIGE.reduce((s, p) => s + p.gruppenanteil, 0) / KATALOG_ANZEIGE.length);
 const BEISPIEL_SUMME = cent(200 * ANTEIL_SCHNITT);
 // Höchster Anteil, den Verwandte über einen Bestell-Link erreichen (WhatsApp-Beispiel)
 const LINK_ANTEIL_MAX = Math.max(...KATALOG.filter((p) => !nurKontaktperson(p)).map((p) => p.gruppenanteil));
@@ -104,6 +104,21 @@ export default function Startseite() {
         </Container>
       </section>
 
+      {/* Erklärvideo direkt nach dem Einstieg */}
+      <section aria-labelledby="video-titel" className="pb-14 sm:pb-20">
+        <Container>
+          <Eyebrow>In einer Minute erklärt</Eyebrow>
+          <h2 id="video-titel" className="mt-2 text-3xl font-bold sm:text-4xl">So funktioniert {BRAND}</h2>
+          <video controls playsInline preload="metadata" className="mt-6 aspect-video w-full rounded-card bg-ink shadow-xl">
+            <source src="/video/sparschwabe-erklaert.mp4#t=0.1" type="video/mp4" />
+            Dein Browser kann das Video nicht abspielen.{" "}
+            <a href="/video/sparschwabe-erklaert.mp4" className="underline">
+              Video herunterladen
+            </a>
+          </video>
+        </Container>
+      </section>
+
       {/* Drei Schritte */}
       <Abschnitt eyebrow="So einfach" titel="Drei Schritte bis zum Geld" className="bg-surface">
         <ol className="grid gap-5 md:grid-cols-3">
@@ -175,12 +190,12 @@ export default function Startseite() {
         className="bg-surface"
       >
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {KATALOG.slice(0, 4).map((p) => (
+          {KATALOG_ANZEIGE.slice(0, 4).map((p) => (
             <ProduktKarte key={p.id} produkt={p} />
           ))}
         </div>
         <Button asChild variant="secondary" className="mt-8">
-          <Link href="/produkte">Alle {KATALOG.length} Produkte ansehen <ArrowRight /></Link>
+          <Link href="/produkte">Alle {KATALOG_ANZEIGE.length} Produkte ansehen <ArrowRight /></Link>
         </Button>
       </Abschnitt>
 

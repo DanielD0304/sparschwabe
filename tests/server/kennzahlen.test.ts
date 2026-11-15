@@ -64,7 +64,7 @@ beforeAll(async () => {
   token = angelegt.token;
   const t = await teilnehmerEintragen(code, "Lena M.");
   schluessel = t.schluessel;
-  await bestellungSpeichern({ code, besteller: { name: "Oma Erna", email: "erna@example.org" }, positionen: [{ produktId: "honig-200", menge: 3 }], quelle: "haustuer", teilnehmerId: t.id });
+  await bestellungSpeichern({ code, besteller: { name: "Oma Erna", email: "erna@example.org" }, positionen: [{ produktId: "honig-200-wildbluete", menge: 3 }], quelle: "haustuer", teilnehmerId: t.id });
   // Online-Bestellung über den persönlichen Link (öffentliche API), Link aus der Bestätigungsmail
   mails.mockClear();
   const res = await sammelPost(anfrage(`/api/s/${code}/bestellungen`, { teilnehmer: schluessel, name: "Opa Otto", email: "otto@example.org", positionen: [{ produktId: "saatgut-erdbeere", menge: 2 }], [HONIGTOPF]: "", [DAUER]: 20_000 }), params({ code }));
@@ -85,8 +85,8 @@ describe("Kennzahlen-API", () => {
     const d = (await res.json()) as KennzahlenDaten;
     const a = d.aktionen.find((x) => x.code === code)!;
     expect(a.artikel).toBe(3); // die unbestätigte Sammel-Link-Bestellung zählt nicht
-    expect(a.db?.einkauf).toBe(cent(3 * EINKAUFSPREISE["honig-200"]));
-    expect(d.produkte.find((p) => p.produktId === "honig-200")?.einkauf).not.toBeNull();
+    expect(a.db?.einkauf).toBe(cent(3 * EINKAUFSPREISE["honig-200-wildbluete"]));
+    expect(d.produkte.find((p) => p.produktId === "honig-200-wildbluete")?.einkauf).not.toBeNull();
     // keine Verwaltungslinks, Schlüssel oder E-Mail-Adressen in der Antwort
     const text = JSON.stringify(d);
     expect(text).not.toContain(token);

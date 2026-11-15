@@ -6,7 +6,7 @@ import { ProduktKarte } from "@/components/ProduktKarte";
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/misc";
 import { Leerzustand } from "@/components/ui/zustaende";
-import { KATEGORIEN, KATALOG } from "@/data/produkte";
+import { KATEGORIEN, KATALOG_ANZEIGE } from "@/data/produkte";
 import type { Kategorie } from "@/data/types";
 import { cn } from "@/lib/utils";
 
@@ -25,7 +25,7 @@ export function Katalog() {
     router.replace(q ? `${pfad}?${q}` : pfad, { scroll: false });
   };
 
-  const liste = KATALOG.filter(
+  const liste = KATALOG_ANZEIGE.filter(
     (p) => (!kategorie || p.kategorie === kategorie) && (!nurEdition || p.vereinsedition),
   );
 

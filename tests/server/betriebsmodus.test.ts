@@ -147,7 +147,7 @@ describe("Betriebsmodus: Demo-Daten", () => {
       id: "ALTDEM-b1",
       aktionCode: "ALTDEM",
       besteller: { name: "X", email: "" },
-      positionen: [{ produktId: "honig-200", menge: 1 }],
+      positionen: [{ produktId: "honig-200-wildbluete", menge: 1 }],
       quelle: "haustuer",
       status: "bestaetigt",
       zugriffsToken: "demo-altdem-b1",

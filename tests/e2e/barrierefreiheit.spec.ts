@@ -68,7 +68,7 @@ test.beforeAll(async ({ request }) => {
     teilnehmer: teilnehmer.schluessel,
     name: "Erika Muster",
     email: "erika@example.org",
-    positionen: [{ produktId: "honig-200", menge: 2 }],
+    positionen: [{ produktId: "honig-200-wildbluete", menge: 2 }],
     webseite: "",
     dauerMs: 60_000,
   });
@@ -86,7 +86,7 @@ test("Sammel-Link: Auswahl, Formular mit Fehlern", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toContainText("TSV Barrierefrei");
   await pruefeAxe(page, "Sammel-Link Auswahl");
 
-  await page.getByRole("button", { name: /Einzelhonig 200 g: eins mehr/ }).first().click();
+  await page.getByRole("button", { name: /Bio-Honig 200 g, Wildblütenhonig: eins mehr/ }).first().click();
   await page.getByRole("button", { name: "Weiter" }).click();
   await expect(page.getByRole("heading", { name: "Fast geschafft" })).toBeVisible();
   await pruefeAxe(page, "Sammel-Link Formular");

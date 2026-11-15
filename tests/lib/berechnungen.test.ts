@@ -30,12 +30,12 @@ describe("bestellWerte", () => {
   it("berechnet Artikel, Umsatz, Gruppenanteil und Plattformanteil", () => {
     const w = bestellWerte({
       positionen: [
-        { produktId: "honig-420", menge: 2 },
+        { produktId: "honig-420-wildbluete", menge: 2 },
         { produktId: "schwarzwald-trio-klein", menge: 1 },
       ],
     });
-    const umsatz = cent(p("honig-420").vk * 2 + p("schwarzwald-trio-klein").vk);
-    const gruppenanteil = cent(p("honig-420").gruppenanteil * 2 + p("schwarzwald-trio-klein").gruppenanteil);
+    const umsatz = cent(p("honig-420-wildbluete").vk * 2 + p("schwarzwald-trio-klein").vk);
+    const gruppenanteil = cent(p("honig-420-wildbluete").gruppenanteil * 2 + p("schwarzwald-trio-klein").gruppenanteil);
     expect(w).toEqual({ artikel: 3, umsatz, gruppenanteil, plattform: cent(umsatz - gruppenanteil) });
   });
 
@@ -43,11 +43,11 @@ describe("bestellWerte", () => {
     const w = bestellWerte({
       positionen: [
         { produktId: "gibt-es-nicht", menge: 5 },
-        { produktId: "honig-200", menge: 1 },
+        { produktId: "honig-200-wildbluete", menge: 1 },
       ],
     });
     expect(w.artikel).toBe(1);
-    expect(w.umsatz).toBe(p("honig-200").vk);
+    expect(w.umsatz).toBe(p("honig-200-wildbluete").vk);
   });
 
   it("liefert Nullen für eine leere Bestellung", () => {
@@ -66,11 +66,11 @@ describe("bestellWerte", () => {
 describe("aktionKennzahlen", () => {
   const a = aktion({ zielbetrag: 100 });
   const bestellungen = [
-    bestellung([{ produktId: "honig-420", menge: 3 }], { teilnehmerId: "t_anna", quelle: "sammellink" }),
-    bestellung([{ produktId: "honig-420", menge: 1 }, { produktId: "honig-200", menge: 2 }], { teilnehmerId: "t_ben", quelle: "haustuer" }),
-    bestellung([{ produktId: "honig-200", menge: 1 }], { teilnehmerId: null, quelle: "sammellink" }),
+    bestellung([{ produktId: "honig-420-wildbluete", menge: 3 }], { teilnehmerId: "t_anna", quelle: "sammellink" }),
+    bestellung([{ produktId: "honig-420-wildbluete", menge: 1 }, { produktId: "honig-200-wildbluete", menge: 2 }], { teilnehmerId: "t_ben", quelle: "haustuer" }),
+    bestellung([{ produktId: "honig-200-wildbluete", menge: 1 }], { teilnehmerId: null, quelle: "sammellink" }),
     // gehört zu einer anderen Aktion und darf nicht mitzählen
-    bestellung([{ produktId: "honig-200", menge: 10 }], { aktionCode: "ANDERE", teilnehmerId: "t_anna" }),
+    bestellung([{ produktId: "honig-200-wildbluete", menge: 10 }], { aktionCode: "ANDERE", teilnehmerId: "t_anna" }),
   ];
   const k = aktionKennzahlen(a, bestellungen);
   const anteil = (id: string) => p(id).gruppenanteil;
@@ -78,40 +78,40 @@ describe("aktionKennzahlen", () => {
   it("summiert nur Bestellungen dieser Aktion", () => {
     expect(k.bestellungen).toBe(3);
     expect(k.artikel).toBe(7);
-    expect(k.gruppenanteil).toBe(cent(4 * anteil("honig-420") + 3 * anteil("honig-200")));
-    expect(k.umsatz).toBe(cent(4 * p("honig-420").vk + 3 * p("honig-200").vk));
+    expect(k.gruppenanteil).toBe(cent(4 * anteil("honig-420-wildbluete") + 3 * anteil("honig-200-wildbluete")));
+    expect(k.umsatz).toBe(cent(4 * p("honig-420-wildbluete").vk + 3 * p("honig-200-wildbluete").vk));
     expect(k.plattform).toBe(cent(k.umsatz - k.gruppenanteil));
   });
 
   it("listet jedes Produkt des Sortiments mit seiner Menge", () => {
     expect(k.proProdukt.map((x) => x.produkt.id)).toEqual(PRODUKTE.filter((x) => x.imKatalog !== false).map((x) => x.id));
     const menge = (id: string) => k.proProdukt.find((x) => x.produkt.id === id)!;
-    expect(menge("honig-420").menge).toBe(4);
-    expect(menge("honig-200").menge).toBe(3);
-    expect(menge("honig-200").gruppenanteil).toBe(cent(3 * anteil("honig-200")));
-    expect(menge("honig-200").umsatz).toBe(cent(3 * p("honig-200").vk));
+    expect(menge("honig-420-wildbluete").menge).toBe(4);
+    expect(menge("honig-200-wildbluete").menge).toBe(3);
+    expect(menge("honig-200-wildbluete").gruppenanteil).toBe(cent(3 * anteil("honig-200-wildbluete")));
+    expect(menge("honig-200-wildbluete").umsatz).toBe(cent(3 * p("honig-200-wildbluete").vk));
     expect(menge("saatgut-erdbeere").menge).toBe(0);
   });
 
   it("summiert je Teilnehmer, inklusive Sammel-Link-Zeile, absteigend sortiert", () => {
     expect(k.proTeilnehmer).toEqual([
-      { teilnehmerId: "t_anna", name: "Anna B.", artikel: 3, gruppenanteil: cent(3 * anteil("honig-420")) },
-      { teilnehmerId: "t_ben", name: "Ben C.", artikel: 3, gruppenanteil: cent(anteil("honig-420") + 2 * anteil("honig-200")) },
-      { teilnehmerId: null, name: "Direkt über den Sammel-Link", artikel: 1, gruppenanteil: anteil("honig-200") },
+      { teilnehmerId: "t_anna", name: "Anna B.", artikel: 3, gruppenanteil: cent(3 * anteil("honig-420-wildbluete")) },
+      { teilnehmerId: "t_ben", name: "Ben C.", artikel: 3, gruppenanteil: cent(anteil("honig-420-wildbluete") + 2 * anteil("honig-200-wildbluete")) },
+      { teilnehmerId: null, name: "Direkt über den Sammel-Link", artikel: 1, gruppenanteil: anteil("honig-200-wildbluete") },
       { teilnehmerId: "t_cem", name: "Cem D.", artikel: 0, gruppenanteil: 0 },
     ]);
   });
 
   it("zeigt keine Sammel-Link-Zeile, wenn niemand direkt bestellt hat", () => {
-    const ohne = aktionKennzahlen(a, [bestellung([{ produktId: "honig-200", menge: 1 }], { teilnehmerId: "t_cem" })]);
+    const ohne = aktionKennzahlen(a, [bestellung([{ produktId: "honig-200-wildbluete", menge: 1 }], { teilnehmerId: "t_cem" })]);
     expect(ohne.proTeilnehmer.some((t) => t.teilnehmerId === null)).toBe(false);
   });
 
   it("zählt Online-Bestellungen (Quelle Sammel-Link) separat, Haustür-Bestellungen nicht", () => {
     expect(k.ueberSammellink).toEqual({
       bestellungen: 2,
-      umsatz: cent(3 * p("honig-420").vk + p("honig-200").vk),
-      gruppenanteil: cent(3 * anteil("honig-420") + anteil("honig-200")),
+      umsatz: cent(3 * p("honig-420-wildbluete").vk + p("honig-200-wildbluete").vk),
+      gruppenanteil: cent(3 * anteil("honig-420-wildbluete") + anteil("honig-200-wildbluete")),
     });
   });
 
@@ -119,7 +119,7 @@ describe("aktionKennzahlen", () => {
     expect(k.fortschritt).toBeCloseTo(k.gruppenanteil / 100);
     expect(k.restZumZiel).toBe(cent(Math.max(0, 100 - k.gruppenanteil)));
 
-    const viel = aktionKennzahlen(a, [bestellung([{ produktId: "honig-420", menge: 40 }])]);
+    const viel = aktionKennzahlen(a, [bestellung([{ produktId: "honig-420-wildbluete", menge: 40 }])]);
     expect(viel.fortschritt).toBeGreaterThan(1);
     expect(viel.restZumZiel).toBe(0);
   });
@@ -139,7 +139,7 @@ describe("aktionKennzahlen", () => {
 describe("wegStand", () => {
   // Bestellungen mit genau n Artikeln, alle von Anna (persönlicher Link).
   const mitArtikeln = (n: number, teilnehmerId: string | null = "t_anna") =>
-    n > 0 ? [bestellung([{ produktId: "honig-420", menge: n }], { teilnehmerId })] : [];
+    n > 0 ? [bestellung([{ produktId: "honig-420-wildbluete", menge: n }], { teilnehmerId })] : [];
   const stand = (n: number, teil: Parameters<typeof aktion>[0] = {}, kampagnen = [kampagne()]) => {
     const a = aktion(teil);
     return wegStand(a, aktionKennzahlen(a, mitArtikeln(n)), kampagnen)!;
@@ -212,9 +212,9 @@ describe("wegStand", () => {
   it("ermittelt den Top-Verkäufer und dessen Bonus", () => {
     const a = aktion();
     const best = [
-      bestellung([{ produktId: "honig-200", menge: 2 }], { teilnehmerId: "t_anna" }),
-      bestellung([{ produktId: "honig-200", menge: 5 }], { teilnehmerId: "t_ben" }),
-      bestellung([{ produktId: "honig-200", menge: 9 }], { teilnehmerId: null }), // Sammel-Link zählt nicht als Person
+      bestellung([{ produktId: "honig-200-wildbluete", menge: 2 }], { teilnehmerId: "t_anna" }),
+      bestellung([{ produktId: "honig-200-wildbluete", menge: 5 }], { teilnehmerId: "t_ben" }),
+      bestellung([{ produktId: "honig-200-wildbluete", menge: 9 }], { teilnehmerId: null }), // Sammel-Link zählt nicht als Person
     ];
     const s = wegStand(a, aktionKennzahlen(a, best), [kampagne()])!;
     expect(s.topVerkaeufer).toEqual({ teilnehmerId: "t_ben", name: "Ben C.", artikel: 5 });
@@ -342,10 +342,10 @@ describe("aktionStatus und Übergänge (Paket 10)", () => {
 
 describe("rechne", () => {
   it("rechnet mit dem Mittel der Gruppenanteile der gewählten Produkte", () => {
-    const r = rechne({ gruppengroesse: 20, verkaeufeProPerson: 5, produktIds: ["honig-420", "schwarzwald-trio-klein", "unbekannt"] });
-    const schnitt = (p("honig-420").gruppenanteil + p("schwarzwald-trio-klein").gruppenanteil) / 2;
+    const r = rechne({ gruppengroesse: 20, verkaeufeProPerson: 5, produktIds: ["honig-420-wildbluete", "schwarzwald-trio-klein", "unbekannt"] });
+    const schnitt = (p("honig-420-wildbluete").gruppenanteil + p("schwarzwald-trio-klein").gruppenanteil) / 2;
     expect(r.artikelGesamt).toBe(100);
-    expect(r.anteile.map((x) => x.name)).toEqual([p("honig-420").name, p("schwarzwald-trio-klein").name]);
+    expect(r.anteile.map((x) => x.name)).toEqual([p("honig-420-wildbluete").name, p("schwarzwald-trio-klein").name]);
     expect(r.durchschnittAnteil).toBeCloseTo(schnitt);
     expect(r.erloes).toBeCloseTo(100 * schnitt);
     expect(r.erloesMarkt).toBeCloseTo(100 * MARKT_ANTEIL);
@@ -364,7 +364,7 @@ describe("rechne", () => {
 describe("Bestellbestätigung", () => {
   const STUNDE = 3_600_000;
   const jetzt = Date.now();
-  const offen = (vorStunden: number) => bestellung([{ produktId: "honig-200", menge: 1 }], { status: "unbestaetigt", bestaetigtAm: null, datum: new Date(jetzt - vorStunden * STUNDE).toISOString() });
+  const offen = (vorStunden: number) => bestellung([{ produktId: "honig-200-wildbluete", menge: 1 }], { status: "unbestaetigt", bestaetigtAm: null, datum: new Date(jetzt - vorStunden * STUNDE).toISOString() });
 
   it("nur bestätigte Bestellungen zählen", () => {
     expect(bestellungZaehlt({ status: "bestaetigt" })).toBe(true);
