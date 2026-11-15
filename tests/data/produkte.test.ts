@@ -23,7 +23,7 @@ describe("Sortiment in src/data/produkte.ts", () => {
 });
 
 // Vollständiges Lebensmittel als Ausgangspunkt; jeder Test nimmt eine Angabe weg oder verfälscht sie.
-const honig = (): Produkt => structuredClone(getProdukt("honig-200")!);
+const honig = (): Produkt => structuredClone(getProdukt("honig-200-wildbluete")!);
 
 describe("Produktprüfung erkennt fehlende oder falsche Angaben", () => {
   it("Lebensmittel ohne Allergenangabe", () => {

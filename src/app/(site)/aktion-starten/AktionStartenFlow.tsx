@@ -11,7 +11,7 @@ import { Feld, Input } from "@/components/ui/form";
 import { Card, Container, Eyebrow } from "@/components/ui/misc";
 import { Checkbox } from "@/components/ui/slider";
 import { Fehlerzustand } from "@/components/ui/zustaende";
-import { KATALOG } from "@/data/produkte";
+import { KATALOG, KATALOG_ANZEIGE } from "@/data/produkte";
 import { AKTION_TYP_LABEL, type AktionTyp } from "@/data/types";
 import { rechne } from "@/lib/berechnungen";
 import { codeNormalisieren, EMPFEHLUNG_CODE, empfehlungGilt } from "@/lib/empfehlung";
@@ -419,7 +419,7 @@ export function AktionStartenFlow() {
                   ["Projekt", e.projekt, 1],
                   ["Ziel", euroGanz(Number(e.zielbetrag)), 1],
                   ["Start", e.startDatum ? datum(new Date(e.startDatum).toISOString()) + " · 3 Wochen" : "", 1],
-                  ["Produkte", `Alle ${KATALOG.length} Produkte – eure Unterstützer:innen wählen selbst`, -1],
+                  ["Produkte", `Alle ${KATALOG_ANZEIGE.length} Produkte – eure Unterstützer:innen wählen selbst`, -1],
                   ["Kontakt", `${e.kontaktName} · ${e.kontaktEmail} · ${e.kontaktTelefon}`, 2],
                   ["Lieferadresse", lieferadresse(e).adresse ? adresseZeilen(lieferadresse(e).adresse!).join(", ") : "trägst du später im Dashboard ein", 2],
                   ...(rechnungsempfaenger(e).empfaenger ? [["Rechnung an", empfaengerZeilen(rechnungsempfaenger(e).empfaenger!).join(", "), 2]] : []),

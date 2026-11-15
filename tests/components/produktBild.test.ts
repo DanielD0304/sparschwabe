@@ -8,7 +8,7 @@ import { produktFehler } from "@/data/produktPruefung";
 import { getProdukt } from "@/data/produkte";
 import type { Produkt } from "@/data/types";
 
-const ohneFotos = (): Produkt => ({ ...structuredClone(getProdukt("honig-200")!), bilder: undefined });
+const ohneFotos = (): Produkt => ({ ...structuredClone(getProdukt("honig-200-wildbluete")!), bilder: undefined });
 const mitFotos = (n: number): Produkt => ({ ...ohneFotos(), bilder: Array.from({ length: n }, (_, i) => `/produkte/honig-${i + 1}.jpg`) });
 
 describe("ProduktBild", () => {

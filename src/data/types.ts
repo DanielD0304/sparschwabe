@@ -158,6 +158,8 @@ export type Produkt = {
   imKatalog?: boolean; // Standard true; false = nicht mehr bestellbar, bleibt in alten Bestellungen lesbar. Nie löschen!
   nurKontaktperson?: boolean; // true = nur die Kontaktperson trägt es im Dashboard ein, nicht über Bestell-Links
   bilder?: string[]; // Pfade unter public/, z. B. "/produkte/honig-1.jpg"; ohne Bild das SVG-Icon
+  variantengruppe?: string; // Produkte mit derselben Gruppe erscheinen als ein Produkt mit Auswahl (z. B. Honigsorten)
+  variante?: string; // Bezeichnung in der Auswahl, z. B. „Waldhonig“
 
   // Pflichtangaben für den Verkauf an Verbraucher
   warenart: Warenart;

@@ -92,7 +92,7 @@ describe("Aktionsübersicht als PDF", () => {
     const { aktion } = await aktionAnlegen(neueAktion());
     const lea = await teilnehmerEintragen(aktion.code, "Lea 😀 M.");
     for (let i = 0; i < 60; i++) {
-      await bestellungSpeichern({ code: aktion.code, teilnehmerId: lea.id, besteller: { name: `Kundin ${i}`, email: "" }, positionen: [{ produktId: "honig-200", menge: 1 + (i % 3) }], quelle: "haustuer" });
+      await bestellungSpeichern({ code: aktion.code, teilnehmerId: lea.id, besteller: { name: `Kundin ${i}`, email: "" }, positionen: [{ produktId: "honig-200-wildbluete", menge: 1 + (i % 3) }], quelle: "haustuer" });
     }
     const bestellungen = await ladeBestellungen(aktion.code);
     const pdf = await aktionPdf(aktion, bestellungen, abrechnungBerechnen(aktion, bestellungen, [], [], []));

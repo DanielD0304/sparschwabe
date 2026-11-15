@@ -4,12 +4,12 @@ import { Seitenkopf } from "@/components/ui/misc";
 import { Ladezustand } from "@/components/ui/zustaende";
 import { Katalog } from "./Katalog";
 import { seite } from "@/lib/seo";
-import { KATALOG } from "@/data/produkte";
+import { KATALOG_ANZEIGE } from "@/data/produkte";
 import { anteilText } from "@/lib/vorlagen";
 
 export const metadata: Metadata = seite(
   "Produkte für eure Spendenaktion",
-  `Schwarzwald-Honig, Bio-Kaffee, Aleppo-Seifen, Saatgut und Pflanzsets: ${KATALOG.length} geschenktaugliche Produkte ohne Kühlung. Pro Artikel bleiben ${anteilText()} bei eurer Gruppe.`,
+  `Schwarzwald-Honig, Bio-Kaffee, Aleppo-Seifen, Saatgut und Pflanzsets: ${KATALOG_ANZEIGE.length} geschenktaugliche Produkte ohne Kühlung. Pro Artikel bleiben ${anteilText()} bei eurer Gruppe.`,
   "/produkte",
 );
 

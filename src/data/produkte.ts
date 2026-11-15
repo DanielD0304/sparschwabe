@@ -4,18 +4,16 @@ import type { Kategorie, Produkt } from "./types";
 // Produkt ergänzen, ändern oder aus dem Katalog nehmen: siehe README, Abschnitt „Sortiment pflegen“.
 // Produkte nie löschen – alte Bestellungen, Packlisten und Rechnungen brauchen sie weiter. Stattdessen imKatalog: false.
 
-// Hersteller laut Impressum der Lieferanten (Stand Nov. 2026). Nur die Badeschlappen (Lieferant noch offen) und das
-// ausgelaufene Demo-Sortiment haben noch den Platzhalter.
+// Hersteller laut Impressum der Lieferanten (Stand Nov. 2026). Nur das ausgelaufene Demo-Sortiment hat noch den Platzhalter.
 const PLATZHALTER_HERSTELLER = { name: "Platzhalter GmbH", anschrift: "Musterstraße 1, 12345 Musterstadt" };
 const HERSTELLER_HONIG = { name: "Axel Kull, die kleine Schwarzwaldimkerei", anschrift: "Tannenweg 5, 75323 Bad Wildbad" };
 const HERSTELLER_KAFFEE = { name: "Pforzheimer Kaffeerösterei Schwarzmeier e.K.", anschrift: "Westliche Friedrichstr. 9, 75210 Keltern" };
 const HERSTELLER_ALEPPO = { name: "Aleppo Pure, Jamal Baydoun", anschrift: "Nanette-Bald-Str. 41, 81245 München" };
+const HERSTELLER_SCHLAPPEN = { name: "WIRmachenDRUCK GmbH", anschrift: "Illerstraße 15, 71522 Backnang" };
 const HERSTELLER_STADTGAERTNER = { name: "TDJ Stadtgärtner GmbH (Saatgeschwister)", anschrift: "Frieslandstraße 5, 48527 Nordhorn" };
 
 // Sortiment laut Kalkulation (Okt. 2026): vk = Kundenpreis inklusive Bonus, gruppenanteil = Bonus für die Gruppe.
-// Einkaufspreise stehen in src/server/kalkulation.ts. Vor dem Start prüfen: Texte, Herkunft, Inhalt (z. B. Gewicht der
-// Aleppo-Seifen, Größen der Badeschlappen, Anzahl Saatbomben), MwSt.-Sätze der Pflanzen-Artikel und alle „Platzhalter“.
-const HERKUNFT_OFFEN = "Herkunft wird noch ergänzt";
+// Einkaufspreise stehen in src/server/kalkulation.ts. Vor dem Start prüfen: Anzahl Saatbomben und MwSt.-Sätze der Pflanzen-Artikel.
 const honig = (
   id: string,
   name: string,
@@ -46,6 +44,43 @@ const honig = (
   allergene: "Keine",
 });
 
+// Honigsorten der kleinen Schwarzwaldimkerei (Shop, Nov. 2026). Einkauf = 90 % des Shoppreises, wie bei der Grundsorte;
+// VK = Einkauf + derselbe Aufschlag wie bei der Grundsorte (200 g: 4,00 €, 420 g: 4,90 €), auf 10 Cent aufgerundet.
+// Jede Sorte ist ein eigenes Produkt (eigene ID für Bestellung, Packliste und Einkauf); auf der Website erscheinen sie
+// als ein Produkt mit Sorten-Auswahl (variantengruppe).
+const HONIGSORTEN: { key: string; name: string; text: string; vk200: number; vk420: number }[] = [
+  { key: "wildbluete", name: "Wildblütenhonig", text: "Von den Wiesen am Kurpark von Bad Wildbad, die nur einmal im Jahr gemäht werden – viele verschiedene Blüten über die ganze Saison.", vk200: 8.5, vk420: 13.0 },
+  { key: "fruehtracht", name: "Frühtrachthonig", text: "Die erste Ernte im Jahr, ein reiner Blütenhonig von Streuobstwiesen rund um Bad Wildbad. Fein-cremig gerührt, hell und streichzart.", vk200: 8.5, vk420: 13.0 },
+  { key: "sommertracht", name: "Sommertrachthonig", text: "Aus dem Enztal von Wiesen am Waldrand: Brombeere, Linde und Wald. Ein sehr aromareicher Honig.", vk200: 8.5, vk420: 13.0 },
+  { key: "robinie", name: "Robinienhonig (Akazienhonig)", text: "Feinblumig-mild und meist klar. Bleibt außergewöhnlich lange flüssig.", vk200: 9.0, vk420: 14.2 },
+  { key: "edelkastanie", name: "Edelkastanienhonig", text: "Vom Rand des Nordschwarzwalds bei Bad Herrenalb. Herb und kräftig – ein Honig für Kenner.", vk200: 9.0, vk420: 14.2 },
+  { key: "linde", name: "Lindenhonig", text: "Aus Blüten und Honigtau der Linde, mit frischen Noten von Menthol und Zitrus. Jedes Jahr ein wenig anders.", vk200: 9.0, vk420: 14.2 },
+  { key: "wald", name: "Waldhonig", text: "Aus den Wäldern am Sommerberg in Bad Wildbad. Dunkel, aromatisch, mit leicht karamelligem Geschmack.", vk200: 9.1, vk420: 14.7 },
+  { key: "tanne", name: "Tannenhonig", text: "Weißtannenhonig, eine Besonderheit aus dem Schwarzwald. Kräftig und würzig.", vk200: 9.9, vk420: 16.6 },
+];
+const HONIG_INHALT =
+  "Honig besteht vor allem aus natürlichem Zucker und etwas Wasser und enthält außerdem kleine Mengen Eiweiß, Mineralstoffe, Vitamine und Enzyme.";
+const honigSorte = (gramm: 200 | 420, s: (typeof HONIGSORTEN)[number]): Produkt => ({
+  ...honig(
+    `honig-${gramm}-${s.key}`,
+    `Bio-${s.name} ${gramm} g`,
+    `1 Glas à ${gramm} g`,
+    gramm,
+    gramm === 200 ? s.vk200 : s.vk420,
+    gramm === 200 ? 2.0 : 3.0,
+    `Bio-${s.name} aus dem Schwarzwald im ${gramm}-g-Glas.`,
+    `${s.text} Bio-Honig der kleinen Schwarzwaldimkerei aus Bad Wildbad, naturbelassen und aus eigener Imkerei. ${HONIG_INHALT} Honig ist praktisch unbegrenzt haltbar.`,
+  ),
+  variantengruppe: `honig-${gramm}`,
+  variante: s.name,
+});
+
+// Anzeige einer Variantengruppe (Karte im Katalog, Kopf der Sorten-Auswahl)
+export const VARIANTENGRUPPEN: Record<string, { name: string; kurzbeschreibung: string; auswahl: string }> = {
+  "honig-200": { name: "Bio-Honig 200 g", kurzbeschreibung: `${HONIGSORTEN.length} Sorten Bio-Honig aus dem Schwarzwald im kleinen Glas – die kleine Freude.`, auswahl: "Sorte" },
+  "honig-420": { name: "Bio-Honig 420 g", kurzbeschreibung: `${HONIGSORTEN.length} Sorten Bio-Honig aus dem Schwarzwald im großen Glas.`, auswahl: "Sorte" },
+};
+
 // Bezeichnung und Einsatz laut aleppo-pure.de: Classic 12 %, Balance 20 %, Active 35 % Lorbeeröl.
 const ALEPPO_SORTE: Record<number, { name: string; fuer: string }> = {
   12: { name: "Classic", fuer: "wirkt klärend und entfettend, passt zu fettiger Haut und fettigen Haaren und ist auch ein Allrounder im Haushalt" },
@@ -65,8 +100,8 @@ const aleppo = (prozent: number, vk: number, gruppenanteil: number): Produkt => 
   vereinsedition: false,
   herkunft: "nach traditionellem Aleppo-Verfahren gesiedet",
   warenart: "kosmetik",
-  inhalt: "1 Stück",
-  grundpreis: { text: "Gewicht je Stück wird noch ergänzt" },
+  inhalt: "1 Stück à 200 g",
+  grundpreis: { menge: 200, einheit: "g" },
   mwstSatz: 19,
   hersteller: HERSTELLER_ALEPPO,
   inhaltsstoffe: "Olea Europaea Fruit Oil, Laurus Nobilis Fruit Oil, Sodium Hydroxide, Aqua",
@@ -130,7 +165,7 @@ const schlappen = (id: string, name: string, vk: number, kurzbeschreibung: strin
   id,
   name,
   kurzbeschreibung,
-  beschreibung: `${kurzbeschreibung} Leicht, wasserfest und schnell trocken – für Schwimmbad, die Dusche nach dem Training und den Sommer. In der Vereinsedition mit eurem Logo auf dem Riemen. Bestellt die Kontaktperson eurer Gruppe gesammelt im Dashboard – nicht über die Bestell-Links.`,
+  beschreibung: `${kurzbeschreibung} Unisex-Badeschlappen aus 100 % PVC, wasserfest und schnell trocken – für Schwimmbad, die Dusche nach dem Training und den Sommer. In der Vereinsedition mit eurem Logo auf dem Riemen (beide Schuhe mit gleichem Motiv, Druckfläche 65 × 55 mm). Größen 36 bis 47, Sohle und Riemen in Weiß, Schwarz, Grün, Rosa, Rot, Blau oder Orange. Bestellt die Kontaktperson eurer Gruppe gesammelt im Dashboard – nicht über die Bestell-Links.`,
   vk,
   gruppenanteil: 5.0,
   kategorie: "Non-Food",
@@ -138,11 +173,11 @@ const schlappen = (id: string, name: string, vk: number, kurzbeschreibung: strin
   icon: "schlappen",
   vereinsedition: true,
   nurKontaktperson: true,
-  herkunft: HERKUNFT_OFFEN,
+  herkunft: "bedruckt von WIRmachenDRUCK in Backnang",
   warenart: "sonstiges",
-  inhalt: "1 Paar",
+  inhalt: "1 Paar, Größe 36 bis 47",
   mwstSatz: 19,
-  hersteller: PLATZHALTER_HERSTELLER,
+  hersteller: HERSTELLER_SCHLAPPEN,
 });
 
 // sorte = Angaben der Rösterei (Bohnen, Herkunft, Geschmack, Intensität). Alle Kaffees sind Bio-zertifiziert (DE-ÖKO-007).
@@ -168,6 +203,9 @@ const kaffee = (id: string, name: string, inhalt: string, gramm: number, vk: num
 });
 
 const SORTIMENT: Produkt[] = [
+  ...HONIGSORTEN.map((s) => honigSorte(200, s)),
+  ...HONIGSORTEN.map((s) => honigSorte(420, s)),
+  // Ohne Sorte (bis Nov. 2026), bleiben für alte Bestellungen
   honig("honig-200", "Einzelhonig 200 g", "1 Glas à 200 g", 200, 8.5, 2.0, "Ein Glas Bio-Honig aus dem Schwarzwald – die kleine Freude.", "Ein Glas Bio-Honig der kleinen Schwarzwaldimkerei aus Bad Wildbad, naturbelassen und aus eigener Imkerei. Honig ist praktisch unbegrenzt haltbar und ein Mitbringsel, das fast immer passt."),
   honig("honig-420", "Einzelhonig 420 g", "1 Glas à 420 g", 420, 13.0, 3.0, "Das große Glas Bio-Honig aus dem Schwarzwald.", "Das große Glas für alle, die täglich Honig essen. Bio-Honig der kleinen Schwarzwaldimkerei aus Bad Wildbad, naturbelassen und aus eigener Imkerei. Praktisch unbegrenzt haltbar."),
   honig("schwarzwald-duo-klein", "Schwarzwald-Duo klein", "2 Gläser à 200 g", 400, 16.4, 4.5, "Zwei kleine Gläser Schwarzwald-Honig im Set.", "Zwei Gläser à 200 g Bio-Honig aus dem Schwarzwald im Set. Zum Vergleichen, Teilen oder Verschenken."),
@@ -425,6 +463,8 @@ const AUSGELAUFEN: Produkt[] = ([
 
 // Okt. 2026 aus dem Katalog genommen. Bleiben für alte Bestellungen, Packlisten und Rechnungen.
 const AUS_DEM_KATALOG = new Set([
+  "honig-200",
+  "honig-420",
   "saatbomben",
   "badeschlappen-vollflaechig",
   "saatgeschwister-balkongemuese",
@@ -472,6 +512,10 @@ const FOTOS: Record<string, string[]> = {
   "saatgut-basilikum": ["/produkte/saatgut-basilikum-1.jpg", "/produkte/saatgut-basilikum-2.jpg"],
   "saatgut-sonnenblume": ["/produkte/saatgut-sonnenblume-1.jpg", "/produkte/saatgut-sonnenblume-2.jpg"],
 };
+for (const s of HONIGSORTEN) {
+  FOTOS[`honig-200-${s.key}`] = FOTOS["honig-200"];
+  FOTOS[`honig-420-${s.key}`] = FOTOS["honig-420"];
+}
 const mitFotos = (p: Produkt): Produkt => (FOTOS[p.id] ? { ...p, bilder: FOTOS[p.id] } : p);
 
 export const PRODUKTE: Produkt[] = [
@@ -505,3 +549,26 @@ export function istBestellbar(id: string): boolean {
   const p = getProdukt(id);
   return !!p && imKatalog(p);
 }
+
+// ---------- Varianten (z. B. Honigsorten) ----------
+// Alle Katalog-Produkte derselben Variantengruppe, in Sortiment-Reihenfolge.
+export function varianten(p: Produkt): Produkt[] {
+  return p.variantengruppe ? KATALOG.filter((v) => v.variantengruppe === p.variantengruppe) : [p];
+}
+
+// Ein Eintrag je Gruppe: das erste Produkt, mit Name und Kurzbeschreibung der Gruppe und dem günstigsten Preis.
+// Für Katalog, Startseite, Rechner und Produktzahlen. Bestellt werden weiter die einzelnen Sorten (KATALOG).
+function gruppenEintrag(p: Produkt): Produkt {
+  const g = p.variantengruppe ? VARIANTENGRUPPEN[p.variantengruppe] : undefined;
+  if (!g) return p;
+  const alle = varianten(p);
+  const guenstigste = alle.reduce((a, b) => (b.vk < a.vk ? b : a));
+  return { ...p, name: g.name, kurzbeschreibung: g.kurzbeschreibung, vk: guenstigste.vk, gruppenanteil: Math.min(...alle.map((v) => v.gruppenanteil)) };
+}
+
+export const KATALOG_ANZEIGE: Produkt[] = KATALOG.filter(
+  (p, i) => !p.variantengruppe || KATALOG.findIndex((v) => v.variantengruppe === p.variantengruppe) === i,
+).map(gruppenEintrag);
+
+// Hat die Gruppe Preise in mehreren Höhen? Dann zeigt die Karte „ab …“.
+export const preisAb = (p: Produkt) => varianten(p).some((v) => v.vk !== varianten(p)[0].vk);

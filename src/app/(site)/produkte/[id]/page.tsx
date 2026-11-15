@@ -6,7 +6,7 @@ import { ProduktGalerie } from "@/components/ProduktGalerie";
 import { ProduktKarte } from "@/components/ProduktKarte";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, Container } from "@/components/ui/misc";
-import { getProdukt, imKatalog, KATALOG, PRODUKTE } from "@/data/produkte";
+import { getProdukt, imKatalog, KATALOG_ANZEIGE, PRODUKTE, VARIANTENGRUPPEN, varianten } from "@/data/produkte";
 import type { Produkt } from "@/data/types";
 import { grundpreisText } from "@/lib/berechnungen";
 import { MARKT_ANTEIL, VEREINSEDITION_MIN_MENGE } from "@/lib/brand";
@@ -39,8 +39,12 @@ export default async function ProduktDetail({ params }: Props) {
   const plattform = produkt.vk - produkt.gruppenanteil;
   const anteilProzent = Math.round((produkt.gruppenanteil / produkt.vk) * 100);
   const grundpreis = grundpreisText(produkt);
-  const aehnlich = KATALOG.filter((p) => p.id !== produkt.id && p.kategorie === produkt.kategorie).slice(0, 3);
-  const weitere = aehnlich.length ? aehnlich : KATALOG.filter((p) => p.id !== produkt.id).slice(0, 3);
+  // Andere Produkte; Sorten derselben Gruppe stehen schon in der Sorten-Auswahl
+  const anderes = (p: Produkt) => p.id !== produkt.id && (!produkt.variantengruppe || p.variantengruppe !== produkt.variantengruppe);
+  const aehnlich = KATALOG_ANZEIGE.filter((p) => anderes(p) && p.kategorie === produkt.kategorie).slice(0, 3);
+  const weitere = aehnlich.length ? aehnlich : KATALOG_ANZEIGE.filter(anderes).slice(0, 3);
+  const sorten = imKatalog(produkt) ? varianten(produkt) : [];
+  const gruppe = produkt.variantengruppe ? VARIANTENGRUPPEN[produkt.variantengruppe] : undefined;
 
   return (
     <Container className="py-8 sm:py-12">
@@ -91,6 +95,28 @@ export default async function ProduktDetail({ params }: Props) {
             </p>
           )}
           <p className="mt-3 text-lg text-ink-muted">{produkt.kurzbeschreibung}</p>
+          {gruppe && sorten.length > 1 && (
+            <nav aria-label={`${gruppe.auswahl} wählen`} className="mt-5">
+              <p className="text-sm font-semibold">{gruppe.auswahl}: {produkt.variante}</p>
+              <ul className="mt-2 flex flex-wrap gap-2">
+                {sorten.map((v) => (
+                  <li key={v.id}>
+                    <Link
+                      href={`/produkte/${v.id}`}
+                      aria-current={v.id === produkt.id ? "page" : undefined}
+                      className={
+                        v.id === produkt.id
+                          ? "inline-block rounded-full border border-primary bg-primary-soft px-3 py-1.5 text-sm font-semibold"
+                          : "inline-block rounded-full border border-line bg-surface px-3 py-1.5 text-sm hover:border-primary"
+                      }
+                    >
+                      {v.variante} <span className="tabular text-ink-muted">{euro(v.vk)}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
           <p className="mt-4 flex items-center gap-2 text-fliess font-medium">
             <MapPin className="size-4 text-primary" aria-hidden /> {produkt.herkunft}
           </p>

@@ -54,7 +54,7 @@ const sammelBestellung = async (code: string) => {
     new Request("http://localhost/api", {
       method: "POST",
       headers: { "content-type": "application/json", "x-forwarded-for": `203.0.113.${++ipNr}` },
-      body: JSON.stringify({ teilnehmer, name: "Oma Erna", email: "erna@example.org", positionen: [{ produktId: "honig-200", menge: 1 }], [HONIGTOPF]: "", [DAUER]: 20_000 }),
+      body: JSON.stringify({ teilnehmer, name: "Oma Erna", email: "erna@example.org", positionen: [{ produktId: "honig-200-wildbluete", menge: 1 }], [HONIGTOPF]: "", [DAUER]: 20_000 }),
     }),
     params({ code }),
   );
@@ -240,7 +240,7 @@ describe("Notizen", () => {
 
   it("werden mit der Aktion nach der Löschfrist gelöscht", async () => {
     const { aktion } = await aktionAnlegen(neueAktion());
-    await bestellungSpeichern({ code: aktion.code, besteller: { name: "Oma", email: "o@example.org" }, positionen: [{ produktId: "honig-200", menge: 1 }], quelle: "haustuer", teilnehmerId: (await person(aktion.code)).id });
+    await bestellungSpeichern({ code: aktion.code, besteller: { name: "Oma", email: "o@example.org" }, positionen: [{ produktId: "honig-200-wildbluete", menge: 1 }], quelle: "haustuer", teilnehmerId: (await person(aktion.code)).id });
     await notizPost(json("/x", "POST", { typ: "absprache", text: "Kim holt selbst ab" }), params({ code: aktion.code }));
     await patch(aktion.code, { status: "storniert" });
     await loeschfristAnwenden(new Date(Date.now() + 100 * TAG_MS));

@@ -54,7 +54,7 @@ const neueAktion = (): NeueAktionDaten => ({
 // Bestätigte Online-Bestellung mit 2× Honig
 async function bestaetigteBestellung() {
   const { aktion } = await aktionAnlegen(neueAktion());
-  const { zugriffsToken } = await bestellungSpeichern({ code: aktion.code, teilnehmerId: (await person(aktion.code)).id, besteller, positionen: [{ produktId: "honig-200", menge: 2 }], quelle: "sammellink" });
+  const { zugriffsToken } = await bestellungSpeichern({ code: aktion.code, teilnehmerId: (await person(aktion.code)).id, besteller, positionen: [{ produktId: "honig-200-wildbluete", menge: 2 }], quelle: "sammellink" });
   await bestellungBestaetigen(zugriffsToken);
   mails.mockClear();
   return { code: aktion.code, token: zugriffsToken };
@@ -103,12 +103,12 @@ describe("Bestellung ändern", () => {
     const vorher = await kennzahlen(code);
     expect(vorher.dashboard.artikel).toBe(2);
 
-    const neu = [{ produktId: "honig-200", menge: 1 }, { produktId: "honig-420", menge: 4 }];
+    const neu = [{ produktId: "honig-200-wildbluete", menge: 1 }, { produktId: "honig-420-wildbluete", menge: 4 }];
     const { bestellung, vorher: alt } = await bestellungAendern(token, neu);
-    expect(alt).toEqual([{ produktId: "honig-200", menge: 2 }]);
+    expect(alt).toEqual([{ produktId: "honig-200-wildbluete", menge: 2 }]);
     expect(bestellung.positionen).toEqual(neu);
     expect(bestellung.aenderungen).toHaveLength(1);
-    expect(bestellung.aenderungen[0]).toMatchObject({ art: "geaendert", vorher: [{ produktId: "honig-200", menge: 2 }], nachher: neu });
+    expect(bestellung.aenderungen[0]).toMatchObject({ art: "geaendert", vorher: [{ produktId: "honig-200-wildbluete", menge: 2 }], nachher: neu });
 
     const nachher = await kennzahlen(code);
     expect(nachher.dashboard.artikel).toBe(5);
@@ -126,27 +126,27 @@ describe("Bestellung ändern", () => {
     const { code, token } = await bestaetigteBestellung();
     await bestellschlussVorbei(code);
 
-    const fehler = await ablehnung(bestellungAendern(token, [{ produktId: "honig-200", menge: 5 }]), 409);
+    const fehler = await ablehnung(bestellungAendern(token, [{ produktId: "honig-200-wildbluete", menge: 5 }]), 409);
     expect(fehler.message).toContain("Änderungen bitte direkt mit TSV Ändern klären");
     await ablehnung(bestellungStornieren(token), 409);
 
     const ansicht = (await (await bestellungGet(new Request("http://localhost"), p(token))).json()) as EigeneBestellung;
     expect(ansicht.zustand).toBe("bestaetigt");
     expect(ansicht.aenderbar).toBe(false);
-    expect(ansicht.bestellung.positionen).toEqual([{ produktId: "honig-200", menge: 2 }]);
+    expect(ansicht.bestellung.positionen).toEqual([{ produktId: "honig-200-wildbluete", menge: 2 }]);
     expect((await kennzahlen(code)).dashboard.artikel).toBe(2);
   });
 
   it("unbestätigte Bestellungen lassen sich nicht ändern", async () => {
     const { aktion } = await aktionAnlegen(neueAktion());
-    const { zugriffsToken } = await bestellungSpeichern({ code: aktion.code, teilnehmerId: (await person(aktion.code)).id, besteller, positionen: [{ produktId: "honig-200", menge: 1 }], quelle: "sammellink" });
-    await ablehnung(bestellungAendern(zugriffsToken, [{ produktId: "honig-200", menge: 3 }]), 409);
+    const { zugriffsToken } = await bestellungSpeichern({ code: aktion.code, teilnehmerId: (await person(aktion.code)).id, besteller, positionen: [{ produktId: "honig-200-wildbluete", menge: 1 }], quelle: "sammellink" });
+    await ablehnung(bestellungAendern(zugriffsToken, [{ produktId: "honig-200-wildbluete", menge: 3 }]), 409);
     await ablehnung(bestellungStornieren(zugriffsToken), 409);
   });
 
   it("unveränderte Auswahl erzeugt keinen Protokolleintrag und keine Mails", async () => {
     const { code, token } = await bestaetigteBestellung();
-    const res = await bestellungPatch(anfrage("PATCH", { positionen: [{ produktId: "honig-200", menge: 2 }] }), p(token));
+    const res = await bestellungPatch(anfrage("PATCH", { positionen: [{ produktId: "honig-200-wildbluete", menge: 2 }] }), p(token));
     expect(res.status).toBe(200);
     expect(mails).not.toHaveBeenCalled();
     const ansicht = (await (await bestellungGet(new Request("http://localhost"), p(token))).json()) as EigeneBestellung;
@@ -177,17 +177,17 @@ describe("Bestellung stornieren", () => {
 
     // nach Storno weder erneut stornieren noch ändern
     await ablehnung(bestellungStornieren(token), 409);
-    await ablehnung(bestellungAendern(token, [{ produktId: "honig-200", menge: 1 }]), 409);
+    await ablehnung(bestellungAendern(token, [{ produktId: "honig-200-wildbluete", menge: 1 }]), 409);
   });
 });
 
 describe("Ablauf über die API-Routen", () => {
   it("PATCH ersetzt die Positionen, schickt aktualisierte Bestätigung und Hinweis ans Team", async () => {
     const { token } = await bestaetigteBestellung();
-    const res = await bestellungPatch(anfrage("PATCH", { positionen: [{ produktId: "honig-200", menge: 3 }] }), p(token));
+    const res = await bestellungPatch(anfrage("PATCH", { positionen: [{ produktId: "honig-200-wildbluete", menge: 3 }] }), p(token));
     expect(res.status).toBe(200);
     const antwort = (await res.json()) as EigeneBestellung;
-    expect(antwort.bestellung.positionen).toEqual([{ produktId: "honig-200", menge: 3 }]);
+    expect(antwort.bestellung.positionen).toEqual([{ produktId: "honig-200-wildbluete", menge: 3 }]);
     expect(antwort.werte.artikel).toBe(3);
     expect(JSON.stringify(antwort)).not.toContain(besteller.email);
 
@@ -203,7 +203,7 @@ describe("Ablauf über die API-Routen", () => {
 
   it("PATCH prüft die Positionen wie der Sammel-Link (Mengen 1–20, bekannte Produkte)", async () => {
     const { token } = await bestaetigteBestellung();
-    for (const positionen of [[], [{ produktId: "honig-200", menge: 21 }], [{ produktId: "gibtsnicht", menge: 1 }], "quatsch"]) {
+    for (const positionen of [[], [{ produktId: "honig-200-wildbluete", menge: 21 }], [{ produktId: "gibtsnicht", menge: 1 }], "quatsch"]) {
       const res = await bestellungPatch(anfrage("PATCH", { positionen }), p(token));
       expect(res.status).toBe(400);
     }
@@ -226,7 +226,7 @@ describe("Ablauf über die API-Routen", () => {
     for (const token of ["z".repeat(24), "kurz", "../../admin"]) {
       for (const res of [
         await bestellungGet(new Request("http://localhost"), p(token)),
-        await bestellungPatch(anfrage("PATCH", { positionen: [{ produktId: "honig-200", menge: 1 }] }), p(token)),
+        await bestellungPatch(anfrage("PATCH", { positionen: [{ produktId: "honig-200-wildbluete", menge: 1 }] }), p(token)),
         await bestellungDelete(anfrage("DELETE"), p(token)),
       ]) {
         expect(res.status).toBe(404);

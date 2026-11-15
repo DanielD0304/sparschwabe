@@ -18,7 +18,7 @@ export type KontaktArt = "kontakt" | "rueckruf" | "musterpaket";
 const ARTEN: { art: KontaktArt; titel: string; text: string }[] = [
   { art: "kontakt", titel: "Nachricht schreiben", text: "Fragen zu Ablauf, Produkten oder Abrechnung" },
   { art: "rueckruf", titel: "Rückruf vereinbaren", text: "Wir rufen dich an – kurz und unverbindlich" },
-  { art: "musterpaket", titel: "Musterpaket anfordern", text: "Produkte vorher anschauen, z. B. für den Elternabend" },
+  { art: "musterpaket", titel: "Musterpaket anfordern", text: "Produkte vorher anschauen, z. B. für den Elternabend – zum Preis ohne Gruppenanteil" },
 ];
 
 type Felder = {
@@ -176,6 +176,10 @@ export function KontaktFormular({ startArt = "kontakt" }: { startArt?: KontaktAr
               {art === "musterpaket" && (
                 <fieldset className="space-y-4 rounded-feld border border-line p-4">
                   <legend className="px-1 font-semibold">Wohin sollen wir das Musterpaket schicken?</legend>
+                  <p className="text-fliess text-ink-muted">
+                    Das Musterpaket ist kostenpflichtig: Ihr zahlt je Produkt nur unseren Preis, also den Verkaufspreis ohne den Anteil für eure
+                    Kasse. Welche Produkte hineinkommen, schreibst du uns unten bei „Worum geht es?“.
+                  </p>
                   <Feld id="k-strasse" label="Straße und Hausnummer" fehler={fehler.strasse}>
                     <Input value={f.strasse} onChange={(e) => set("strasse", e.target.value)} autoComplete="shipping street-address" maxLength={120} />
                   </Feld>
