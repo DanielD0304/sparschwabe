@@ -21,13 +21,13 @@ Wir erheben nur die Daten, die für eine Aktion, eine Bestellung oder deine Anfr
 
 Name, E-Mail-Adresse, Telefonnummer und Lieferadresse der Kontaktperson, Name und Art der Gruppe, Postleitzahl, Projekt und Ziel der Aktion sowie der Zeitpunkt der Bestätigungen (volljährige Kontaktperson; bei Schulklassen und Abschlussjahrgängen: Schulleitung informiert). Wir brauchen diese Angaben, um die Aktion durchzuführen, die Ware an die Kontaktperson zu liefern und mit der Gruppe abzurechnen. Absprachen mit der Kontaktperson (z. B. zum Liefertermin) halten wir intern als kurze Notiz fest.
 
-Rechtsgrundlage: [Platzhalter: z. B. Art. 6 Abs. 1 lit. b DSGVO]
+Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Durchführung der Aktion und Abrechnung mit der Gruppe).
 
 ### Teilnehmende
 
 Teilnehmende tragen sich nur mit Vorname und Anfangsbuchstaben des Nachnamens ein (z. B. „Ben M.“). Minderjährige haben bei uns keine eigenen Konten und keine E-Mail-Adressen. Auf öffentlichen Seiten erscheint nur die Zahl der Teilnehmenden, keine Namensliste.
 
-Rechtsgrundlage: [Platzhalter]
+Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse der Gruppe und von uns, die Bestellungen den Teilnehmenden zuzuordnen und die Ware richtig zu übergeben).
 
 ### Bestellungen
 
@@ -35,13 +35,13 @@ Name und E-Mail-Adresse der bestellenden Person sowie die bestellten Produkte. D
 
 Nicht bestätigte Bestellungen verfallen und werden gelöscht.
 
-Rechtsgrundlage: [Platzhalter: z. B. Art. 6 Abs. 1 lit. b DSGVO]
+Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Abwicklung der Bestellung).
 
 ### Empfehlungsprogramm
 
 Wenn du dich als werbende Person anmeldest: Name, E-Mail-Adresse, Zeitpunkt der Bestätigung, dass du volljährig bist, und dein Empfehlungscode. Legt eine Gruppe mit deinem Code eine Aktion an, speichern wir die Zuordnung. Du siehst über deinen persönlichen Link nur den Namen der Gruppe, den Stand der Aktion und deine Prämie – keine Kontaktdaten der Gruppe. Die Kontaktperson der Gruppe erfährt nicht, wer sie empfohlen hat. Für die Auszahlung (bar oder per Überweisung) melden wir uns per E-Mail bei dir; Bankdaten erfassen wir nicht über die Website.
 
-Rechtsgrundlage: [Platzhalter: z. B. Art. 6 Abs. 1 lit. b DSGVO]
+Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Teilnahme am Empfehlungsprogramm und Auszahlung der Prämie).
 
 ### Kontaktformular, Rückruf, Musterpaket, Hersteller & Partner
 
@@ -52,13 +52,13 @@ Rechtsgrundlage: [Platzhalter: z. B. Art. 6 Abs. 1 lit. b DSGVO]
 
 Wir nutzen diese Angaben nur, um deine Anfrage zu bearbeiten (z. B. dich anzurufen oder das Musterpaket zu verschicken). Unser Team vermerkt dazu intern einen Bearbeitungsstand, ggf. ein Datum zur Wiedervorlage und eine kurze Notiz.
 
-Rechtsgrundlage: [Platzhalter]
+Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Bearbeitung deiner Anfrage, auch vor einem Vertrag) und lit. f DSGVO (berechtigtes Interesse an der Beantwortung von Anfragen).
 
 ### Technischer Betrieb
 
-Beim Aufruf der Website verarbeitet unser Hoster technisch notwendige Daten (z. B. IP-Adresse, Zeitpunkt, aufgerufene Seite). Zum Schutz vor Missbrauch zählen wir Anfragen je IP-Adresse für kurze Zeit (Rate-Limit); diese Zähler verfallen nach spätestens einer Stunde.
+Beim Aufruf der Website verarbeiten wir und unser Dienstleister Cloudflare (siehe Abschnitt 4) technisch notwendige Daten (z. B. IP-Adresse, Zeitpunkt, aufgerufene Seite). Zum Schutz vor Missbrauch zählen wir Anfragen je IP-Adresse für kurze Zeit (Rate-Limit); diese Zähler verfallen nach spätestens einer Stunde.
 
-Rechtsgrundlage: [Platzhalter: z. B. Art. 6 Abs. 1 lit. f DSGVO, berechtigtes Interesse an einem sicheren Betrieb]
+Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einem sicheren und stabilen Betrieb der Website).
 
 ### Cookies und Speicher im Browser
 
@@ -66,11 +66,12 @@ Rechtsgrundlage: [Platzhalter: z. B. Art. 6 Abs. 1 lit. f DSGVO, berechtigtes In
 
 Damit du deinen Link nicht neu suchen musst, merkt sich dein Browser (lokaler Speicher) auf diesem Gerät den Verwaltungslink deiner Aktion bzw. deinen persönlichen Bestell-Link nach dem Eintragen über den Mitmachen-Link. Diese Angaben verlassen dein Gerät nicht; du kannst sie jederzeit über die Browser-Einstellungen löschen.
 
-Rechtsgrundlage: [Platzhalter: z. B. § 25 Abs. 2 Nr. 2 TDDDG]
+Rechtsgrundlage: § 25 Abs. 2 Nr. 2 TDDDG (technisch erforderlich); die anschließende Verarbeitung beruht auf Art. 6 Abs. 1 lit. f DSGVO.
 
 ## 4. Empfänger und Auftragsverarbeiter
 
-- Hosting und Datenbank: [Platzhalter: Anbieter, Sitz, Serverstandort]
+- Hosting und Datenbank: Die Website läuft auf einem eigenen Server (Raspberry Pi) in [Platzhalter: Standort, z. B. Ort in Deutschland]. Die Datenbank liegt auf demselben Server.
+- Weiterleitung des Datenverkehrs: Cloudflare (Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, USA; für den EWR: Cloudflare Germany GmbH). Der Datenverkehr läuft verschlüsselt über Cloudflare zu unserem Server (Cloudflare Tunnel). Cloudflare verarbeitet dabei technisch notwendige Verbindungsdaten wie die IP-Adresse. Cloudflare ist nach dem EU-US Data Privacy Framework zertifiziert [Platzhalter: vor Veröffentlichung prüfen].
 - E-Mail-Versand: [Platzhalter: Anbieter, Sitz]
 - Die Kontaktperson der jeweiligen Gruppe erhält die Bestelldaten ihrer Aktion.
 
@@ -82,7 +83,7 @@ Mit den Dienstleistern bestehen Verträge zur Auftragsverarbeitung. [Platzhalter
 - Anfragen (Nachricht, Rückruf, Musterpaket, Hersteller & Partner): Löschung {{LOESCHFRIST_TAGE}} Tage nach der letzten Bearbeitung; ist eine spätere Wiedervorlage vereinbart, erst danach.
 - Empfehlungsprogramm: Name und E-Mail-Adresse löschen wir {{LOESCHFRIST_TAGE}} Tage nach der letzten Aktivität (Anmeldung, Abschluss einer geworbenen Aktion oder Auszahlung), sobald keine Aktion mehr läuft und keine Prämie mehr offen ist. Übrig bleiben die Beträge der Prämien ohne Personenbezug.
 - Nicht bestätigte Bestellungen: Löschung nach Ablauf des Bestätigungslinks.
-- [Platzhalter: gesetzliche Aufbewahrungspflichten, z. B. für Rechnungen]
+- Rechnungen und Buchungsbelege: Diese bewahren wir wegen gesetzlicher Aufbewahrungspflichten (§ 147 AO, § 257 HGB) für die vorgeschriebene Zeit auf, auch wenn sie Namen und Anschriften enthalten. Rechtsgrundlage ist Art. 6 Abs. 1 lit. c DSGVO.
 
 ## 6. Deine Rechte
 
