@@ -478,6 +478,9 @@ const AUS_DEM_KATALOG = new Set([
 // Produktfotos (Dateien unter public/produkte/, Format siehe README „Produktfotos“). Das erste Foto ist das Hauptbild.
 // Quelle: Pflanzen-Sortiment von Saatgeschwister / Die Stadtgärtner, aufbereitet auf 4:3.
 const FOTOS: Record<string, string[]> = {
+  // Badeschlappen (WIRmachenDRUCK): Hauptbild mit Abi-Beispielmotiv statt des Demo-Logos der Druckerei, dazu Farben und Sohle
+  "badeschlappen-riemen": ["/produkte/badeschlappen-1.jpg", "/produkte/badeschlappen-2.jpg", "/produkte/badeschlappen-3.jpg"],
+  "badeschlappen-vollflaechig": ["/produkte/badeschlappen-1.jpg", "/produkte/badeschlappen-2.jpg", "/produkte/badeschlappen-3.jpg"],
   // Honig: Fotos der Imkerei (die-kleine-schwarzwaldimkerei.de), 420-g-Glas und Gläser-Stapel
   "honig-200": ["/produkte/honig-schwarzwald-1.jpg"],
   "honig-420": ["/produkte/honig-420-1.jpg", "/produkte/honig-schwarzwald-1.jpg"],
