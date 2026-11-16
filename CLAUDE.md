@@ -4,7 +4,9 @@ Diese Datei gehört ins Wurzelverzeichnis des Repositories. Claude Code liest si
 
 ## Was Sparschwabe ist
 
-Fundraising-Plattform für Vereine, Schulklassen und Abschlussjahrgänge. Gruppen verkaufen Produkte im Bekanntenkreis vor; je Artikel bleibt ein fester Gruppenanteil (derzeit 5 €) bei der Gruppe.
+Fundraising-Plattform für Vereine, Schulklassen und Abschlussjahrgänge. Gruppen verkaufen Produkte im Bekanntenkreis vor; je Artikel bleibt ein Gruppenanteil je Produkt (`gruppenanteil` in `src/data/produkte.ts`) bei der Gruppe.
+
+Was als Nächstes kommt und warum: `docs/roadmap.md` und die Issues im Repository.
 
 Ablauf einer Aktion:
 
