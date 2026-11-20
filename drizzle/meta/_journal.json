@@ -113,6 +113,13 @@
       "when": 1793048045647,
       "tag": "0015_dashboard_passwort",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1795178903380,
+      "tag": "0016_admin_geraet_merken",
+      "breakpoints": true
     }
   ]
 }

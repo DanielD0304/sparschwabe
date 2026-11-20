@@ -31,6 +31,7 @@ import {
   nutzerZurSitzung,
   protokollLaden,
   sitzungErzeugen,
+  sitzungPruefen,
 } from "@/server/adminKonten";
 import { db } from "@/server/db";
 import { sendeMailSicher } from "@/server/mail";
@@ -128,6 +129,41 @@ describe("Anmeldung per E-Mail-Link", () => {
     expect(cookie).toContain(`${ADMIN_COOKIE}=`);
     expect(cookie.toLowerCase()).toContain("httponly");
     expect((await bestaetigenPost(json("/api/admin/login/bestaetigen", "POST", { t: schluessel }))).status).toBe(401);
+  });
+
+  it("„Gerät merken“: Sitzung gilt 30 Tage und verlängert sich bei Nutzung, ohne Häkchen bleibt es bei 8 Stunden", async () => {
+    const n = await nutzerAnlegen({ name: "Gerd Gerät", email: "gerd@team.example.org", rolle: "team" });
+    const jetzt = new Date();
+    const tag = 24 * 60 * MIN;
+
+    const ohne = await anmeldelinkAnfordern("gerd@team.example.org", jetzt);
+    const kurz = (await anmeldelinkEinloesen(ohne!.schluessel, jetzt)).sitzung;
+    expect(kurz.ablauf.getTime() - jetzt.getTime()).toBe(8 * 60 * MIN);
+    expect((await sitzungPruefen(kurz.wert, jetzt))?.verlaengertBis).toBeNull();
+
+    const mit = await anmeldelinkAnfordern("gerd@team.example.org", jetzt);
+    const lang = (await anmeldelinkEinloesen(mit!.schluessel, jetzt, true)).sitzung;
+    expect(lang.ablauf.getTime() - jetzt.getTime()).toBe(30 * tag);
+    // Am selben Tag keine Verlängerung (kein Schreiben bei jedem Klick)
+    expect((await sitzungPruefen(lang.wert, new Date(jetzt.getTime() + 60 * MIN)))?.verlaengertBis).toBeNull();
+    // Nach 20 Tagen Nutzung wieder volle 30 Tage …
+    const spaeter = new Date(jetzt.getTime() + 20 * tag);
+    const p = await sitzungPruefen(lang.wert, spaeter);
+    expect(p?.nutzer.id).toBe(n.id);
+    expect(p?.verlaengertBis?.getTime()).toBe(spaeter.getTime() + 30 * tag);
+    expect(await nutzerZurSitzung(lang.wert, new Date(spaeter.getTime() + 29 * tag))).not.toBeNull();
+    // … ohne Nutzung läuft sie ab
+    expect(await sitzungPruefen(lang.wert, new Date(spaeter.getTime() + 30 * tag + 1))).toBeNull();
+  });
+
+  it("Einlösen mit merken: true setzt ein Cookie für 30 Tage", async () => {
+    await nutzerAnlegen({ name: "Mo Merken", email: "mo@team.example.org", rolle: "team" });
+    await loginPost(json("/api/admin/login", "POST", { email: "mo@team.example.org" }));
+    const schluessel = new URL(mails.mock.calls[0][0].text.match(/https?:\/\/\S+/)![0]).searchParams.get("t")!;
+    const res = await bestaetigenPost(json("/api/admin/login/bestaetigen", "POST", { t: schluessel, merken: true }));
+    expect(res.status).toBe(200);
+    const ablauf = new Date(/expires=([^;]+)/i.exec(res.headers.get("set-cookie") ?? "")![1]);
+    expect(ablauf.getTime() - Date.now()).toBeGreaterThan(29 * 24 * 60 * MIN);
   });
 
   it("Abmelden löscht die Sitzung", async () => {

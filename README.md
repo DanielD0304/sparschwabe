@@ -280,7 +280,9 @@ Jedes Teammitglied hat ein eigenes Konto (Tabelle `admin_nutzer`). Ein Passwort 
 1. `/admin/login` → E-Mail-Adresse eingeben → Mail mit Anmeldelink (15 Minuten gültig, nur einmal verwendbar).
    Lokal ohne SMTP liegt die Mail in `postausgang/`.
 2. Link öffnen → „Jetzt anmelden“ (erst der Klick löst den Link ein, damit Mail-Scanner ihn nicht verbrauchen).
-3. Die Sitzung gilt 8 Stunden und liegt in der Datenbank (`admin_sitzungen`). „Abmelden“ löscht sie.
+3. Die Sitzung gilt 8 Stunden und liegt in der Datenbank (`admin_sitzungen`). „Abmelden“ löscht sie. Mit
+   „Dieses Gerät merken“ (beim Anmelden vorausgewählt) gilt sie 30 Tage und verlängert sich bei Nutzung
+   (`GERAET_MERKEN_TAGE` in `src/lib/adminAuth.ts`); ein Admin kann unter „Team“ alle Sitzungen einer Person beenden.
 
 | Rolle | Darf |
 |---|---|

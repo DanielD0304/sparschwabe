@@ -202,6 +202,8 @@ export const adminSitzungen = pgTable(
     hash: text("hash").primaryKey(),
     nutzerId: text("nutzer_id").notNull().references(() => adminNutzer.id, { onDelete: "cascade" }),
     ablauf: timestamp("ablauf", { withTimezone: true }).notNull(),
+    // „Dieses Gerät merken“: Sitzung gilt GERAET_MERKEN_TAGE und verlängert sich bei Nutzung (src/lib/adminAuth.ts)
+    gemerkt: boolean("gemerkt").notNull().default(false),
     erstellt: timestamp("erstellt", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("admin_sitzungen_nutzer_idx").on(t.nutzerId), index("admin_sitzungen_ablauf_idx").on(t.ablauf)],

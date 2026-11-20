@@ -4,6 +4,8 @@
 
 export const ADMIN_COOKIE = "admin_sitzung";
 export const SITZUNG_STUNDEN = 8;
+// „Dieses Gerät merken“: so lange gilt die Sitzung ab der letzten Nutzung (höchstens einmal am Tag verlängert).
+export const GERAET_MERKEN_TAGE = 30;
 export const ANMELDELINK_MINUTEN = 15;
 
 // 32 Zufallsbytes als base64url. Alles andere (z. B. Cookies aus der Zeit mit gemeinsamem Passwort) ist ungültig.

@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { ADMIN_COOKIE, sitzungsFormat } from "@/lib/adminAuth";
-import { nutzerZurSitzung } from "@/server/adminKonten";
+import { ADMIN_COOKIE, cookieOptionen, sitzungsFormat } from "@/lib/adminAuth";
+import { sitzungPruefen } from "@/server/adminKonten";
 
 // Interner Bereich: ohne gültige Sitzung eines aktiven Kontos geht es zur Anmeldung.
 // Die API-Routen prüfen Sitzung und Rolle zusätzlich selbst (src/server/http.ts → adminPruefen).
@@ -9,8 +9,11 @@ export async function middleware(req: NextRequest) {
   if (pathname === "/admin/login") return NextResponse.next();
 
   const wert = req.cookies.get(ADMIN_COOKIE)?.value;
-  if (sitzungsFormat(wert) && (await nutzerZurSitzung(wert))) {
+  const sitzung = sitzungsFormat(wert) ? await sitzungPruefen(wert) : null;
+  if (sitzung) {
     const res = NextResponse.next();
+    // Gemerktes Gerät: Cookie läuft mit der verlängerten Sitzung mit
+    if (sitzung.verlaengertBis) res.cookies.set(ADMIN_COOKIE, wert!, cookieOptionen(sitzung.verlaengertBis));
     res.headers.set("Cache-Control", "no-store");
     res.headers.set("X-Robots-Tag", "noindex, nofollow");
     return res;
