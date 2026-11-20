@@ -4,7 +4,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { and, count, desc, eq, gt, isNull, lt, ne, sql } from "drizzle-orm";
 import { ADMIN_ROLLEN, type AdminNutzer, type AdminRolle, type ProtokollAktion, type ProtokollDaten, type TeamDaten } from "@/data/admin";
 import type { TeamKurz } from "@/data/api";
-import { ANMELDELINK_MINUTEN, SITZUNG_STUNDEN } from "@/lib/adminAuth";
+import { ANMELDELINK_MINUTEN, GERAET_MERKEN_TAGE, SITZUNG_STUNDEN } from "@/lib/adminAuth";
 import { neueId } from "@/lib/utils";
 import { db } from "./db";
 import { Ablehnung } from "./repo";
@@ -32,7 +32,8 @@ export async function anmeldelinkAnfordern(email: string, jetzt = new Date()): P
 }
 
 // Link einlösen: einmal verwendbar (atomar), nur innerhalb der Frist, nur für aktive Konten. Ergebnis ist eine neue Sitzung.
-export async function anmeldelinkEinloesen(schluessel: string, jetzt = new Date()) {
+// merken = „Dieses Gerät merken“: Sitzung gilt GERAET_MERKEN_TAGE statt SITZUNG_STUNDEN.
+export async function anmeldelinkEinloesen(schluessel: string, jetzt = new Date(), merken = false) {
   const d = await db();
   const [link] = await d
     .update(adminAnmeldelinks)
@@ -44,20 +45,40 @@ export async function anmeldelinkEinloesen(schluessel: string, jetzt = new Date(
   const [row] = await d.select().from(adminNutzer).where(and(eq(adminNutzer.id, link.nutzerId), eq(adminNutzer.aktiv, true)));
   if (!row) throw ungueltig;
   const nutzer = zuNutzer(row);
-  const sitzung = await sitzungErzeugen(nutzer.id, jetzt);
+  const sitzung = await sitzungErzeugen(nutzer.id, jetzt, merken);
   await protokollieren(nutzer, "angemeldet");
   return { nutzer, sitzung };
 }
 
 // ---------- Sitzungen ----------
 
-export async function sitzungErzeugen(nutzerId: string, jetzt = new Date()): Promise<{ wert: string; ablauf: Date }> {
+const MERKEN_MS = GERAET_MERKEN_TAGE * 86_400_000;
+
+export async function sitzungErzeugen(nutzerId: string, jetzt = new Date(), merken = false): Promise<{ wert: string; ablauf: Date }> {
   const d = await db();
   await d.delete(adminSitzungen).where(lt(adminSitzungen.ablauf, jetzt)); // abgelaufene wegräumen
   const wert = neuerSchluessel();
-  const ablauf = new Date(jetzt.getTime() + SITZUNG_STUNDEN * 3_600_000);
-  await d.insert(adminSitzungen).values({ hash: hash(wert), nutzerId, ablauf });
+  const ablauf = new Date(jetzt.getTime() + (merken ? MERKEN_MS : SITZUNG_STUNDEN * 3_600_000));
+  await d.insert(adminSitzungen).values({ hash: hash(wert), nutzerId, ablauf, gemerkt: merken });
   return { wert, ablauf };
+}
+
+// Für die Middleware: wie nutzerZurSitzung, verlängert aber gemerkte Sitzungen bei Nutzung wieder auf
+// GERAET_MERKEN_TAGE (höchstens einmal am Tag). verlaengertBis ist dann der neue Ablauf fürs Cookie.
+export async function sitzungPruefen(wert: string, jetzt = new Date()): Promise<{ nutzer: AdminNutzer; verlaengertBis: Date | null } | null> {
+  const d = await db();
+  const [row] = await d
+    .select({ n: adminNutzer, ablauf: adminSitzungen.ablauf, gemerkt: adminSitzungen.gemerkt })
+    .from(adminSitzungen)
+    .innerJoin(adminNutzer, eq(adminNutzer.id, adminSitzungen.nutzerId))
+    .where(and(eq(adminSitzungen.hash, hash(wert)), gt(adminSitzungen.ablauf, jetzt), eq(adminNutzer.aktiv, true)));
+  if (!row) return null;
+  let verlaengertBis: Date | null = null;
+  if (row.gemerkt && row.ablauf.getTime() < jetzt.getTime() + MERKEN_MS - 86_400_000) {
+    verlaengertBis = new Date(jetzt.getTime() + MERKEN_MS);
+    await d.update(adminSitzungen).set({ ablauf: verlaengertBis }).where(eq(adminSitzungen.hash, hash(wert)));
+  }
+  return { nutzer: zuNutzer(row.n), verlaengertBis };
 }
 
 // Gültige Sitzung eines aktiven Kontos → Nutzer, sonst null. Deaktivieren oder Widerrufen wirkt damit sofort.

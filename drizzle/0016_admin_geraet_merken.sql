@@ -1,0 +1,1 @@
+ALTER TABLE "admin_sitzungen" ADD COLUMN "gemerkt" boolean DEFAULT false NOT NULL;

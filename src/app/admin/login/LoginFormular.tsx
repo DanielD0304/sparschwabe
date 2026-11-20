@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Feld, Input } from "@/components/ui/form";
 import { Card } from "@/components/ui/misc";
 import { Hinweis } from "@/components/ui/hinweis";
-import { ANMELDELINK_MINUTEN } from "@/lib/adminAuth";
+import { Checkbox } from "@/components/ui/slider";
+import { ANMELDELINK_MINUTEN, GERAET_MERKEN_TAGE } from "@/lib/adminAuth";
 import { BRAND } from "@/lib/brand";
 
 // Zwei Schritte: E-Mail-Adresse eingeben → Link aus der Mail öffnen (?t=…) → „Jetzt anmelden“ löst ihn ein.
@@ -90,11 +91,12 @@ function LinkEinloesen({ schluessel, ziel }: { schluessel: string; ziel: string 
   const router = useRouter();
   const [fehler, setFehler] = useState<string | null>(null);
   const [laedt, setLaedt] = useState(false);
+  const [merken, setMerken] = useState(true);
 
   const anmelden = async () => {
     setLaedt(true);
     setFehler(null);
-    const f = await senden("/api/admin/login/bestaetigen", { t: schluessel });
+    const f = await senden("/api/admin/login/bestaetigen", { t: schluessel, merken });
     if (!f) {
       router.replace(ziel);
       router.refresh();
@@ -112,9 +114,20 @@ function LinkEinloesen({ schluessel, ziel }: { schluessel: string; ziel: string 
           <Button variant="secondary" className="w-full" onClick={() => router.replace("/admin/login")}>Neuen Link anfordern</Button>
         </>
       ) : (
-        <Button className="w-full" onClick={anmelden} disabled={laedt} autoFocus>
-          {laedt ? <><Loader2 className="animate-spin" /> Melde an …</> : "Jetzt anmelden"}
-        </Button>
+        <>
+          <div className="flex items-start gap-3">
+            <Checkbox id="merken" checked={merken} onCheckedChange={(v) => setMerken(v === true)} className="mt-0.5" />
+            <label htmlFor="merken" className="text-fliess">
+              Dieses Gerät merken
+              <span className="block text-ink-muted">
+                {GERAET_MERKEN_TAGE} Tage angemeldet bleiben, bei jeder Nutzung verlängert. Nur auf deinen eigenen Geräten.
+              </span>
+            </label>
+          </div>
+          <Button className="w-full" onClick={anmelden} disabled={laedt} autoFocus>
+            {laedt ? <><Loader2 className="animate-spin" /> Melde an …</> : "Jetzt anmelden"}
+          </Button>
+        </>
       )}
     </div>
   );
