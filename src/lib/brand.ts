@@ -23,7 +23,7 @@ export const BESTAETIGUNG_STUNDEN = 48; // so lange gilt der Link in der Bestät
 
 // Empfehlungsprogramm (Werbeprämie): Wer uns eine Gruppe vermittelt, bekommt eine Prämie, sobald deren Aktion abgeschlossen
 // (geliefert und bezahlt) ist. Ausgezahlt wird bar oder per Überweisung außerhalb der Website. Werte sind Platzhalter.
-export const EMPFEHLUNG_PRAEMIE = 50; // € je abgeschlossener Aktion
+export const EMPFEHLUNG_PRAEMIE = 20; // € je abgeschlossener Aktion
 export const EMPFEHLUNG_MIN_ARTIKEL = 50; // so viele bestätigte Artikel braucht die Aktion mindestens für eine Prämie
 export const EMPFEHLUNG_TYPEN: readonly AktionTyp[] = ["verein", "schulklasse", "abschlussjahrgang"]; // für diese Gruppen gilt ein Empfehlungscode
 
