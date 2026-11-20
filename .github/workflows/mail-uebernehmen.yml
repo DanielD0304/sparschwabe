@@ -1,0 +1,70 @@
+# Übernimmt die Mail-Einstellungen von Staging in die Produktion (beides auf dem Pi) und startet die Produktion neu.
+# Kopiert werden SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_ABSENDER, BESTELL_MAIL_AN, ADMIN_ERSTE_EMAIL –
+# nie STAGING_MAIL_AN. Die Werte verlassen den Pi nicht und erscheinen nicht im Log. Vorher wird die alte Datei als
+# .env.production.vor-mail-<Zeit> gesichert; schlägt der Health-Check fehl, wird sie zurückgespielt.
+# Von Hand: Actions → „Mail-Einstellungen in Produktion übernehmen“ → „Run workflow“.
+name: Mail-Einstellungen in Produktion übernehmen
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Nie gleichzeitig mit einem Produktions-Deployment
+concurrency:
+  group: deploy-produktion
+  cancel-in-progress: false
+
+jobs:
+  uebernehmen:
+    runs-on: [self-hosted, pi]
+    timeout-minutes: 5
+    env:
+      QUELLE: /opt/sparschwabe-staging/.env.production
+      ZIEL: /opt/sparschwabe-produktion/.env.production
+      DIENST: sparschwabe-produktion
+      HEALTH_URL: http://127.0.0.1:3001/api/health
+    steps:
+      - name: Übernehmen, neu starten, prüfen
+        run: |
+          set -euo pipefail
+          [ -f "$QUELLE" ] && [ -f "$ZIEL" ] || { echo "::error::.env.production fehlt"; exit 1; }
+          sicherung="$ZIEL.vor-mail-$(date +%Y%m%d-%H%M%S)"
+          cp -p "$ZIEL" "$sicherung"
+          neu="$(mktemp)"; chmod 600 "$neu"
+          cp "$ZIEL" "$neu"
+          for v in SMTP_HOST SMTP_PORT SMTP_USER SMTP_PASS MAIL_ABSENDER BESTELL_MAIL_AN ADMIN_ERSTE_EMAIL; do
+            zeile="$(grep -m1 "^$v=" "$QUELLE" || true)"
+            if [ -z "$zeile" ] || [ "$zeile" = "$v=" ]; then echo "  $v: in Staging leer – bleibt in Produktion unverändert"; continue; fi
+            grep -v "^$v=" "$neu" > "$neu.tmp" || true
+            printf '%s\n' "$zeile" >> "$neu.tmp"
+            mv "$neu.tmp" "$neu"
+            echo "  $v: übernommen"
+          done
+          cat "$neu" > "$ZIEL"   # Inhalt ersetzen, Eigentümer und Rechte der Datei bleiben
+          rm -f "$neu"
+          echo "Sicherung: $sicherung"
+
+          sudo -n systemctl restart "$DIENST"
+          for i in $(seq 1 30); do
+            curl -fsS "$HEALTH_URL" >/dev/null 2>&1 && { echo "Produktion läuft wieder"; break; }
+            if [ "$i" = 30 ]; then
+              echo "::error::Health-Check fehlgeschlagen – alte Einstellungen werden zurückgespielt"
+              cat "$sicherung" > "$ZIEL"; sudo -n systemctl restart "$DIENST"; exit 1
+            fi
+            sleep 2
+          done
+
+          cd /opt/sparschwabe-produktion
+          set +u; set -a && . "$ZIEL" && set +a
+          printf '  %-18s %s\n' BESTELL_MAIL_AN "${BESTELL_MAIL_AN:-–}" MAIL_ABSENDER "${MAIL_ABSENDER:-–}" SMTP_HOST "${SMTP_HOST:-–}" SMTP_USER "${SMTP_USER:-–}"
+          node -e '
+            const port = Number(process.env.SMTP_PORT || 587);
+            require("nodemailer").createTransport({
+              host: process.env.SMTP_HOST, port, secure: port === 465,
+              auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined,
+            }).verify()
+              .then(() => console.log("SMTP-Test Produktion: OK – Anmeldung angenommen"))
+              .catch((e) => { console.log("::error::SMTP-Test Produktion: " + (e.code || "") + " – " + String(e.message).split("\n")[0]); process.exit(1); });
+          '
