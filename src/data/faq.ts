@@ -38,7 +38,7 @@ export const FAQ: FaqEintrag[] = [
   {
     kategorie: "Geld",
     frage: `Wann und wie wird bezahlt?`,
-    antwort: `Eure Bestellenden zahlen bar bei der Übergabe der Ware an euch – es gibt keine Online-Zahlung, auch nicht über den Sammel-Link. Euren Anteil von ${anteilText()} pro Artikel behaltet ihr direkt. Nach der Lieferung bekommt eure Kontaktperson unsere Rechnung über den Rest und zahlt sie innerhalb von ${AUSZAHLUNG_TAGE} Tagen bar oder per Überweisung. Geld-Belohnungen vom Kampagnenweg ziehen wir direkt von der Rechnung ab.`,
+    antwort: `Eure Bestellenden zahlen bar bei der Übergabe der Ware an euch – es gibt keine Online-Zahlung, auch nicht über den Sammel-Link. Euren Anteil von ${anteilText()} pro Artikel behaltet ihr direkt. Nach der Lieferung bekommt eure Kontaktperson unsere Rechnung über den Rest und zahlt sie innerhalb von ${AUSZAHLUNG_TAGE} Tagen bar oder per Überweisung.`,
   },
   {
     kategorie: "Start",
