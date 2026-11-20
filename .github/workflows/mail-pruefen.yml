@@ -1,0 +1,45 @@
+# Zeigt die Mail-Einstellungen von Staging und Produktion auf dem Pi und prüft, ob der SMTP-Server die Zugangsdaten
+# annimmt (Verbindung + Anmeldung, es wird keine Mail verschickt). Das SMTP-Passwort erscheint nie im Log, nur ob es
+# gesetzt ist. Von Hand: Actions → „Mail-Einstellungen prüfen“ → „Run workflow“ (oder: gh workflow run mail-pruefen.yml).
+name: Mail-Einstellungen prüfen
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pruefen:
+    runs-on: [self-hosted, pi]
+    timeout-minutes: 5
+    steps:
+      - name: Einstellungen und SMTP-Anmeldung prüfen
+        run: |
+          for ordner in /opt/sparschwabe-produktion /opt/sparschwabe-staging; do
+            echo "=== $ordner"
+            if [ ! -f "$ordner/.env.production" ]; then echo "  .env.production fehlt"; continue; fi
+            (
+              set -a && . "$ordner/.env.production" && set +a
+              for v in UMGEBUNG NEXT_PUBLIC_SITE_URL ADMIN_ERSTE_EMAIL BESTELL_MAIL_AN MAIL_ABSENDER STAGING_MAIL_AN SMTP_HOST SMTP_PORT SMTP_USER; do
+                printf '  %-22s %s\n' "$v" "${!v:-– nicht gesetzt –}"
+              done
+              printf '  %-22s %s\n' SMTP_PASS "$([ -n "${SMTP_PASS:-}" ] && echo gesetzt || echo '– nicht gesetzt –')"
+              if [ -z "${SMTP_HOST:-}" ]; then
+                echo "  SMTP-Test: übersprungen (ohne SMTP_HOST landen Mails nur in $ordner/postausgang/)"
+              else
+                cd "$ordner" && node -e '
+                  const port = Number(process.env.SMTP_PORT || 587);
+                  require("nodemailer").createTransport({
+                    host: process.env.SMTP_HOST, port, secure: port === 465,
+                    auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined,
+                  }).verify()
+                    .then(() => console.log("  SMTP-Test: OK – Server erreichbar, Anmeldung angenommen"))
+                    .catch((e) => console.log("  SMTP-Test: FEHLER " + (e.code || "") + " – " + String(e.message).split("\n")[0]));
+                '
+              fi
+              if [ -d "$ordner/postausgang" ]; then
+                echo "  Mails im postausgang/ (nicht verschickt): $(ls "$ordner/postausgang" | wc -l)"
+              fi
+            )
+          done
