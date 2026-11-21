@@ -1,5 +1,5 @@
-import { AUSZAHLUNG_TAGE, EMPFEHLUNG_MIN_ARTIKEL, EMPFEHLUNG_PRAEMIE, VEREINSEDITION_MIN_MENGE } from "@/lib/brand";
-import { euroGanz } from "@/lib/utils";
+import { AUSZAHLUNG_TAGE, EMPFEHLUNG_MIN_ARTIKEL, EMPFEHLUNG_PRAEMIE, ETAPPENBONUS, ETAPPENBONUS_AB, STAFFEL_AB, STAFFEL_JE_ARTIKEL, VEREINSEDITION_MIN_MENGE } from "@/lib/brand";
+import { euro, euroGanz } from "@/lib/utils";
 import { anteilText } from "@/lib/vorlagen";
 
 export type FaqEintrag = { frage: string; antwort: string; kategorie: "Start" | "Verkauf" | "Geld" | "Ware" };
@@ -16,6 +16,11 @@ export const FAQ: FaqEintrag[] = [
     frage: "Wie viel bleibt bei uns?",
     antwort:
       `Je nach Produkt ${anteilText()} pro verkauftem Artikel – bei Saatgut und Komplimente-Bechern 2 €, bei den Saatgeschwister-Sets 4 €, bei den Badeschlappen 5 €. Der Gewinnrechner zeigt euch, was das für eure Gruppengröße bedeutet.`,
+  },
+  {
+    kategorie: "Geld",
+    frage: "Gibt es einen Bonus, wenn wir viel verkaufen?",
+    antwort: `Ja. Ab ${ETAPPENBONUS_AB} verkauften Artikeln bekommt ihr ${euroGanz(ETAPPENBONUS)} extra, und für jeden Artikel über ${STAFFEL_AB} noch einmal ${euro(STAFFEL_JE_ARTIKEL)} – zusätzlich zu eurem Anteil. Wir ziehen den Bonus direkt von unserer Rechnung ab.`,
   },
   {
     kategorie: "Ware",

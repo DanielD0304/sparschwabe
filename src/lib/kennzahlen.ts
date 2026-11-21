@@ -5,7 +5,7 @@
 import { getProdukt, PRODUKTE } from "@/data/produkte";
 import type { Abrechnung } from "@/data/rechnung";
 import { SPUREN, type Aktion, type AktionStatus, type AktionTyp, type Bestellung, type Kampagne, type Spur } from "@/data/types";
-import { aktionKennzahlen, aktionPhase, aktionStatus, berlinTag, cent, kampagnenBudget, wegStand } from "./berechnungen";
+import { aktionKennzahlen, aktionPhase, aktionStatus, belohnungsKosten, berlinTag, cent, kampagnenBudget, wegStand } from "./berechnungen";
 
 export type Kalkulation = {
   einkaufspreise: Record<string, number>; // je Stück netto, Schlüssel = Produkt-ID
@@ -104,7 +104,7 @@ export function topProdukte(aktionen: Aktion[], bestellungen: Bestellung[], kalk
 export type Deckungsbeitrag = {
   nettoerloes: number; // Rechnungsbetrag netto, vor Gutschriften (Geld-Boni stecken in „kampagnenweg“)
   einkauf: number;
-  kampagnenweg: number; // wegStand(...).kostenUns: alle gewählten Belohnungen inkl. Ziel und Platz 1
+  kampagnenweg: number; // belohnungsKosten: Kampagnenweg (kostenUns inkl. Ziel und Platz 1) oder Mengenbonus
   packen: number;
   betreuung: number;
   deckungsbeitrag: number;
@@ -272,7 +272,7 @@ export function kennzahlen({ aktionen: alle, bestellungen, kampagnen, abrechnung
       vorlaeufig: ab?.vorlaeufig ?? true,
       bezahlt: ab?.stand.bezahlt ?? 0,
       offen: ab?.stand.offen ?? 0,
-      db: storniert || !ab ? null : deckungsbeitrag(ab.berechnung, weg?.kostenUns ?? 0, kalkulation),
+      db: storniert || !ab ? null : deckungsbeitrag(ab.berechnung, belohnungsKosten(weg, k.artikel), kalkulation),
     });
   }
 

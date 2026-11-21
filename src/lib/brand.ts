@@ -25,6 +25,13 @@ export const BESTAETIGUNG_STUNDEN = 48; // so lange gilt der Link in der Bestät
 // (geliefert und bezahlt) ist. Ausgezahlt wird bar oder per Überweisung außerhalb der Website. Werte sind Platzhalter.
 export const EMPFEHLUNG_PRAEMIE = 20; // € je abgeschlossener Aktion
 export const EMPFEHLUNG_MIN_ARTIKEL = 50; // so viele bestätigte Artikel braucht die Aktion mindestens für eine Prämie
+// Mengenbonus (ersetzt den Kampagnenweg, solange keine Kampagne läuft). Bezahlt sich aus der Marge, wirkt als Gutschrift
+// auf der Rechnung an die Gruppe – kein Geld über die Website. Zählt nur bestätigte Artikel der ganzen Aktion.
+export const ETAPPENBONUS_AB = 100; // ab so vielen Artikeln einmalig ETAPPENBONUS in die Kasse
+export const ETAPPENBONUS = 5; // €
+export const STAFFEL_AB = 150; // für jeden Artikel über dieser Zahl zusätzlich STAFFEL_JE_ARTIKEL
+export const STAFFEL_JE_ARTIKEL = 0.5; // €
+
 export const EMPFEHLUNG_TYPEN: readonly AktionTyp[] = ["verein", "schulklasse", "abschlussjahrgang"]; // für diese Gruppen gilt ein Empfehlungscode
 
 // Prototyp-Modus: Hinweisband und „Demo-Bestellung“. Zum echten Betrieb NEXT_PUBLIC_PROTOTYP=false setzen.
