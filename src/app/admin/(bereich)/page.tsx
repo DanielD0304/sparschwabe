@@ -14,7 +14,7 @@ import type { AktionStatus, Bestellposition, Bestellung } from "@/data/types";
 import { getProdukt } from "@/data/produkte";
 import { AKTION_STATUS, AKTION_TYP_LABEL } from "@/data/types";
 import { ANFRAGE_ART_LABEL, ANFRAGE_STATUS_LABEL, anfrageOffen } from "@/lib/anfragen";
-import { aktionKennzahlen, aktionStatus, bestellWerte, lieferDatum, STATUS_LABEL, STATUS_TON, wegStand } from "@/lib/berechnungen";
+import { aktionKennzahlen, aktionStatus, belohnungsKosten, bestellWerte, lieferDatum, STATUS_LABEL, STATUS_TON, wegStand } from "@/lib/berechnungen";
 import { BESTAETIGUNG_STUNDEN } from "@/lib/brand";
 import { topProdukte as produktRangliste } from "@/lib/kennzahlen";
 import { cn, datum, datumZeit, euro, zahl } from "@/lib/utils";
@@ -43,11 +43,11 @@ export default function AdminPage() {
 
   const zeilen = aktionen.map((a) => {
     const k = aktionKennzahlen(a, bestellungen.filter((b) => b.aktionCode === a.code));
-    // Kosten der gewählten Belohnungen auf dem Kampagnenweg (inkl. Ziel und ggf. Platz 1)
+    // Kosten der Belohnungen: Kampagnenweg (inkl. Ziel und ggf. Platz 1) oder Mengenbonus
     const weg = wegStand(a, k, kampagnen);
     // Offener Betrag vom Server (Paket 12): gleiche Berechnung wie Rechnung und Dashboard
     const abrechnung = daten.abrechnungen[a.code];
-    return { a, k, boni: weg?.kostenUns ?? 0, status: aktionStatus(a), offen: abrechnung?.stand.offen ?? 0, abrechnung };
+    return { a, k, boni: belohnungsKosten(weg, k.artikel), status: aktionStatus(a), offen: abrechnung?.stand.offen ?? 0, abrechnung };
   });
   const anzahl = new Map<AktionStatus, number>();
   for (const z of zeilen) anzahl.set(z.status, (anzahl.get(z.status) ?? 0) + 1);

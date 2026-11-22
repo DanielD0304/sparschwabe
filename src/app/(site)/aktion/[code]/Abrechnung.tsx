@@ -48,7 +48,7 @@ export function Abrechnung({
       <dl className="mt-4 divide-y divide-line rounded-feld border border-line text-fliess">
         <Zeile label="Gesamtumsatz eurer Gruppe" wert={euro(b.umsatzGruppe)} hinweis="zahlen eure Bestellenden bei der Übergabe" />
         <Zeile label="Euer Anteil" wert={euro(b.gruppenanteil)} ton="money" hinweis="bleibt bei euch" />
-        {boni > 0 && <Zeile label="Boni aus dem Kampagnenweg" wert={euro(boni)} ton="money" hinweis="ziehen wir von der Rechnung ab" />}
+        {boni > 0 && <Zeile label="Bonus für eure Kasse" wert={euro(boni)} ton="money" hinweis="ziehen wir von der Rechnung ab" />}
         <Zeile label={`Betrag an uns${vorlaeufig ? " (vorläufig)" : ""}`} wert={euro(stand.betrag)} stark />
         {stand.bezahlt > 0 && <Zeile label="Schon bezahlt" wert={euro(stand.bezahlt)} />}
         {!bezahlt && stand.bezahlt > 0 && <Zeile label="Noch offen" wert={euro(stand.offen)} stark />}

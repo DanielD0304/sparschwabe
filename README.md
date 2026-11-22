@@ -69,7 +69,8 @@ Dann http://localhost:3000 öffnen. Ohne `DATABASE_URL` speichert die App in ein
    stehen im Dashboard der Kontaktperson (siehe „Aktionsstatus“).
 5. **Verteilen, bar kassieren, abrechnen** – 5 € pro Artikel behält die Gruppe. Nach der Lieferung stellt das Team die
    Rechnung (PDF, per Mail und im Dashboard); die Kontaktperson zahlt bar oder per Überweisung, außerhalb der Website
-   (keine Online-Zahlung). Geld-Belohnungen vom Kampagnenweg mindern den Rechnungsbetrag. Siehe „Rechnung und Zahlung“.
+   (keine Online-Zahlung). Der Mengenbonus (bzw. Geld-Belohnungen eines laufenden Kampagnenwegs) mindert den
+   Rechnungsbetrag. Siehe „Rechnung und Zahlung“ und „Mengenbonus“.
 6. **Admin „Abschließen“** (Seite der Aktion unter `/admin/aktionen/CODE`), sobald bezahlt ist – danach keine
    Bestellungen/Wahlen mehr. Ab hier läuft die Löschfrist (siehe „Löschkonzept“).
 
@@ -117,7 +118,20 @@ Grundlage sind immer nur bestätigte, nicht stornierte Bestellungen. Berechnet i
   07:00 UTC über `vercel.json`, Coolify: zweiter Scheduled Task mit `curl … /api/cron/erinnerungen`).
   Die Adresse erscheint nie öffentlich, steht in der Auskunft und wird mit der Aktion anonymisiert.
 
-Kampagnenweg (wie im Finanzplan): drei Spuren, Stufen 10–130 Artikel, Ziel 140 (50 € in die Abikasse); Wahl im
+## Mengenbonus
+
+Gilt für jede Aktion, für die keine Kampagne läuft (derzeit alle – der Kampagnenweg ruht, bis es Partner für die
+Belohnungen gibt; im Admin unter „Kampagnen“ deaktivieren). Zählt bestätigte Artikel der ganzen Aktion:
+
+- ab `ETAPPENBONUS_AB` (100) Artikeln einmalig `ETAPPENBONUS` (5 €),
+- für jeden Artikel über `STAFFEL_AB` (150) zusätzlich `STAFFEL_JE_ARTIKEL` (0,50 €), nicht rückwirkend.
+
+Beispiel 200 Artikel: 5 € + 50 × 0,50 € = 30 €. Werte in `src/lib/brand.ts`, Berechnung `mengenBonus` in
+`src/lib/berechnungen.ts`. Der Bonus steht als Gutschrift auf der Rechnung (mindert den Zahlbetrag) und in der Abrechnung
+im Dashboard; in den Kennzahlen zählt er als Kosten der Belohnungen (`belohnungsKosten`). Läuft für eine Aktion eine
+Kampagne, gilt nur deren Weg, nie beides. Startseite (Abschnitt „Mengenbonus“) und FAQ lesen die Konstanten.
+
+Kampagnenweg (wie im Finanzplan, ruht derzeit): drei Spuren, Stufen 10–130 Artikel, Ziel 140 (50 € in die Abikasse); Wahl im
 Dashboard, Bearbeitung und Budgetprüfung unter `/admin/kampagnen`.
 
 ## Hosting (Empfehlung)
@@ -330,7 +344,7 @@ Impressum (`/impressum`), Datenschutzerklärung (`/datenschutz`), Nutzungsbeding
 Eine Berechnung für alles: `rechnungFuerAktion` in `src/lib/berechnungen.ts`. Basis sind die bestätigten, nicht
 stornierten Bestellungen. Je Produkt: Menge × (Verkaufspreis − Gruppenanteil), brutto. Summen getrennt nach
 Steuersatz (7 % / 19 % aus `src/data/produkte.ts`), Netto und Steuer je Satz auf Cent gerundet (nicht je Position).
-Geld-Boni vom Kampagnenweg (`bonusKasse`, Extra für Platz 1) stehen als Gutschrift darunter und mindern den Zahlbetrag,
+Mengenbonus bzw. Geld-Boni vom Kampagnenweg (`bonusKasse`, Extra für Platz 1) stehen als Gutschrift darunter und mindern den Zahlbetrag,
 nicht die Steuer; Sachleistungen erscheinen nicht. Dashboard, Rechnung, Seite der Aktion, Übersicht und
 „Offene Beträge“ zeigen dieselben, auf dem Server berechneten Werte (`src/server/rechnungen.ts`).
 

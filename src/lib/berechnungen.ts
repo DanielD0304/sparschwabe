@@ -1,7 +1,7 @@
 // Alle abgeleiteten Werte (Erlös, Provision, Stückzahlen) werden hier berechnet – nie gespeichert.
 import { getProdukt, imKatalog, PRODUKTE } from "@/data/produkte";
 import { SPUREN, type Aktion, type AktionStatus, type Bestellung, type Kampagne, type Produkt, type Spur, type WegStufe, type Zahlung } from "@/data/types";
-import { BESTAETIGUNG_STUNDEN, KUCHENBASAR_ERLOES, LIEFERZEIT_TAGE, MARKT_ANTEIL } from "./brand";
+import { BESTAETIGUNG_STUNDEN, ETAPPENBONUS, ETAPPENBONUS_AB, KUCHENBASAR_ERLOES, LIEFERZEIT_TAGE, MARKT_ANTEIL, STAFFEL_AB, STAFFEL_JE_ARTIKEL } from "./brand";
 import { euro } from "./utils";
 
 // Kaufmännisch auf Cent runden (halbe Cent vom Betrag weg); die kleine Zugabe gleicht Gleitkommafehler aus (1,005 → 1,01).
@@ -282,6 +282,24 @@ export function wegStand(aktion: Aktion, k: AktionKennzahlen, kampagnen: Kampagn
     topVerkaeuferEndgueltig: ["lieferung", "abgeschlossen", "storniert"].includes(aktionPhase(aktion)),
     bonusTop,
   };
+}
+
+// ---------- Mengenbonus ----------
+// Gilt für alle Aktionen ohne laufende Kampagne: ab ETAPPENBONUS_AB Artikeln einmalig ETAPPENBONUS, für jeden Artikel über
+// STAFFEL_AB zusätzlich STAFFEL_JE_ARTIKEL (nicht rückwirkend). Läuft für eine Aktion eine Kampagne, gilt nur der Kampagnenweg.
+
+export type MengenBonus = { etappe: number; staffelArtikel: number; staffel: number; summe: number };
+
+export function mengenBonus(artikel: number): MengenBonus {
+  const etappe = artikel >= ETAPPENBONUS_AB ? ETAPPENBONUS : 0;
+  const staffelArtikel = Math.max(0, artikel - STAFFEL_AB);
+  const staffel = cent(staffelArtikel * STAFFEL_JE_ARTIKEL);
+  return { etappe, staffelArtikel, staffel, summe: cent(etappe + staffel) };
+}
+
+// Was uns die Belohnungen einer Aktion kosten: Kampagnenweg (falls eine Kampagne gilt), sonst der Mengenbonus.
+export function belohnungsKosten(weg: Pick<WegStand, "kostenUns"> | null, artikel: number): number {
+  return weg ? weg.kostenUns : mengenBonus(artikel).summe;
 }
 
 // Budgetprüfung wie im Finanzplan (Tab „Stufen“): Belohnungen dürfen max. X % der Marge bis zum Ziel kosten.
@@ -585,7 +603,7 @@ export type RechnungsBerechnung = {
   summeBrutto: number;
   summeNetto: number;
   summeSteuer: number;
-  gutschriften: Gutschrift[]; // Geld-Boni vom Kampagnenweg; Sachleistungen erscheinen hier nicht
+  gutschriften: Gutschrift[]; // Geld-Boni vom Kampagnenweg bzw. Mengenbonus; Sachleistungen erscheinen hier nicht
   rechnungsbetrag: number; // zu zahlen: summeBrutto − Gutschriften, nie unter 0
   kleinunternehmer: boolean;
   // zur Information (nicht Teil der Rechnungssumme)
@@ -621,8 +639,14 @@ export function rechnungFuerAktion(aktion: Aktion, bestellungen: Bestellung[], k
   const summeSteuer = cent(steuern.reduce((s, z) => s + z.steuer, 0));
 
   const gutschriften: Gutschrift[] = [];
-  if (weg && weg.bonusKasse > 0) gutschriften.push({ titel: "Gutschrift Kampagnenweg: Bonus für eure Kasse", betrag: cent(weg.bonusKasse) });
-  if (weg && weg.bonusTop > 0) gutschriften.push({ titel: "Gutschrift Kampagnenweg: Extra für Platz 1", betrag: cent(weg.bonusTop) });
+  if (weg) {
+    if (weg.bonusKasse > 0) gutschriften.push({ titel: "Gutschrift Kampagnenweg: Bonus für eure Kasse", betrag: cent(weg.bonusKasse) });
+    if (weg.bonusTop > 0) gutschriften.push({ titel: "Gutschrift Kampagnenweg: Extra für Platz 1", betrag: cent(weg.bonusTop) });
+  } else {
+    const mb = mengenBonus(k.artikel);
+    if (mb.etappe > 0) gutschriften.push({ titel: `Gutschrift Bonus ab ${ETAPPENBONUS_AB} Artikeln`, betrag: mb.etappe });
+    if (mb.staffel > 0) gutschriften.push({ titel: `Gutschrift Mengenbonus: ${mb.staffelArtikel} Artikel über ${STAFFEL_AB} × ${euro(STAFFEL_JE_ARTIKEL)}`, betrag: mb.staffel });
+  }
   const abzug = gutschriften.reduce((s, g) => s + g.betrag, 0);
 
   return {
