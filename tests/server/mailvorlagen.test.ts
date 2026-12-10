@@ -99,3 +99,30 @@ describe("Layout-Bausteine", () => {
     expect(hinweisEinfuegen({ text: "x", html: "<p>alt</p>" }, "H").html).toMatch(/^<p[^>]*>H<\/p><p>alt<\/p>$/);
   });
 });
+
+describe("Bezahlung in bar", () => {
+  const rechnung = (iban: string) =>
+    vorlagen.rechnungMail(a, "verwaltung123", { art: "rechnung", nummer: "SW-2026-0001", betrag: 120, faelligAm: "2026-12-01", bank: { inhaber: BRAND, iban } }, pdf, ansprech);
+
+  it("ohne IBAN: nur Barzahlung, keine Überweisung", () => {
+    const m = rechnung("");
+    expect(m.text).toContain("bar an unser Team.");
+    expect(m.text).not.toContain("Überweisung");
+  });
+
+  it("mit IBAN: Überweisung als zweiter Weg mit Bankdaten", () => {
+    const m = rechnung("DE00123456781234567890");
+    expect(m.text).toContain("bar an unser Team oder per Überweisung");
+    expect(m.text).toContain("IBAN DE00 1234 5678 1234 5678 90");
+  });
+
+  it("Mails an Kontaktperson und Werbende nennen nur Barzahlung", () => {
+    const texte = [
+      vorlagen.aktionAngelegtMail(a, "verwaltung123"),
+      vorlagen.aktionAblaufMail(a, "verwaltung123", { art: "geliefert" }, ansprech),
+      vorlagen.werbendeAnmeldungMail({ name: "Wera", email: "wera@example.org", code: "E-ABCDEF" }, "status_token_1234567890"),
+      vorlagen.praemieVerdientMail(a, { betrag: 50, werbende: { name: "Wera", email: "wera@example.org", statusToken: "status_token_1234567890" } }),
+    ].map((m) => m.text);
+    for (const t of texte) expect(t).not.toContain("Überweisung");
+  });
+});

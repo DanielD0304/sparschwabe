@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { Card, Container, Seitenkopf } from "@/components/ui/misc";
-import { BRAND, PROTOTYP } from "@/lib/brand";
+import { Container, Seitenkopf } from "@/components/ui/misc";
+import { BRAND } from "@/lib/brand";
 import { seite } from "@/lib/seo";
 
 export const metadata: Metadata = seite("Über uns", "Warum wir Vereinen und Schulklassen helfen, Geld für ihre Projekte zu sammeln – ohne Risiko und ohne Kuchenbasar.", "/ueber-uns");
@@ -20,14 +20,6 @@ export default function UeberUns() {
             Vorkasse, ohne Risiko – und mit persönlichen Bestell-Links, über die auch die Verwandtschaft in Hamburg oder München mitmachen kann.
           </p>
         </div>
-        {PROTOTYP && (
-          <Card className="mt-10 border-dashed bg-warning-soft">
-            <p className="font-bold">Platzhalter</p>
-            <p className="mt-1 text-fliess">
-              Hier würden Team, Gründungsgeschichte und Kontaktpersonen stehen. {BRAND} ist ein Arbeitstitel, die Firma existiert noch nicht.
-            </p>
-          </Card>
-        )}
       </Container>
     </>
   );

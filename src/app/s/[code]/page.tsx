@@ -19,7 +19,7 @@ const schluesselAus = (t: string | string[] | undefined) => (typeof t === "strin
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const [{ code }, { t }] = await Promise.all([params, searchParams]);
   const daten = await laden(code, schluesselAus(t));
-  return { title: daten ? `${daten.aktion.gruppenname} sammelt für ${daten.aktion.projekt}` : "Sammel-Link nicht gefunden" };
+  return { title: daten ? `${daten.aktion.gruppenname} sammelt für ${daten.aktion.projekt}` : "Bestellseite nicht gefunden" };
 }
 
 // Alte persönliche Links (?t=<Teilnehmer-ID>, vor Paket 06) einmalig auf den Link mit Schlüssel umleiten,

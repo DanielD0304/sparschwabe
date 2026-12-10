@@ -165,7 +165,7 @@ describe("Rechnungsnummer und Konfiguration", () => {
   it("liest Absender, Steuer- und Bankdaten aus der Umgebung, mit sicheren Standardwerten", () => {
     const leer = rechnungsKonfig({});
     expect(leer).toMatchObject({ zahlungszielTage: 14, nummernFormat: "SW-{JAHR}-{NR}", kleinunternehmer: false });
-    expect(rechnungsKonfigFehler(leer)).toHaveLength(3);
+    expect(rechnungsKonfigFehler(leer)).toHaveLength(2);
 
     const k = rechnungsKonfig({
       RECHNUNG_ABSENDER_NAME: "Sparschwabe GmbH",

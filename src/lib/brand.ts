@@ -72,11 +72,11 @@ export function rechnungsKonfig(env: Record<string, string | undefined> = proces
 }
 
 // Was für eine vollständige Rechnung (§ 14 UStG) in der Konfiguration noch fehlt. Leer = alles da.
+// Eine Bankverbindung ist keine Pflicht: Bezahlt wird bar. Nur wenn RECHNUNG_IBAN gesetzt ist, erscheint sie als zweiter Weg.
 export function rechnungsKonfigFehler(k: RechnungsKonfig): string[] {
   const fehlt: string[] = [];
   if (k.absender.anschrift.length < 2) fehlt.push("Anschrift des Absenders (RECHNUNG_ABSENDER_ANSCHRIFT)");
   if (!k.steuernummer && !k.ustId) fehlt.push("Steuernummer oder USt-IdNr. (RECHNUNG_STEUERNUMMER / RECHNUNG_UST_ID)");
-  if (!k.bank.iban) fehlt.push("Bankverbindung (RECHNUNG_IBAN)");
   return fehlt;
 }
 

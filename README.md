@@ -68,7 +68,7 @@ Dann http://localhost:3000 öffnen. Ohne `DATABASE_URL` speichert die App in ein
    Packlisten“; Packliste auch im Dashboard). **Versand übernehmen wir.** Liefertermin, Lieferstatus und die Ansprechperson im Team
    stehen im Dashboard der Kontaktperson (siehe „Aktionsstatus“).
 5. **Verteilen, bar kassieren, abrechnen** – den Gruppenanteil je Produkt (`gruppenanteil` in `src/data/produkte.ts`) behält die
-   Gruppe. Nach der Lieferung stellt das Team die Rechnung (PDF, per Mail und im Dashboard); die Kontaktperson zahlt bar oder per Überweisung, außerhalb der Website
+   Gruppe. Nach der Lieferung stellt das Team die Rechnung (PDF, per Mail und im Dashboard); die Kontaktperson zahlt bar, außerhalb der Website (Überweisung nur, wenn `RECHNUNG_IBAN` gesetzt ist)
    (keine Online-Zahlung). Der Mengenbonus (bzw. Geld-Belohnungen eines laufenden Kampagnenwegs) mindert den
    Rechnungsbetrag. Siehe „Rechnung und Zahlung“ und „Mengenbonus“.
 6. **Admin „Abschließen“** (Seite der Aktion unter `/admin/aktionen/CODE`), sobald bezahlt ist – danach keine
@@ -483,7 +483,7 @@ Wer uns Gruppen (Vereine, Schulklassen, Abschlussjahrgänge) vermittelt, bekommt
   `EMPFEHLUNG_MIN_ARTIKEL` bestätigte Artikel verkauft wurden; Betrag `EMPFEHLUNG_PRAEMIE` wird eingefroren. Werbende Person
   und Team bekommen eine Mail. Geht der Status zurück auf „Bezahlt“, entfällt eine noch nicht ausgezahlte Prämie.
   Regeln: `praemieHindernis` in `src/lib/empfehlung.ts`.
-- **Auszahlung** bar oder per Überweisung außerhalb der Website; unter `/admin/empfehlungen` (Rolle team) mit Datum und Art
+- **Auszahlung** bar außerhalb der Website; unter `/admin/empfehlungen` (Rolle team) mit Datum und Art
   vermerken oder zurücknehmen. Beides steht im Protokoll.
 - **Datenschutz:** Werbende ohne laufende Aktion und ohne offene Prämie werden nach `LOESCHFRIST_TAGE` ab der letzten
   Aktivität anonymisiert (Beträge bleiben); Auskunft und Löschung auf Anfrage finden sie über die E-Mail-Adresse.
@@ -547,6 +547,7 @@ Lokal (PGlite) werden Migrationen beim Start automatisch angewendet. `.daten/` l
 | `npm run test:watch` | Tests bei jeder Änderung neu ausführen |
 | `npm run test:e2e` | Browser-Tests mit Playwright: Kernablauf bis zur Rechnung, Barrierefreiheit (axe) und Tastaturbedienung, siehe „Design, Barrierefreiheit, Ladezeit“ |
 | `npm run pruefe:ladezeit` | Lighthouse mobil und Zeit bis „bedienbar“ für den Sammel-Link |
+| `npm run pruefe:livegang` | Listet, was bis zum Livegang noch offen ist: `[Platzhalter …]` in den Rechtstexten; mit `-- <Pfad zur .env.production>` zusätzlich Schalter, Domain, Mail und Rechnungsdaten (Werte werden nicht ausgegeben) |
 
 Die Tests liegen in `tests/`: Berechnungen (`src/lib/berechnungen.ts`), Prüfung der Bestellpositionen,
 Integrationstests für `src/server/repo.ts`, Datenbankregeln (Teilnehmende, Migrationen), Rate-Limits, Bot-Schutz, Sortiment (Pflichtangaben),

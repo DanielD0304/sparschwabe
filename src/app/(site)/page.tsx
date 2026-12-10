@@ -37,7 +37,7 @@ const SCHRITTE = [
   {
     icon: HandCoins,
     titel: "Verteilen, kassieren, behalten",
-    text: `Wir liefern alles an eure Kontaktperson. Jede:r bringt die Ware zu den eigenen Kund:innen und kassiert bar. ${anteilText()} pro Artikel bleiben bei euch, den Rest zahlt ihr uns nach Rechnung – bar oder per Überweisung, nie online.`,
+    text: `Wir liefern alles an eure Kontaktperson. Jede:r bringt die Ware zu den eigenen Kund:innen und kassiert bar. ${anteilText()} pro Artikel bleiben bei euch, den Rest zahlt ihr uns nach Rechnung – bar, nie online.`,
   },
 ];
 

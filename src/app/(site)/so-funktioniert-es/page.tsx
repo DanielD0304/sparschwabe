@@ -46,7 +46,7 @@ const ZEITSTRAHL = [
     icon: Banknote,
     wann: `innerhalb von ${AUSZAHLUNG_TAGE} Tagen`,
     titel: "Abrechnen",
-    text: `${anteilText()} pro Artikel behaltet ihr direkt. Nach der Lieferung bekommt eure Kontaktperson unsere Rechnung über den Rest und zahlt sie bar oder per Überweisung – es gibt keine Online-Zahlung.`,
+    text: `${anteilText()} pro Artikel behaltet ihr direkt. Nach der Lieferung bekommt eure Kontaktperson unsere Rechnung über den Rest und zahlt sie bar – es gibt keine Online-Zahlung.`,
     tipp: "Die Abrechnung steht fertig im Dashboard – inklusive CSV für die Kassenprüfung.",
   },
 ];

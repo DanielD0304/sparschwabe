@@ -1,36 +1,26 @@
 ---
 titel: Impressum
-stand: [Platzhalter: Datum]
+stand: Dezember 2026
 ---
 
 ## Angaben gemäß § 5 Digitale-Dienste-Gesetz (DDG)
 
-[Platzhalter: Firmenname und Rechtsform]  
-[Platzhalter: Straße und Hausnummer]  
-[Platzhalter: PLZ und Ort]
-
-## Vertreten durch
-
-[Platzhalter: Namen der vertretungsberechtigten Personen, z. B. Geschäftsführung]
+{{BRAND}}  
+Inhaber: Konrad Vöhringer (Einzelunternehmen)  
+Marktgasse 14  
+72070 Tübingen
 
 ## Kontakt
 
-E-Mail: [Platzhalter: E-Mail-Adresse]  
-Telefon: [Platzhalter: Telefonnummer]
-
-## Registereintrag
-
-Registergericht: [Platzhalter: Amtsgericht]  
-Registernummer: [Platzhalter: HRB-Nummer]
-
-## Umsatzsteuer-Identifikationsnummer
-
-Umsatzsteuer-Identifikationsnummer gemäß § 27a Umsatzsteuergesetz: [Platzhalter: USt-IdNr.]
+E-Mail: [konrad.voehringer@live.com](mailto:konrad.voehringer@live.com)  
+Telefon: [+49 155 67105463](tel:+4915567105463)
 
 ## Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV
 
-[Platzhalter: Name und Anschrift der verantwortlichen Person]
+Konrad Vöhringer  
+Marktgasse 14  
+72070 Tübingen
 
 ## Verbraucherstreitbeilegung
 
-[Platzhalter: Erklärung zur Teilnahme an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle nach § 36 VSBG]
+Wir sind nicht bereit und nicht verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.

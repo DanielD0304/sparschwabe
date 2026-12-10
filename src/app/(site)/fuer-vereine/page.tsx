@@ -18,23 +18,19 @@ export default function FuerVereine() {
         intro:
           `Für Jugendabteilungen, Musikvereine und Fördervereine. Die Kinder verkaufen im Bekanntenkreis, ihr behaltet ${anteilText()} pro Artikel – und seht live im Dashboard, wie weit ihr seid.`,
         beispiele: [
-          { titel: "E-Jugend", wofuer: "Trikotsatz für 18 Kinder", gruppe: 18, verkaeufe: 8, produktIds: ["honig-200", "kaffee-enzkreis-250-gemahlen", "saatgut-basilikum"] },
-          { titel: "Ganze Jugendabteilung", wofuer: "Neuer Mannschaftsbus-Zuschuss", gruppe: 85, verkaeufe: 7, produktIds: ["badeschlappen-riemen", "honig-420", "kaffee-crema-500-bohne", "aleppo-seife-20"] },
-          { titel: "Musikverein", wofuer: "Instrumente für die Bläserklasse", gruppe: 40, verkaeufe: 10, produktIds: ["honig-420", "kaffee-crema-250-gemahlen", "becher-gans-lieben-dank"] },
+          { titel: "E-Jugend", wofuer: "Trikotsatz für 18 Kinder", gruppe: 18, verkaeufe: 8, produktIds: ["honig-200-wildbluete", "kaffee-enzkreis-250-gemahlen", "saatgut-basilikum"] },
+          { titel: "Ganze Jugendabteilung", wofuer: "Neuer Mannschaftsbus-Zuschuss", gruppe: 85, verkaeufe: 7, produktIds: ["badeschlappen-riemen", "honig-420-wildbluete", "kaffee-crema-500-bohne", "aleppo-seife-20"] },
+          { titel: "Musikverein", wofuer: "Instrumente für die Bläserklasse", gruppe: 40, verkaeufe: 10, produktIds: ["honig-420-wildbluete", "kaffee-crema-250-gemahlen", "becher-gans-lieben-dank"] },
         ],
         vorteile: [
           "Kein Vorstandsbeschluss über Vorkasse nötig – ihr zahlt nichts im Voraus und habt keine Restware.",
           "Vereinsedition ab 100 Stück: Badeschlappen mit eurem Wappen auf dem Riemen.",
           "Rangliste im Dashboard – kleiner Wettbewerb zwischen den Mannschaften inklusive.",
           "CSV-Export der Bestellungen für die Kassenprüfung.",
-          "Keine Online-Zahlung: Ihr kassiert bar bei der Übergabe und zahlt unsere Rechnung bar oder per Überweisung.",
+          "Keine Online-Zahlung: Ihr kassiert bar bei der Übergabe und zahlt unsere Rechnung ebenfalls bar.",
           "Großeltern in anderen Städten bestellen über den persönlichen Link des Kindes – die Ware kommt mit in eure Sammellieferung.",
         ],
-        produktIds: ["badeschlappen-riemen", "honig-200", "kaffee-enzkreis-250-gemahlen", "saatgeschwister-kuechenkraeuter"],
-        zitat: {
-          text: "Wir haben früher zwei Kuchenbasare im Jahr gemacht. Eine Aktion hat mehr gebracht als beide zusammen – und niemand musste um sechs Uhr früh backen.",
-          wer: "Jugendleiterin eines Fußballvereins",
-        },
+        produktIds: ["badeschlappen-riemen", "honig-200-wildbluete", "kaffee-enzkreis-250-gemahlen", "saatgeschwister-kuechenkraeuter"],
         rechnerStart: 28,
         empfehlenText: "Du kennst andere Vereine, Abteilungen oder die Klasse deines Kindes? Gib deinen Empfehlungscode weiter – für jede abgeschlossene Aktion bekommst du eine Prämie.",
       }}
