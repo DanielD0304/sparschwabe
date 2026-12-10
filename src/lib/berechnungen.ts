@@ -1,7 +1,7 @@
 // Alle abgeleiteten Werte (Erlös, Provision, Stückzahlen) werden hier berechnet – nie gespeichert.
 import { getProdukt, imKatalog, PRODUKTE } from "@/data/produkte";
 import { SPUREN, type Aktion, type AktionStatus, type Bestellposition, type Bestellung, type Kampagne, type Produkt, type Spur, type WegStufe, type Zahlung } from "@/data/types";
-import { BESTAETIGUNG_STUNDEN, ETAPPENBONUS, ETAPPENBONUS_AB, KUCHENBASAR_ERLOES, LIEFERZEIT_TAGE, MARKT_ANTEIL, STAFFEL_AB, STAFFEL_JE_ARTIKEL } from "./brand";
+import { BESTAETIGUNG_STUNDEN, ETAPPENBONUS, ETAPPENBONUS_AB, KUCHENBASAR_ERLOES, LIEFERZEIT_TAGE, STAFFEL_AB, STAFFEL_JE_ARTIKEL } from "./brand";
 import { euro } from "./utils";
 
 // Kaufmännisch auf Cent runden (halbe Cent vom Betrag weg); die kleine Zugabe gleicht Gleitkommafehler aus (1,005 → 1,01).
@@ -204,8 +204,6 @@ export type RechnerErgebnis = {
   artikelGesamt: number;
   durchschnittAnteil: number; // ungerundet
   erloes: number;
-  erloesMarkt: number;
-  mehrAlsMarkt: number;
   kuchenbasare: number; // ungerundet
   anteile: { name: string; anteil: number }[];
 };
@@ -220,13 +218,10 @@ export function rechne(e: RechnerEingabe): RechnerErgebnis {
     : 0;
   const artikelGesamt = e.gruppengroesse * e.verkaeufeProPerson;
   const erloes = artikelGesamt * durchschnittAnteil;
-  const erloesMarkt = artikelGesamt * MARKT_ANTEIL;
   return {
     artikelGesamt,
     durchschnittAnteil,
     erloes,
-    erloesMarkt,
-    mehrAlsMarkt: erloes - erloesMarkt,
     kuchenbasare: erloes / KUCHENBASAR_ERLOES,
     anteile,
   };

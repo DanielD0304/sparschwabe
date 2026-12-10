@@ -67,8 +67,8 @@ Dann http://localhost:3000 öffnen. Ohne `DATABASE_URL` speichert die App in ein
    Kontaktperson, pro Person vorsortiert (Sammel-Einkaufsliste und Packliste im internen Bereich, siehe „Einkauf und
    Packlisten“; Packliste auch im Dashboard). **Versand übernehmen wir.** Liefertermin, Lieferstatus und die Ansprechperson im Team
    stehen im Dashboard der Kontaktperson (siehe „Aktionsstatus“).
-5. **Verteilen, bar kassieren, abrechnen** – 5 € pro Artikel behält die Gruppe. Nach der Lieferung stellt das Team die
-   Rechnung (PDF, per Mail und im Dashboard); die Kontaktperson zahlt bar oder per Überweisung, außerhalb der Website
+5. **Verteilen, bar kassieren, abrechnen** – den Gruppenanteil je Produkt (`gruppenanteil` in `src/data/produkte.ts`) behält die
+   Gruppe. Nach der Lieferung stellt das Team die Rechnung (PDF, per Mail und im Dashboard); die Kontaktperson zahlt bar oder per Überweisung, außerhalb der Website
    (keine Online-Zahlung). Der Mengenbonus (bzw. Geld-Belohnungen eines laufenden Kampagnenwegs) mindert den
    Rechnungsbetrag. Siehe „Rechnung und Zahlung“ und „Mengenbonus“.
 6. **Admin „Abschließen“** (Seite der Aktion unter `/admin/aktionen/CODE`), sobald bezahlt ist – danach keine

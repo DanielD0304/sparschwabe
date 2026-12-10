@@ -1,7 +1,7 @@
 // Textvorlagen und Druckmaterial für die Kontaktperson (Paket 14): WhatsApp, E-Mail, Elternbrief, Flyer, Plakat, Bestellzettel.
 // Alle Texte im Ton der Gruppe (Du/Ihr-Form). Daten kommen aus der Aktion; der Link ist der Gruppen-Link (/mitmachen/CODE):
 // Darüber holt sich jede:r den persönlichen Bestell-Link – bestellt wird nur über diese persönlichen Links.
-import { KATALOG, nurKontaktperson } from "@/data/produkte";
+import { KATALOG, KATALOG_ANZEIGE, nurKontaktperson } from "@/data/produkte";
 import type { Aktion } from "@/data/types";
 import { grundpreisText } from "@/lib/berechnungen";
 import { datum, euro, euroGanz } from "@/lib/utils";
@@ -13,7 +13,7 @@ export const gruppenLinkUrl = (herkunft: string, code: string) => `${herkunft.re
 // Für Druck: ohne „https://“ und „www.“, damit der Link kurz und abtippbar bleibt
 export const kurzLink = (url: string) => url.replace(/^https?:\/\/(www\.)?/, "");
 
-// Gruppenanteil je Artikel aus dem Sortiment: „5 €“ oder „4 € bis 7 €“
+// Gruppenanteil je Artikel aus dem Sortiment: „3 €“ oder „2 € bis 5 €“
 export function anteilText(produkte = KATALOG): string {
   const werte = produkte.map((p) => p.gruppenanteil);
   if (werte.length === 0) return "ein Teil";
@@ -21,6 +21,28 @@ export function anteilText(produkte = KATALOG): string {
   const max = Math.max(...werte);
   const f = (n: number) => (Number.isInteger(n) ? euroGanz(n) : euro(n));
   return min === max ? f(min) : `${f(min)} bis ${f(max)}`;
+}
+
+// Durchschnittlicher Gruppenanteil je Artikel und sein Anteil am Verkaufspreis, aus dem Katalog berechnet.
+// Standard wie im Gewinnrechner: jede Produktgruppe einmal (Honigsorten zählen als ein Produkt), alle gleich oft verkauft.
+export function anteilSchnitt(produkte = KATALOG_ANZEIGE): { betrag: number; quote: number } {
+  if (produkte.length === 0) return { betrag: 0, quote: 0 };
+  const betrag = produkte.reduce((s, p) => s + p.gruppenanteil, 0) / produkte.length;
+  const quote = produkte.reduce((s, p) => s + p.gruppenanteil / p.vk, 0) / produkte.length;
+  return { betrag, quote };
+}
+
+// Anteil am Preis in Worten: „ein Viertel“, „ein Drittel“ … – sonst gerundete Prozent.
+export function quoteText(quote: number): string {
+  const brueche: [number, string][] = [[1 / 5, "ein Fünftel"], [1 / 4, "ein Viertel"], [1 / 3, "ein Drittel"], [1 / 2, "die Hälfte"]];
+  const treffer = brueche.find(([w]) => Math.abs(quote - w) <= 0.02);
+  return treffer ? treffer[1] : `${Math.round(quote * 100)} %`;
+}
+
+// „im Schnitt rund 2,91 €, etwa ein Viertel des Verkaufspreises“
+export function anteilSchnittText(produkte = KATALOG_ANZEIGE): string {
+  const { betrag, quote } = anteilSchnitt(produkte);
+  return `im Schnitt rund ${euro(betrag)}, etwa ${quoteText(quote)} des Verkaufspreises`;
 }
 
 const schule = (a: Pick<Aktion, "typ">) => a.typ !== "verein";

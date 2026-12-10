@@ -333,14 +333,14 @@ function ablaufText(aktion: Aktion, a: AblaufAenderung): { betreff: string; absa
         betreff: `Bestellschluss verlängert bis ${datum(aktion.endDatum)}`,
         absaetze: [
           `wir haben den Bestellschluss eurer Aktion von ${datum(a.vorher)} auf ${datum(aktion.endDatum)} verlängert.`,
-          `Bis dahin nehmen der Sammel-Link, die persönlichen Bestell-Links und die Haustür-Erfassung wieder Bestellungen an.`,
+          `Bis dahin nehmen die persönlichen Bestell-Links und die Haustür-Erfassung wieder Bestellungen an.`,
         ],
       };
     case "pausiert":
       return {
         betreff: "Eure Aktion ist pausiert",
         absaetze: [
-          `wir haben eure Aktion vorübergehend pausiert. Solange nimmt der Sammel-Link keine Bestellungen an; bestehende Bestellungen bleiben erhalten.`,
+          `wir haben eure Aktion vorübergehend pausiert. Solange nehmen die Bestell-Links keine Bestellungen an; bestehende Bestellungen bleiben erhalten.`,
           `Wir melden uns, sobald es weitergeht. Fragen? Antworte einfach auf diese Mail.`,
         ],
       };

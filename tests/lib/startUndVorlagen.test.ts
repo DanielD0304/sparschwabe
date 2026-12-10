@@ -7,7 +7,7 @@ import { auswahlListe } from "@/components/ProduktAuswahl";
 import { qrMatrix } from "@/lib/qr";
 import { startAssistentZeigen, startCheckliste } from "@/lib/startAssistent";
 import { datum } from "@/lib/utils";
-import { anteilText, briefText, bestellzettelProdukte, elternbrief, emailVorlage, gruppenLinkUrl, whatsappVorlage } from "@/lib/vorlagen";
+import { anteilSchnitt, anteilSchnittText, anteilText, briefText, bestellzettelProdukte, elternbrief, emailVorlage, gruppenLinkUrl, quoteText, whatsappVorlage } from "@/lib/vorlagen";
 import { aktion, bestellung } from "../hilfen/daten";
 
 const TAG = 86_400_000;
@@ -100,6 +100,22 @@ describe("Textvorlagen", () => {
     const werte = KATALOG.map((p) => p.gruppenanteil);
     expect(anteilText()).toContain(String(Math.min(...werte)));
     expect(anteilText([{ ...KATALOG[0], gruppenanteil: 5 }])).toMatch(/^5\s€$/);
+  });
+
+  it("Durchschnittsanteil: Mittel der Anteile und des Anteils am Preis, ohne Produkte null", () => {
+    const x = { ...KATALOG[0], vk: 10, gruppenanteil: 2 };
+    const y = { ...KATALOG[0], vk: 10, gruppenanteil: 4 };
+    expect(anteilSchnitt([x, y]).betrag).toBeCloseTo(3);
+    expect(anteilSchnitt([x, y]).quote).toBeCloseTo(0.3);
+    expect(anteilSchnitt([])).toEqual({ betrag: 0, quote: 0 });
+    expect(anteilSchnittText([x, y])).toMatch(/^im Schnitt rund 3,00\s€, etwa 30 % des Verkaufspreises$/);
+  });
+
+  it("Anteil am Preis in Worten", () => {
+    expect(quoteText(0.25)).toBe("ein Viertel");
+    expect(quoteText(0.238)).toBe("ein Viertel");
+    expect(quoteText(0.34)).toBe("ein Drittel");
+    expect(quoteText(0.29)).toBe("29 %");
   });
 });
 
