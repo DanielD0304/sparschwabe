@@ -4,8 +4,13 @@
 //
 // Eigener Build-Ordner (.next-e2e), damit weder .daten/ noch .next/ angefasst werden. Mails landen wie lokal in
 // postausgang/ (die Tests lesen daraus den Bestätigungslink) und werden beim Beenden wieder entfernt.
+//
+// Testhilfe (nur hier, nie im Betrieb): Auf <port>+1 nimmt eine Steuerung „POST /bestellschluss?code=CODE“ an und legt den
+// Bestellschluss der Aktion eine Minute in die Vergangenheit – so wie im Betrieb nach 21 Tagen (tests/e2e/kernablauf.spec.ts).
+// Sie schreibt direkt in die PGlite-Instanz, weil der Socket nur eine Verbindung erlaubt (die hat der Server).
 import { spawn } from "node:child_process";
 import { existsSync, readdirSync, rmSync } from "node:fs";
+import { createServer as httpServer } from "node:http";
 import { createServer } from "node:net";
 import { PGlite } from "@electric-sql/pglite";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
@@ -52,7 +57,28 @@ const env = {
   NEXT_PUBLIC_SITE_URL: `http://127.0.0.1:${webPort}`,
   NEXT_TELEMETRY_DISABLED: "1",
   SMTP_HOST: "",
+  // Kernablauf-Test: erster Admin (Anmeldelink kommt in postausgang/) und Absenderdaten, damit sich eine Rechnung stellen lässt
+  ADMIN_ERSTE_EMAIL: "team@example.org",
+  RECHNUNG_ABSENDER_NAME: "Sparschwabe Test",
+  RECHNUNG_ABSENDER_ANSCHRIFT: "Teststraße 1, 70173 Stuttgart",
+  RECHNUNG_STEUERNUMMER: "99/999/99999",
+  RECHNUNG_UST_ID: "",
+  RECHNUNG_KONTOINHABER: "Sparschwabe Test",
+  RECHNUNG_IBAN: "DE89370400440532013000",
+  RECHNUNG_KLEINUNTERNEHMER: "false",
 };
+
+const steuerung = httpServer(async (req, res) => {
+  try {
+    const url = new URL(req.url ?? "/", "http://127.0.0.1");
+    if (req.method !== "POST" || url.pathname !== "/bestellschluss") return res.writeHead(404).end();
+    const code = (url.searchParams.get("code") ?? "").toUpperCase();
+    const r = await pglite.query("update aktionen set end_datum = now() - interval '1 minute' where code = $1", [code]);
+    res.writeHead(r.affectedRows ? 204 : 404).end();
+  } catch (e) {
+    res.writeHead(500).end(String(e));
+  }
+}).listen(webPort + 1, "127.0.0.1");
 
 let server;
 let beendet = false;
@@ -65,6 +91,7 @@ async function beenden(code) {
     else server.kill();
     await weg;
   }
+  steuerung.close();
   await dbServer.stop().catch(() => {});
   await pglite.close().catch(() => {});
   for (const datei of postausgang()) if (!mailsVorher.has(datei)) rmSync(`postausgang/${datei}`, { force: true });

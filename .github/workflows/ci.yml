@@ -36,6 +36,7 @@ jobs:
       - run: npm run pruefe:betrieb
 
   # Paket 17: Barrierefreiheit mit axe im Browser (tests/e2e/) – Sammel-Link, Bestellung, Mitmachen, Anlegen, Dashboard.
+  # Dazu der Kernablauf (#38, tests/e2e/kernablauf.spec.ts): anlegen → mitmachen → bestellen → Haustür → Rechnung, mit Sollwerten.
   # Der Server läuft als Produktions-Build gegen eine Wegwerf-Datenbank (scripts/e2e-server.mjs).
   barrierefreiheit:
     runs-on: ubuntu-latest
