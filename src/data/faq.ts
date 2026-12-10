@@ -1,6 +1,6 @@
 import { AUSZAHLUNG_TAGE, EMPFEHLUNG_MIN_ARTIKEL, EMPFEHLUNG_PRAEMIE, ETAPPENBONUS, ETAPPENBONUS_AB, STAFFEL_AB, STAFFEL_JE_ARTIKEL, VEREINSEDITION_MIN_MENGE } from "@/lib/brand";
 import { euro, euroGanz } from "@/lib/utils";
-import { anteilText } from "@/lib/vorlagen";
+import { anteilSchnittText, anteilText } from "@/lib/vorlagen";
 
 export type FaqEintrag = { frage: string; antwort: string; kategorie: "Start" | "Verkauf" | "Geld" | "Ware" };
 
@@ -15,7 +15,7 @@ export const FAQ: FaqEintrag[] = [
     kategorie: "Geld",
     frage: "Wie viel bleibt bei uns?",
     antwort:
-      `Je nach Produkt ${anteilText()} pro verkauftem Artikel – bei Saatgut und Komplimente-Bechern 2 €, bei den Saatgeschwister-Sets 4 €, bei den Badeschlappen 5 €. Der Gewinnrechner zeigt euch, was das für eure Gruppengröße bedeutet.`,
+      `Je nach Produkt ${anteilText()} pro verkauftem Artikel, ${anteilSchnittText()}. Bei jedem Produkt steht, was bei euch bleibt. Der Gewinnrechner zeigt euch, was das für eure Gruppengröße bedeutet.`,
   },
   {
     kategorie: "Geld",
@@ -36,14 +36,14 @@ export const FAQ: FaqEintrag[] = [
   },
   {
     kategorie: "Verkauf",
-    frage: "Was ist der Sammel-Link?",
+    frage: "Was ist der Bestell-Link?",
     antwort:
-      "Jede Aktion bekommt eine eigene Bestellseite. Den Link verschickt ihr per WhatsApp an Verwandte und Bekannte, die nicht um die Ecke wohnen. Deren Bestellungen landen automatisch in eurer Aktion und zählen für euer Ziel.",
+      "Über euren Gruppen-Link trägt sich jede:r aus der Gruppe ein und bekommt einen eigenen Bestell-Link. Den schickt ihr per WhatsApp an Verwandte und Bekannte, die nicht um die Ecke wohnen. Was darüber bestellt wird, landet automatisch bei der richtigen Person in eurer Aktion und zählt für euer Ziel.",
   },
   {
     kategorie: "Geld",
     frage: `Wann und wie wird bezahlt?`,
-    antwort: `Eure Bestellenden zahlen bar bei der Übergabe der Ware an euch – es gibt keine Online-Zahlung, auch nicht über den Sammel-Link. Euren Anteil von ${anteilText()} pro Artikel behaltet ihr direkt. Nach der Lieferung bekommt eure Kontaktperson unsere Rechnung über den Rest und zahlt sie innerhalb von ${AUSZAHLUNG_TAGE} Tagen bar oder per Überweisung.`,
+    antwort: `Eure Bestellenden zahlen bar bei der Übergabe der Ware an euch – es gibt keine Online-Zahlung, auch nicht über die Bestell-Links. Euren Anteil von ${anteilText()} pro Artikel behaltet ihr direkt. Nach der Lieferung bekommt eure Kontaktperson unsere Rechnung über den Rest und zahlt sie innerhalb von ${AUSZAHLUNG_TAGE} Tagen bar oder per Überweisung.`,
   },
   {
     kategorie: "Start",

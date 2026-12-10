@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getProdukt, imKatalog } from "@/data/produkte";
 import type { Produkt } from "@/data/types";
 import { rechne } from "@/lib/berechnungen";
-import { MARKT_ANTEIL, PROTOTYP } from "@/lib/brand";
+import { PROTOTYP } from "@/lib/brand";
 import { euro, zahl } from "@/lib/utils";
 import { EmpfehlenTeaser } from "./EmpfehlenTeaser";
 import { GewinnRechner } from "./GewinnRechner";
@@ -49,11 +49,6 @@ export function ZielgruppenSeite({ inhalt }: { inhalt: ZielgruppenInhalt }) {
                 <p className="tabular mt-1 text-sm text-ink-muted">
                   {b.gruppe} × {b.verkaeufe} Verkäufe = {zahl(r.artikelGesamt)} Artikel × Ø {euro(r.durchschnittAnteil)}
                 </p>
-                {r.mehrAlsMarkt > 0 && (
-                  <p className="tabular mt-3 border-t border-line pt-3 text-sm">
-                    Bei {euro(MARKT_ANTEIL)}/Artikel: {euro(r.erloesMarkt)} · <strong className="text-money">+{euro(r.mehrAlsMarkt)}</strong>
-                  </p>
-                )}
               </Card>
             );
           })}

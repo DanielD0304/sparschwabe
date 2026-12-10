@@ -3,7 +3,7 @@ titel: Hinweise für Bestellende
 stand: [Platzhalter: Datum]
 ---
 
-> Diese Hinweise erklären, wie eine Bestellung über einen Sammel-Link abläuft. Der endgültige Text wird von einer fachkundigen Stelle erstellt oder geprüft.
+> Diese Hinweise erklären, wie eine Bestellung über einen persönlichen Bestell-Link abläuft. Der endgültige Text wird von einer fachkundigen Stelle erstellt oder geprüft.
 
 ## Bei wem du bestellst
 

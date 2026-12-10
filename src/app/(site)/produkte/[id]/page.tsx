@@ -9,7 +9,7 @@ import { Badge, Card, Container } from "@/components/ui/misc";
 import { getProdukt, imKatalog, KATALOG_ANZEIGE, PRODUKTE, VARIANTENGRUPPEN, varianten } from "@/data/produkte";
 import type { Produkt } from "@/data/types";
 import { grundpreisText } from "@/lib/berechnungen";
-import { MARKT_ANTEIL, VEREINSEDITION_MIN_MENGE } from "@/lib/brand";
+import { VEREINSEDITION_MIN_MENGE } from "@/lib/brand";
 import { euro } from "@/lib/utils";
 import { JsonLd } from "@/components/JsonLd";
 import { seite, SITE_URL } from "@/lib/seo";
@@ -141,7 +141,7 @@ export default async function ProduktDetail({ params }: Props) {
             </div>
             <p className="mt-3 text-sm text-ink-muted">
               {anteilProzent} % des Preises bleiben bei euch. Die übrigen {euro(plattform)} decken Ware, Verpackung, Versand
-              und unseren Betrieb.{produkt.gruppenanteil > MARKT_ANTEIL && <> Bei anderen Anbietern sind es meist {euro(MARKT_ANTEIL)} pro Artikel.</>}
+              und unseren Betrieb.
             </p>
           </Card>
 
