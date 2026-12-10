@@ -664,6 +664,15 @@ Symbolbild aus `farbe` und `icon`.
 
 **Ändern:** Felder direkt anpassen. Die `id` nie ändern – bestehende Bestellungen verweisen darauf.
 
+**Preise ändern** (`vk`, `gruppenanteil`, `mwstSatz`): gilt ab sofort nur für **neue** Bestellungen. Jede Bestellposition
+speichert beim Bestellen ihren Preis (Preis-Snapshot, `positionsPreis` in `src/lib/berechnungen.ts`); Summen bestehender
+Bestellungen, Dashboard, Übergabe, Mails und der Rechnungsentwurf bleiben gleich. Ändert jemand eine bestehende Bestellung,
+behalten Produkte, die schon darin waren, ihren alten Preis (auch bei neuer Menge); neu hinzugefügte Produkte kosten den
+neuen Preis. Gibt es in einer Aktion beide Preise, stehen sie auf der Rechnung in getrennten Zeilen. Gedruckte Bestellzettel
+einer laufenden Aktion zeigen weiter den alten Preis – bei Haustür-Bestellungen gilt der Preis zum Zeitpunkt der Erfassung.
+Bestellungen aus der Zeit vor dem Snapshot bekommen beim ersten Start einmalig die damaligen Katalogwerte (`preiseEinfrieren`
+in `src/server/seed.ts`).
+
 **Aus dem Katalog nehmen:** `imKatalog: false` setzen, **nie löschen**. Das Produkt verschwindet aus Katalog, Startseite,
 Rechner und allen Bestellauswahlen und lässt sich nicht mehr neu bestellen. Bestehende Bestellungen zeigen und berechnen es
 weiter; dort lässt sich die Menge nur noch senken.

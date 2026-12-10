@@ -5,7 +5,7 @@ import { getProdukt } from "@/data/produkte";
 import type { Aktion, Bestellposition, Bestellung, Kontaktanfrage } from "@/data/types";
 import { ANMELDELINK_MINUTEN } from "@/lib/adminAuth";
 import { ANFRAGE_ART_LABEL, PARTNER_ANGEBOTE, PFLICHTANGABEN, RUECKRUF_ZEITEN } from "@/lib/anfragen";
-import { bestaetigungFrist } from "@/lib/berechnungen";
+import { bestaetigungFrist, positionsPreis } from "@/lib/berechnungen";
 import { BRAND, EMPFEHLUNG_MIN_ARTIKEL, EMPFEHLUNG_PRAEMIE } from "@/lib/brand";
 import { adresseZeilen } from "@/lib/lieferadresse";
 import { SITE_URL } from "@/lib/seo";
@@ -20,7 +20,8 @@ const linkAnfordern = () => `${SITE_URL}/aktion/link-anfordern`;
 const aufstellung = (positionen: Bestellposition[]) => {
   const zeilen: (TabellenZeile & { anteil: number })[] = positionen.map((p) => {
     const pr = getProdukt(p.produktId)!;
-    return { name: pr.name, menge: p.menge, summe: pr.vk * p.menge, anteil: pr.gruppenanteil * p.menge };
+    const preis = positionsPreis(p) ?? pr; // eingefrorener Preis der Bestellung
+    return { name: pr.name, menge: p.menge, summe: preis.vk * p.menge, anteil: preis.gruppenanteil * p.menge };
   });
   return { zeilen, summe: zeilen.reduce((s, z) => s + z.summe, 0), anteil: zeilen.reduce((s, z) => s + z.anteil, 0) };
 };

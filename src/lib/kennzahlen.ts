@@ -122,7 +122,7 @@ export function deckungsbeitrag(
   let einkauf = 0;
   for (const p of berechnung.positionen) {
     const ek = kalkulation.einkaufspreise[p.produktId];
-    if (ek === undefined) ohneEinkaufspreis.push(p.produktId);
+    if (ek === undefined && !ohneEinkaufspreis.includes(p.produktId)) ohneEinkaufspreis.push(p.produktId); // Produkt kann mit zwei Preisen zweimal vorkommen
     einkauf += (ek ?? 0) * p.menge;
   }
   const packen = cent(berechnung.artikel * kalkulation.packenJeArtikel);

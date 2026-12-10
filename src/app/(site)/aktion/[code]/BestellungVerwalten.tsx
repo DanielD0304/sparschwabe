@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/misc";
 import { Hinweis } from "@/components/ui/hinweis";
 import { getProdukt } from "@/data/produkte";
 import type { Aktion, BestellAenderung, Bestellposition, Bestellung } from "@/data/types";
-import { bestellWerte } from "@/lib/berechnungen";
+import { bestellWerte, gleichePositionen, mitPreisen } from "@/lib/berechnungen";
 import { apiSenden } from "@/lib/useApi";
 import { datumZeit, euro } from "@/lib/utils";
 
@@ -127,7 +127,7 @@ function BearbeitenFormular({
   const [email, setEmail] = useState(b.besteller.email);
   const [hinweis, setHinweis] = useState<string | null>(null);
   const positionen = positionenAusKorb(korb);
-  const w = bestellWerte({ positionen });
+  const w = bestellWerte({ positionen: mitPreisen(positionen, b.positionen) }); // vorhandene Produkte zum eingefrorenen Preis, wie der Server
 
   const speichern = (e: React.FormEvent) => {
     e.preventDefault();
@@ -197,7 +197,7 @@ function Verlauf({ aktion, b }: { aktion: Aktion; b: Bestellung }) {
           <li key={a.zeitpunkt + a.art}>
             <span className="tabular text-ink-muted">{datumZeit(a.zeitpunkt)}</span> ·{" "}
             <strong>{ART_LABEL[a.art]}</strong> {a.von === "kontaktperson" ? "von Kontaktperson" : "von der bestellenden Person"}
-            {a.art === "geaendert" && JSON.stringify(a.vorher) !== JSON.stringify(a.nachher) && (
+            {a.art === "geaendert" && a.nachher && !gleichePositionen(a.vorher, a.nachher) && (
               <span className="block text-ink-muted">
                 Vorher: {positionenText(a.vorher)} → Jetzt: {positionenText(a.nachher ?? [])}
               </span>

@@ -1,9 +1,10 @@
 // Startdaten: Der Kampagnenweg aus dem Finanzplan wird immer angelegt, wenn noch keine Kampagne existiert.
 // Demo-Aktionen und -Bestellungen nur mit DEMO_DATEN=true (lokal/Präsentation – im echten Betrieb aus lassen).
 import { randomBytes } from "node:crypto";
-import { count, eq, like } from "drizzle-orm";
+import { count, eq, like, sql } from "drizzle-orm";
 import { erzeugeDemoDaten, erzeugeDemoKampagnen } from "@/data/demo";
 import type { DB, DbOderTx } from "./db";
+import { mitPreisen, preiseEingefroren } from "@/lib/berechnungen";
 import { neueId } from "@/lib/utils";
 import { adminNutzer, aktionen, bestellungen, kampagnen, kontaktanfragen, praemien, rechnungen, rechnungsZaehler, teilnehmer, werbende, zahlungen } from "./schema";
 
@@ -17,9 +18,32 @@ export async function seedFallsLeer(d: DB) {
   const [{ n: anzahlKampagnen }] = await d.select({ n: count() }).from(kampagnen);
   if (anzahlKampagnen === 0) await kampagnenAnlegen(d);
 
-  if (!demoAktiv()) return demoTokensErsetzen(d);
-  const [{ n: anzahlAktionen }] = await d.select({ n: count() }).from(aktionen);
-  if (anzahlAktionen === 0) await d.transaction((tx) => demoAnlegen(tx));
+  if (!demoAktiv()) {
+    await demoTokensErsetzen(d);
+  } else {
+    const [{ n: anzahlAktionen }] = await d.select({ n: count() }).from(aktionen);
+    if (anzahlAktionen === 0) await d.transaction((tx) => demoAnlegen(tx));
+  }
+  await preiseEinfrieren(d);
+}
+
+// Einmaliger Backfill (#37): Positionen ohne Preis-Snapshot bekommen die heutigen Katalogwerte. Läuft bei jedem Start,
+// ändert aber nur Bestellungen, bei denen noch eine Position ohne Snapshot ist – ein zweiter Lauf ändert nichts.
+// Steht hier statt in scripts/migrate.mjs, weil die Produktdaten TypeScript sind. Das Änderungsprotokoll bleibt, wie es
+// ist; alte Einträge ohne Snapshot liest positionsPreis() mit dem Katalogwert. Rückgabe: Zahl der geänderten Bestellungen.
+export async function preiseEinfrieren(d: DbOderTx): Promise<number> {
+  const offen = await d
+    .select({ id: bestellungen.id, positionen: bestellungen.positionen })
+    .from(bestellungen)
+    .where(sql`jsonb_path_exists(${bestellungen.positionen}, '$[*] ? (!(exists(@.vk) && exists(@.gruppenanteil) && exists(@.mwstSatz)))')`);
+  let geaendert = 0;
+  for (const { id, positionen } of offen) {
+    const neu = positionen.map((p) => (preiseEingefroren([p]) ? p : mitPreisen([p])[0]));
+    if (!preiseEingefroren(neu)) continue; // unbekanntes Produkt: nichts zu holen, bleibt wie es ist
+    await d.update(bestellungen).set({ positionen: neu }).where(eq(bestellungen.id, id));
+    geaendert++;
+  }
+  return geaendert;
 }
 
 // Betriebsmodus: Stammen Aktionen oder Bestellungen noch aus einem früheren Demo-Lauf, bekommen sie zufällige Schlüssel –
