@@ -20,7 +20,7 @@ Der Verwaltungslink (Dashboard) ist nur für die Kontaktperson bestimmt und darf
 ## 3. Ablauf einer Aktion
 
 1. Die Kontaktperson legt die Aktion an und erhält per E-Mail den Verwaltungslink und den Mitmachen-Link.
-2. Die Gruppe sammelt {{AKTION_DAUER_TAGE}} Tage lang Vorbestellungen: über persönliche Bestell-Links, den Sammel-Link und Haustür-Bestellungen im Dashboard. Jede Aktion bietet immer das ganze Sortiment.
+2. Die Gruppe sammelt {{AKTION_DAUER_TAGE}} Tage lang Vorbestellungen: über persönliche Bestell-Links und Haustür-Bestellungen im Dashboard. Jede Aktion bietet immer das ganze Sortiment.
 3. Nach Bestellschluss kaufen wir genau die bestellte Menge ein. Es gibt keine Ware vorab und keine Restware.
 4. Wir liefern alles in einer Lieferung an die Kontaktperson, pro teilnehmender Person vorsortiert.
 5. Die Gruppe übergibt die Ware an die Bestellenden und kassiert den Kaufpreis.

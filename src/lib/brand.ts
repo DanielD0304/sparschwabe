@@ -9,7 +9,6 @@ export const PROTOTYP_HINWEIS =
   "Prototyp — kein echtes Angebot, alle Preise und Zahlen sind Annahmen.";
 
 // Geschäftsannahmen, an einer Stelle gebündelt.
-export const MARKT_ANTEIL = 4.0; // marktüblicher Anteil pro Artikel bei anderen Anbietern
 export const KUCHENBASAR_ERLOES = 80; // Erlös eines Kuchenbasars (Vergleichswert im Rechner, wird nicht angezeigt)
 // Ablauf (Vorbestellung): 3 Wochen Bestellungen sammeln → Bestellschluss → wir liefern genau die bestellte Ware,
 // in einem Paket, pro Teilnehmer:in vorsortiert. Keine Ware vorab, keine Restware.

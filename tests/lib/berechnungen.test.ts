@@ -19,7 +19,7 @@ import {
   wegStand,
   zahlungsStand,
 } from "@/lib/berechnungen";
-import { KUCHENBASAR_ERLOES, MARKT_ANTEIL } from "@/lib/brand";
+import { KUCHENBASAR_ERLOES } from "@/lib/brand";
 import { aktion, bestellung, kampagne, TAG_MS } from "../hilfen/daten";
 
 // Preise sind Platzhalter – erwartete Werte werden deshalb aus dem Sortiment abgeleitet statt fest eingetragen.
@@ -348,8 +348,6 @@ describe("rechne", () => {
     expect(r.anteile.map((x) => x.name)).toEqual([p("honig-420-wildbluete").name, p("schwarzwald-trio-klein").name]);
     expect(r.durchschnittAnteil).toBeCloseTo(schnitt);
     expect(r.erloes).toBeCloseTo(100 * schnitt);
-    expect(r.erloesMarkt).toBeCloseTo(100 * MARKT_ANTEIL);
-    expect(r.mehrAlsMarkt).toBeCloseTo(100 * (schnitt - MARKT_ANTEIL));
     expect(r.kuchenbasare).toBeCloseTo((100 * schnitt) / KUCHENBASAR_ERLOES);
   });
 

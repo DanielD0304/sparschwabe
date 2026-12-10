@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useId, useState } from "react";
 import { KATALOG_ANZEIGE } from "@/data/produkte";
 import { rechne } from "@/lib/berechnungen";
-import { MARKT_ANTEIL } from "@/lib/brand";
 import { cn, euro, zahl } from "@/lib/utils";
 import { Betrag } from "./Betrag";
 import { Button } from "./ui/button";
@@ -109,14 +108,9 @@ export function GewinnRechner({
           ) : (
             <>
               <Betrag wert={r.erloes} className="mt-1 block font-display text-5xl font-extrabold text-money-auf-dunkel sm:text-6xl" />
-              {/* Vergleich nur, wenn die Auswahl mehr bringt als der Marktanteil – sonst wäre „nur“ falsch */}
-              {r.mehrAlsMarkt > 0 && (
-                <p className="mt-4 text-fliess leading-relaxed text-white/85">
-                  Mit {euro(MARKT_ANTEIL)} pro Artikel wären es nur{" "}
-                  <span className="tabular font-semibold text-white">{euro(r.erloesMarkt)}</span> — ihr bekommt{" "}
-                  <span className="tabular font-bold text-money-auf-dunkel">{euro(r.mehrAlsMarkt)} mehr</span>.
-                </p>
-              )}
+              <p className="tabular mt-4 text-fliess leading-relaxed text-white/85">
+                {zahl(r.artikelGesamt)} Artikel × im Schnitt {euro(r.durchschnittAnteil)} pro Artikel
+              </p>
             </>
           )}
         </div>
@@ -152,10 +146,6 @@ export function GewinnRechner({
               <li>
                 <span className="text-ink-muted">Euer Erlös:</span>{" "}
                 <span className="tabular">{zahl(r.artikelGesamt)} × {genau(r.durchschnittAnteil)} € = <strong>{genau(r.erloes)} €</strong></span>
-              </li>
-              <li>
-                <span className="text-ink-muted">Zum Vergleich:</span>{" "}
-                <span className="tabular">{zahl(r.artikelGesamt)} × {genau(MARKT_ANTEIL)} € = {genau(r.erloesMarkt)} €</span>
               </li>
             </ol>
           </details>

@@ -93,7 +93,7 @@ export function KampagnenTeaser() {
                 <span><strong>Für Platz 1 jeder Aktion:</strong> {k.topVerkaeufer.beschreibung}.</span>
               </p>
             )}
-            <p className="mt-3 text-sm text-ink-muted">Drei Spuren: mehr Geld in die Kasse, Service rund um eure Aktion oder Erlebnisse fürs Komitee. Gilt für alle Aktionen, die im Kampagnenzeitraum starten – zusätzlich zu euren 5 € pro Artikel.</p>
+            <p className="mt-3 text-sm text-ink-muted">Drei Spuren: mehr Geld in die Kasse, Service rund um eure Aktion oder Erlebnisse fürs Komitee. Gilt für alle Aktionen, die im Kampagnenzeitraum starten – zusätzlich zu eurem Anteil pro Artikel.</p>
           </div>
           <KampagnenwegBrett kampagne={k} kompakt />
         </div>

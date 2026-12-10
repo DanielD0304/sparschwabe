@@ -345,7 +345,7 @@ export async function bestellungBestaetigen(token: string): Promise<{ bestellung
     if (zustand === "bestaetigt") return { bestellung, aktion, neu: false };
     if (zustand === "storniert") throw new Ablehnung(409, "Diese Bestellung wurde storniert.");
     if (zustand === "verfallen") {
-      throw new Ablehnung(410, `Der Bestätigungslink ist abgelaufen. Bitte bestell noch einmal über den Sammel-Link von ${aktion.gruppenname}.`);
+      throw new Ablehnung(410, `Der Bestätigungslink ist abgelaufen. Bitte bestell noch einmal über den Bestell-Link, den du von ${aktion.gruppenname} bekommen hast.`);
     }
     const [row] = await tx
       .update(bestellungen)
