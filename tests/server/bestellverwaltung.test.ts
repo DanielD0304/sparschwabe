@@ -143,7 +143,7 @@ describe("Kontaktperson bestätigt, bearbeitet, storniert", () => {
     );
     expect(res.status).toBe(200);
     const { bestellung } = (await res.json()) as { bestellung: Bestellung };
-    expect(bestellung.positionen).toEqual([{ produktId: "honig-200-wildbluete", menge: 4 }]);
+    expect(bestellung.positionen).toMatchObject([{ produktId: "honig-200-wildbluete", menge: 4 }]);
     expect(bestellung.teilnehmerId).toBe(ben.id);
     // Sammel-Link: Name und E-Mail gehören der bestellenden Person und bleiben unverändert
     expect(bestellung.besteller).toEqual({ name: "Opa Kurt", email: "kurt@example.org" });
@@ -185,6 +185,17 @@ describe("Kontaktperson bestätigt, bearbeitet, storniert", () => {
     expect(res.status).toBe(200);
     expect(((await res.json()) as { bestellung: Bestellung }).bestellung.aenderungen).toHaveLength(0);
     expect(mails).not.toHaveBeenCalled();
+  });
+
+  it("nur die Person geändert: Team bekommt einen Hinweis, Bestellende keine neue Aufstellung", async () => {
+    const { code, token, offen, ben } = await aufbau();
+    await bestellungVerwaltenBestaetigen(code, offen.id);
+    mails.mockClear();
+    const res = await verwaltenPatch(anfrage("PATCH", { k: token, positionen: [{ produktId: "honig-200-wildbluete", menge: 2 }], teilnehmerId: ben.id }), pb(code, offen.id));
+    expect(res.status).toBe(200);
+    const an = mails.mock.calls.map((c) => c[0].an);
+    expect(an).not.toContain("kurt@example.org");
+    expect(an.length).toBeGreaterThan(0);
   });
 
   it("Storno: zählt nicht mehr, bleibt sichtbar, kein zweites Storno, kein Bearbeiten", async () => {

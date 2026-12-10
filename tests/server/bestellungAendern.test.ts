@@ -105,8 +105,8 @@ describe("Bestellung ändern", () => {
 
     const neu = [{ produktId: "honig-200-wildbluete", menge: 1 }, { produktId: "honig-420-wildbluete", menge: 4 }];
     const { bestellung, vorher: alt } = await bestellungAendern(token, neu);
-    expect(alt).toEqual([{ produktId: "honig-200-wildbluete", menge: 2 }]);
-    expect(bestellung.positionen).toEqual(neu);
+    expect(alt).toMatchObject([{ produktId: "honig-200-wildbluete", menge: 2 }]);
+    expect(bestellung.positionen).toMatchObject(neu);
     expect(bestellung.aenderungen).toHaveLength(1);
     expect(bestellung.aenderungen[0]).toMatchObject({ art: "geaendert", vorher: [{ produktId: "honig-200-wildbluete", menge: 2 }], nachher: neu });
 
@@ -133,7 +133,7 @@ describe("Bestellung ändern", () => {
     const ansicht = (await (await bestellungGet(new Request("http://localhost"), p(token))).json()) as EigeneBestellung;
     expect(ansicht.zustand).toBe("bestaetigt");
     expect(ansicht.aenderbar).toBe(false);
-    expect(ansicht.bestellung.positionen).toEqual([{ produktId: "honig-200-wildbluete", menge: 2 }]);
+    expect(ansicht.bestellung.positionen).toMatchObject([{ produktId: "honig-200-wildbluete", menge: 2 }]);
     expect((await kennzahlen(code)).dashboard.artikel).toBe(2);
   });
 
@@ -187,7 +187,7 @@ describe("Ablauf über die API-Routen", () => {
     const res = await bestellungPatch(anfrage("PATCH", { positionen: [{ produktId: "honig-200-wildbluete", menge: 3 }] }), p(token));
     expect(res.status).toBe(200);
     const antwort = (await res.json()) as EigeneBestellung;
-    expect(antwort.bestellung.positionen).toEqual([{ produktId: "honig-200-wildbluete", menge: 3 }]);
+    expect(antwort.bestellung.positionen).toMatchObject([{ produktId: "honig-200-wildbluete", menge: 3 }]);
     expect(antwort.werte.artikel).toBe(3);
     expect(JSON.stringify(antwort)).not.toContain(besteller.email);
 

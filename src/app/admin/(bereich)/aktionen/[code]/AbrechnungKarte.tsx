@@ -110,7 +110,7 @@ export function AbrechnungKarte({
             </thead>
             <tbody>
               {b.positionen.map((p) => (
-                <tr key={p.produktId} className="border-b border-line/60">
+                <tr key={`${p.produktId}-${p.vk}-${p.gruppenanteil}`} className="border-b border-line/60">
                   <td className="py-1.5 pr-2">{p.name}</td>
                   <td className="tabular py-1.5 pr-2 text-right">{zahl(p.menge)}</td>
                   <td className="tabular py-1.5 pr-2 text-right">{euro(p.vk)} − {euro(p.gruppenanteil)} = {euro(p.einzelpreis)}</td>

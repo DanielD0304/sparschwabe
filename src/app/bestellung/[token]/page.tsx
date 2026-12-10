@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Fehlerzustand, Ladezustand } from "@/components/ui/zustaende";
 import { getProdukt } from "@/data/produkte";
 import type { EigeneBestellung } from "@/data/api";
-import { bestellWerte } from "@/lib/berechnungen";
+import { bestellWerte, mitPreisen, positionsPreis } from "@/lib/berechnungen";
 import { apiSenden, useApi } from "@/lib/useApi";
 import { useSeitentitel } from "@/lib/useSeitentitel";
 import { cn, datum, datumZeit, euro } from "@/lib/utils";
@@ -83,7 +83,7 @@ export default function BestellungSeite() {
 
   // ---------- Bestellung ändern: dieselbe Produktauswahl wie auf der Bestellseite ----------
   if (modus === "aendern" && aenderbar) {
-    const neu = bestellWerte({ positionen: neuePositionen });
+    const neu = bestellWerte({ positionen: mitPreisen(neuePositionen, bestellung.positionen) }); // vorhandene Produkte zum eingefrorenen Preis
     return (
       <div className="mx-auto max-w-2xl px-4 pb-36 pt-8">
         <h1 className="text-2xl font-bold sm:text-3xl">Bestellung ändern</h1>
@@ -152,11 +152,12 @@ export default function BestellungSeite() {
         <ul className="mt-3 space-y-1.5 text-fliess">
           {bestellung.positionen.map((p) => {
             const pr = getProdukt(p.produktId);
-            if (!pr) return null;
+            const preis = positionsPreis(p);
+            if (!pr || !preis) return null;
             return (
               <li key={p.produktId} className="flex justify-between gap-3">
                 <span>{p.menge}× {pr.name}</span>
-                <span className="tabular">{euro(pr.vk * p.menge)}</span>
+                <span className="tabular">{euro(preis.vk * p.menge)}</span>
               </li>
             );
           })}

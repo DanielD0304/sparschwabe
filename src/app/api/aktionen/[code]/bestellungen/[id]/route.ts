@@ -3,6 +3,7 @@
 import type { Aktion } from "@/data/types";
 import { begrenzt, darfVerwalten, EMAIL, fehler, jsonBody, ok, sicher, text } from "@/server/http";
 import { bestellAenderungTeamMail, bestellMail, bestellungGeaendertMail, sendeMailSicher } from "@/server/mail";
+import { gleichePositionen } from "@/lib/berechnungen";
 import { positionenPruefen } from "@/server/oeffentlich";
 import { Ablehnung, bestellungVerwaltenAendern, bestellungVerwaltenBestaetigen, bestellungVerwaltenStornieren, ladeAktion } from "@/server/repo";
 
@@ -39,7 +40,7 @@ export async function PATCH(req: Request, params: Params) {
       besteller,
     });
     if (eintrag) {
-      const positionenGeaendert = JSON.stringify(eintrag.vorher) !== JSON.stringify(eintrag.nachher);
+      const positionenGeaendert = !!eintrag.nachher && !gleichePositionen(eintrag.vorher, eintrag.nachher);
       // Sammel-Link-Bestellende bekommen ihre aktualisierte Aufstellung (wie bei eigener Änderung)
       if (positionenGeaendert && bestellung.quelle === "sammellink" && bestellung.besteller.email) {
         await sendeMailSicher(bestellungGeaendertMail(aktion, bestellung, zugriffsToken));

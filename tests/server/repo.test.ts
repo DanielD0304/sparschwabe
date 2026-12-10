@@ -112,7 +112,7 @@ describe("repo (PGlite)", () => {
     const schlappen = [{ produktId: "badeschlappen-riemen", menge: 1 }];
     await ablehnung(bestellungSpeichern({ code: aktion.code, teilnehmerSchluessel: lea.schluessel, besteller, positionen: schlappen, quelle: "sammellink" }), 400);
     const dashboard = await bestellungSpeichern({ code: aktion.code, teilnehmerId: lea.id, besteller, positionen: schlappen, quelle: "haustuer" });
-    expect(dashboard.bestellung.positionen).toEqual(schlappen);
+    expect(dashboard.bestellung.positionen).toMatchObject(schlappen);
   });
 
   it("lehnt Bestellungen mit fremden Teilnehmenden oder unbekannten Produkten ab", async () => {

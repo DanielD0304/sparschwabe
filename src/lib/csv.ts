@@ -2,7 +2,7 @@ import { getProdukt } from "@/data/produkte";
 import type { Aktion, Bestellung } from "@/data/types";
 import { AKTION_TYP_LABEL, SPUR_LABEL, SPUREN } from "@/data/types";
 import type { Einkaufsliste, Packliste } from "./berechnungen";
-import { STATUS_LABEL } from "./berechnungen";
+import { positionsPreis, STATUS_LABEL } from "./berechnungen";
 import { type KennzahlenDaten, produktName } from "./kennzahlen";
 
 const feld = (v: string | number) => {
@@ -27,7 +27,8 @@ export function bestellungenAlsCsv(aktion: Aktion, bestellungen: Bestellung[]): 
   for (const b of bestellungen) {
     for (const pos of b.positionen) {
       const p = getProdukt(pos.produktId);
-      if (!p) continue;
+      const preis = positionsPreis(pos);
+      if (!p || !preis) continue;
       zeilen.push(
         [
           feld(b.id),
@@ -39,9 +40,9 @@ export function bestellungenAlsCsv(aktion: Aktion, bestellungen: Bestellung[]): 
           feld(STATUS[b.status]),
           feld(p.name),
           String(pos.menge),
-          feld(p.vk),
-          feld(p.vk * pos.menge),
-          feld(p.gruppenanteil * pos.menge),
+          feld(preis.vk),
+          feld(preis.vk * pos.menge),
+          feld(preis.gruppenanteil * pos.menge),
         ].join(";"),
       );
     }

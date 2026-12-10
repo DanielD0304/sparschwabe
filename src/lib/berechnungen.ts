@@ -1,6 +1,6 @@
 // Alle abgeleiteten Werte (Erlös, Provision, Stückzahlen) werden hier berechnet – nie gespeichert.
 import { getProdukt, imKatalog, PRODUKTE } from "@/data/produkte";
-import { SPUREN, type Aktion, type AktionStatus, type Bestellung, type Kampagne, type Produkt, type Spur, type WegStufe, type Zahlung } from "@/data/types";
+import { SPUREN, type Aktion, type AktionStatus, type Bestellposition, type Bestellung, type Kampagne, type Produkt, type Spur, type WegStufe, type Zahlung } from "@/data/types";
 import { BESTAETIGUNG_STUNDEN, ETAPPENBONUS, ETAPPENBONUS_AB, KUCHENBASAR_ERLOES, LIEFERZEIT_TAGE, MARKT_ANTEIL, STAFFEL_AB, STAFFEL_JE_ARTIKEL } from "./brand";
 import { euro } from "./utils";
 
@@ -14,12 +14,46 @@ export type BestellWerte = {
   plattform: number; // Rohertrag für uns vor Ware und Logistik
 };
 
+// ---------- Preise je Bestellposition ----------
+// Eingefrorener Preis einer Position: der beim Speichern geschriebene Snapshot, für Altdaten der heutige Katalogwert.
+// Alle Beträge bestehender Bestellungen laufen über diese Funktion. null = Produkt unbekannt (zählt nirgends).
+export type PositionsPreis = { vk: number; gruppenanteil: number; mwstSatz: 7 | 19 };
+
+export function positionsPreis(pos: Bestellposition): PositionsPreis | null {
+  if (pos.vk !== undefined && pos.gruppenanteil !== undefined && pos.mwstSatz !== undefined) {
+    return { vk: pos.vk, gruppenanteil: pos.gruppenanteil, mwstSatz: pos.mwstSatz };
+  }
+  const p = getProdukt(pos.produktId);
+  return p ? { vk: p.vk, gruppenanteil: p.gruppenanteil, mwstSatz: p.mwstSatz } : null;
+}
+
+// Positionen mit Preis-Snapshot zum Speichern (nur auf dem Server; vom Client mitgeschickte Preise werden ignoriert).
+// Produkte, die schon in der Bestellung waren, behalten ihren Preis – auch wenn sich die Menge ändert; neue Produkte
+// bekommen den Katalogpreis von jetzt. Unbekannte Produkte bleiben ohne Snapshot (die Prüfung lehnt sie vorher ab).
+export function mitPreisen(neu: Bestellposition[], bisher: Bestellposition[] = []): Bestellposition[] {
+  return neu.map(({ produktId, menge }) => {
+    const alt = bisher.find((p) => p.produktId === produktId);
+    const preis = positionsPreis(alt ?? { produktId, menge });
+    return preis ? { produktId, menge, ...preis } : { produktId, menge };
+  });
+}
+
+// Gleiche Produkte und Mengen? Preise und Reihenfolge der Schlüssel (jsonb sortiert sie um) spielen keine Rolle.
+export function gleichePositionen(a: Bestellposition[], b: Bestellposition[]): boolean {
+  const schluessel = (p: Bestellposition[]) => JSON.stringify([...p].sort((x, y) => x.produktId.localeCompare(y.produktId)).map((x) => [x.produktId, x.menge]));
+  return schluessel(a) === schluessel(b);
+}
+
+// Hat jede Position einen vollständigen Snapshot? (Backfill-Prüfung)
+export const preiseEingefroren = (positionen: Bestellposition[]) =>
+  positionen.every((p) => p.vk !== undefined && p.gruppenanteil !== undefined && p.mwstSatz !== undefined);
+
 export function bestellWerte(b: Pick<Bestellung, "positionen">): BestellWerte {
   let artikel = 0;
   let umsatz = 0;
   let gruppenanteil = 0;
   for (const pos of b.positionen) {
-    const p = getProdukt(pos.produktId);
+    const p = positionsPreis(pos);
     if (!p) continue;
     artikel += pos.menge;
     umsatz += p.vk * pos.menge;
@@ -71,7 +105,7 @@ export function bestellungAenderbar(
 export function aktionKennzahlen(aktion: Aktion, alleBestellungen: Bestellung[]): AktionKennzahlen {
   const bestellungen = alleBestellungen.filter((b) => b.aktionCode === aktion.code && bestellungZaehlt(b));
   const summe: BestellWerte = { artikel: 0, umsatz: 0, gruppenanteil: 0, plattform: 0 };
-  const produktMengen = new Map<string, number>();
+  const produktMengen = new Map<string, { menge: number; umsatz: number; gruppenanteil: number }>();
   const teilnehmerWerte = new Map<string | null, { artikel: number; gruppenanteil: number }>();
   let linkBestellungen = 0;
   let linkAnteil = 0;
@@ -84,7 +118,13 @@ export function aktionKennzahlen(aktion: Aktion, alleBestellungen: Bestellung[])
     summe.gruppenanteil += w.gruppenanteil;
     summe.plattform += w.plattform;
     for (const pos of b.positionen) {
-      produktMengen.set(pos.produktId, (produktMengen.get(pos.produktId) ?? 0) + pos.menge);
+      const preis = positionsPreis(pos);
+      if (!preis) continue;
+      const m = produktMengen.get(pos.produktId) ?? { menge: 0, umsatz: 0, gruppenanteil: 0 };
+      m.menge += pos.menge;
+      m.umsatz += preis.vk * pos.menge;
+      m.gruppenanteil += preis.gruppenanteil * pos.menge;
+      produktMengen.set(pos.produktId, m);
     }
     const t = teilnehmerWerte.get(b.teilnehmerId) ?? { artikel: 0, gruppenanteil: 0 };
     t.artikel += w.artikel;
@@ -99,8 +139,8 @@ export function aktionKennzahlen(aktion: Aktion, alleBestellungen: Bestellung[])
 
   // Katalogprodukte immer, ausgelaufene nur, wenn sie in dieser Aktion bestellt wurden.
   const proProdukt = PRODUKTE.filter((produkt) => imKatalog(produkt) || produktMengen.has(produkt.id)).map((produkt) => {
-      const menge = produktMengen.get(produkt.id) ?? 0;
-      return { produkt, menge, umsatz: cent(menge * produkt.vk), gruppenanteil: cent(menge * produkt.gruppenanteil) };
+      const m = produktMengen.get(produkt.id);
+      return { produkt, menge: m?.menge ?? 0, umsatz: cent(m?.umsatz ?? 0), gruppenanteil: cent(m?.gruppenanteil ?? 0) };
     });
 
   const proTeilnehmer = [
@@ -618,13 +658,28 @@ export type RechnungsBerechnung = {
 export function rechnungFuerAktion(aktion: Aktion, bestellungen: Bestellung[], kampagnen: Kampagne[], optionen: { kleinunternehmer?: boolean } = {}): RechnungsBerechnung {
   const k = aktionKennzahlen(aktion, bestellungen);
   const weg = wegStand(aktion, k, kampagnen);
-  const mengen = new Map<string, number>();
-  for (const b of bestellungen) if (b.aktionCode === aktion.code && bestellungZaehlt(b)) mengenAddieren(mengen, b.positionen);
-
-  const positionen: RechnungsPosition[] = mengenZeilen(mengen).map(({ produkt: p, menge }) => {
-    const einzelpreis = cent(p.vk - p.gruppenanteil);
-    return { produktId: p.id, name: p.name, menge, vk: p.vk, gruppenanteil: p.gruppenanteil, einzelpreis, mwstSatz: p.mwstSatz, betrag: cent(einzelpreis * menge) };
-  });
+  // Eine Zeile je Produkt und eingefrorenem Preis: Hat sich ein Preis während der Aktion geändert, stehen alter und neuer
+  // Preis in getrennten Zeilen. Sortimentsreihenfolge, bei gleichem Produkt nach Preis.
+  const zeilen = new Map<string, { produkt: Produkt; preis: PositionsPreis; menge: number }>();
+  for (const b of bestellungen) {
+    if (b.aktionCode !== aktion.code || !bestellungZaehlt(b)) continue;
+    for (const pos of b.positionen) {
+      const produkt = getProdukt(pos.produktId);
+      const preis = positionsPreis(pos);
+      if (!produkt || !preis) continue;
+      const schluessel = JSON.stringify([pos.produktId, preis.vk, preis.gruppenanteil, preis.mwstSatz]);
+      const z = zeilen.get(schluessel) ?? { produkt, preis, menge: 0 };
+      z.menge += pos.menge;
+      zeilen.set(schluessel, z);
+    }
+  }
+  const positionen: RechnungsPosition[] = [...zeilen.values()]
+    .filter((z) => z.menge > 0)
+    .sort((a, b) => (PRODUKT_RANG.get(a.produkt.id) ?? 0) - (PRODUKT_RANG.get(b.produkt.id) ?? 0) || a.preis.vk - b.preis.vk)
+    .map(({ produkt: p, preis, menge }) => {
+      const einzelpreis = cent(preis.vk - preis.gruppenanteil);
+      return { produktId: p.id, name: p.name, menge, vk: preis.vk, gruppenanteil: preis.gruppenanteil, einzelpreis, mwstSatz: preis.mwstSatz, betrag: cent(einzelpreis * menge) };
+    });
 
   const kleinunternehmer = !!optionen.kleinunternehmer;
   const saetze = [...new Set(positionen.map((p) => p.mwstSatz))].sort((a, b) => a - b);
