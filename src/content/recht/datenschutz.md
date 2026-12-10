@@ -1,15 +1,16 @@
 ---
 titel: Datenschutzerklärung
-stand: [Platzhalter: Datum]
+stand: Dezember 2026
 ---
-
-> Gliederung und Inhalte beschreiben, wie {{BRAND}} tatsächlich mit Daten umgeht. Der endgültige Text wird von einer fachkundigen Stelle erstellt oder geprüft.
 
 ## 1. Verantwortliche Stelle
 
-[Platzhalter: Firmenname, Anschrift, E-Mail-Adresse der verantwortlichen Stelle]
+{{BRAND}}, Inhaber Konrad Vöhringer  
+Marktgasse 14  
+72070 Tübingen  
+E-Mail: [konrad.voehringer@live.com](mailto:konrad.voehringer@live.com)
 
-Datenschutzkontakt: [Platzhalter: E-Mail-Adresse bzw. Datenschutzbeauftragte Person, falls benannt]
+Einen Datenschutzbeauftragten haben wir nicht benannt, weil wir dazu nicht verpflichtet sind. Fragen zum Datenschutz schickst du an [konrad.voehringer@live.com](mailto:konrad.voehringer@live.com).
 
 ## 2. Grundsätze
 
@@ -39,7 +40,7 @@ Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Abwicklung der Bestellung).
 
 ### Empfehlungsprogramm
 
-Wenn du dich als werbende Person anmeldest: Name, E-Mail-Adresse, Zeitpunkt der Bestätigung, dass du volljährig bist, und dein Empfehlungscode. Legt eine Gruppe mit deinem Code eine Aktion an, speichern wir die Zuordnung. Du siehst über deinen persönlichen Link nur den Namen der Gruppe, den Stand der Aktion und deine Prämie – keine Kontaktdaten der Gruppe. Die Kontaktperson der Gruppe erfährt nicht, wer sie empfohlen hat. Für die Auszahlung (bar oder per Überweisung) melden wir uns per E-Mail bei dir; Bankdaten erfassen wir nicht über die Website.
+Wenn du dich als werbende Person anmeldest: Name, E-Mail-Adresse, Zeitpunkt der Bestätigung, dass du volljährig bist, und dein Empfehlungscode. Legt eine Gruppe mit deinem Code eine Aktion an, speichern wir die Zuordnung. Du siehst über deinen persönlichen Link nur den Namen der Gruppe, den Stand der Aktion und deine Prämie – keine Kontaktdaten der Gruppe. Die Kontaktperson der Gruppe erfährt nicht, wer sie empfohlen hat. Für die Auszahlung (in bar) melden wir uns per E-Mail bei dir; Bankdaten erfassen wir nicht.
 
 Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Teilnahme am Empfehlungsprogramm und Auszahlung der Prämie).
 
@@ -70,12 +71,13 @@ Rechtsgrundlage: § 25 Abs. 2 Nr. 2 TDDDG (technisch erforderlich); die anschlie
 
 ## 4. Empfänger und Auftragsverarbeiter
 
-- Hosting und Datenbank: Die Website läuft auf einem eigenen Server (Raspberry Pi) in [Platzhalter: Standort, z. B. Ort in Deutschland]. Die Datenbank liegt auf demselben Server.
-- Weiterleitung des Datenverkehrs: Cloudflare (Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, USA; für den EWR: Cloudflare Germany GmbH). Der Datenverkehr läuft verschlüsselt über Cloudflare zu unserem Server (Cloudflare Tunnel). Cloudflare verarbeitet dabei technisch notwendige Verbindungsdaten wie die IP-Adresse. Cloudflare ist nach dem EU-US Data Privacy Framework zertifiziert [Platzhalter: vor Veröffentlichung prüfen].
-- E-Mail-Versand: [Platzhalter: Anbieter, Sitz]
+- Hosting und Datenbank: Die Website läuft auf einem eigenen Server (Raspberry Pi) in Karlsruhe. Die Datenbank liegt auf demselben Server.
+- Weiterleitung des Datenverkehrs: Cloudflare (Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, USA; für den EWR: Cloudflare Germany GmbH). Der Datenverkehr läuft verschlüsselt über Cloudflare zu unserem Server (Cloudflare Tunnel). Cloudflare verarbeitet dabei technisch notwendige Verbindungsdaten wie die IP-Adresse. Cloudflare ist nach dem EU-US Data Privacy Framework zertifiziert.
+- E-Mail-Versand: WEB.DE (1&1 Mail & Media GmbH, Brauerstraße 48, 76135 Karlsruhe). Über dieses Postfach verschicken wir die Mails der Website (z. B. Bestellbestätigungen); dabei werden Empfängeradresse und Inhalt der Mail verarbeitet.
+- Datensicherung: Eine tägliche Sicherung der Datenbank liegt verschlüsselt bei Hetzner Online GmbH (Industriestr. 25, 91710 Gunzenhausen) in einem Rechenzentrum in Deutschland.
 - Die Kontaktperson der jeweiligen Gruppe erhält die Bestelldaten ihrer Aktion.
 
-Mit den Dienstleistern bestehen Verträge zur Auftragsverarbeitung. [Platzhalter: Angaben zu Übermittlungen in Drittländer, falls zutreffend]
+Mit den Dienstleistern bestehen Verträge zur Auftragsverarbeitung. Cloudflare, Inc. hat ihren Sitz in den USA. Übermittlungen dorthin stützen sich auf den Angemessenheitsbeschluss der EU-Kommission zum EU-US Data Privacy Framework (Art. 45 DSGVO).
 
 ## 5. Speicherdauer
 
@@ -83,10 +85,12 @@ Mit den Dienstleistern bestehen Verträge zur Auftragsverarbeitung. [Platzhalter
 - Anfragen (Nachricht, Rückruf, Musterpaket, Hersteller & Partner): Löschung {{LOESCHFRIST_TAGE}} Tage nach der letzten Bearbeitung; ist eine spätere Wiedervorlage vereinbart, erst danach.
 - Empfehlungsprogramm: Name und E-Mail-Adresse löschen wir {{LOESCHFRIST_TAGE}} Tage nach der letzten Aktivität (Anmeldung, Abschluss einer geworbenen Aktion oder Auszahlung), sobald keine Aktion mehr läuft und keine Prämie mehr offen ist. Übrig bleiben die Beträge der Prämien ohne Personenbezug.
 - Nicht bestätigte Bestellungen: Löschung nach Ablauf des Bestätigungslinks.
+- Versandprotokoll: Zu jeder Mail speichern wir Zeitpunkt, Art, Betreff und ob der Versand geklappt hat – ohne Empfängeradresse und ohne Inhalt. Diese Einträge löschen wir nach {{LOESCHFRIST_TAGE}} Tagen.
+- Datensicherungen: Sicherungen bewahren wir 30 Tage auf. Danach sind auch gelöschte oder anonymisierte Daten aus allen Sicherungen verschwunden.
 - Rechnungen und Buchungsbelege: Diese bewahren wir wegen gesetzlicher Aufbewahrungspflichten (§ 147 AO, § 257 HGB) für die vorgeschriebene Zeit auf, auch wenn sie Namen und Anschriften enthalten. Rechtsgrundlage ist Art. 6 Abs. 1 lit. c DSGVO.
 
 ## 6. Deine Rechte
 
-Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Schreib uns dazu an [Platzhalter: E-Mail-Adresse]. Wir suchen dann alle Daten zu deiner E-Mail-Adresse, schicken dir eine Auskunft oder löschen sie.
+Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Schreib uns dazu an [konrad.voehringer@live.com](mailto:konrad.voehringer@live.com). Wir suchen dann alle Daten zu deiner E-Mail-Adresse, schicken dir eine Auskunft oder löschen sie.
 
-Du kannst dich außerdem bei einer Datenschutz-Aufsichtsbehörde beschweren. [Platzhalter: zuständige Aufsichtsbehörde]
+Du kannst dich außerdem bei einer Datenschutz-Aufsichtsbehörde beschweren. Für uns zuständig ist der Landesbeauftragte für den Datenschutz und die Informationsfreiheit Baden-Württemberg, Lautenschlagerstraße 20, 70173 Stuttgart, [www.baden-wuerttemberg.datenschutz.de](https://www.baden-wuerttemberg.datenschutz.de).

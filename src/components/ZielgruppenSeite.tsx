@@ -1,9 +1,9 @@
-import { ArrowRight, Check, Quote } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import Link from "next/link";
 import { getProdukt, imKatalog } from "@/data/produkte";
 import type { Produkt } from "@/data/types";
 import { rechne } from "@/lib/berechnungen";
-import { MARKT_ANTEIL, PROTOTYP } from "@/lib/brand";
+import { MARKT_ANTEIL } from "@/lib/brand";
 import { euro, zahl } from "@/lib/utils";
 import { EmpfehlenTeaser } from "./EmpfehlenTeaser";
 import { GewinnRechner } from "./GewinnRechner";
@@ -18,7 +18,6 @@ export type ZielgruppenInhalt = {
   beispiele: { titel: string; gruppe: number; verkaeufe: number; produktIds: string[]; wofuer: string }[];
   vorteile: string[];
   produktIds: string[];
-  zitat: { text: string; wer: string };
   rechnerStart: number;
   empfehlenText: string; // Hinweis aufs Empfehlungsprogramm am Seitenende
 };
@@ -61,24 +60,14 @@ export function ZielgruppenSeite({ inhalt }: { inhalt: ZielgruppenInhalt }) {
       </Abschnitt>
 
       <Abschnitt eyebrow="Warum bei uns" titel="Gemacht für Leute mit wenig Zeit" className="bg-surface">
-        <div className={PROTOTYP ? "grid gap-8 lg:grid-cols-[1.2fr_1fr]" : undefined}>
-          <ul className="space-y-4">
-            {inhalt.vorteile.map((v) => (
-              <li key={v} className="flex gap-3 text-lesen">
-                <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-money-soft"><Check className="size-4 text-money" aria-hidden /></span>
-                {v}
-              </li>
-            ))}
-          </ul>
-          {/* Erfundene Zitate nur im Prototyp – im Betrieb erst mit echten, freigegebenen Stimmen */}
-          {PROTOTYP && (
-            <figure className="rounded-card bg-primary-soft p-6">
-              <Quote className="size-8 text-primary" aria-hidden />
-              <blockquote className="mt-2 text-lg font-medium">{inhalt.zitat.text}</blockquote>
-              <figcaption className="mt-3 text-sm text-ink-muted">{inhalt.zitat.wer} <span className="italic">(fiktives Beispiel)</span></figcaption>
-            </figure>
-          )}
-        </div>
+        <ul className="space-y-4">
+          {inhalt.vorteile.map((v) => (
+            <li key={v} className="flex gap-3 text-lesen">
+              <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-money-soft"><Check className="size-4 text-money" aria-hidden /></span>
+              {v}
+            </li>
+          ))}
+        </ul>
       </Abschnitt>
 
       <Abschnitt eyebrow="Beliebt bei euch" titel="Diese Produkte laufen gut">

@@ -227,22 +227,28 @@ export async function rechnungPdf(r: RechnungVoll): Promise<Uint8Array> {
   y -= 4;
   if (r.art === "rechnung" && b.rechnungsbetrag > 0) {
     const ziel = r.faelligAm ? `bis zum ${datum(r.faelligAm)}` : `innerhalb von ${inhalt.zahlungszielTage} Tagen nach Rechnungsdatum`;
-    absatz(`Bitte zahl den Betrag von ${euro(b.rechnungsbetrag)} ${ziel} bar an unser Team oder per Überweisung:`);
-    y -= 2;
-    const konto: [string, string][] = [
-      ["Kontoinhaber", inhalt.bank.inhaber],
-      ["IBAN", inhalt.bank.iban ? iban(inhalt.bank.iban) : "–"],
-      ...(inhalt.bank.bic ? [["BIC", inhalt.bank.bic] as [string, string]] : []),
-      ...(inhalt.bank.name ? [["Bank", inhalt.bank.name] as [string, string]] : []),
-      ["Verwendungszweck", r.nummer ?? `Aktion ${inhalt.aktion.code}`],
-    ];
-    for (const [k, v] of konto) {
-      platz(14);
-      text(k, RAND + 10, { size: 9.5, farbe: GRAU });
-      text(v, RAND + 120, { size: 9.5, font: k === "Verwendungszweck" || k === "IBAN" ? fett : normal });
-      y -= 13;
+    // Bezahlt wird bar. Nur wenn eine IBAN konfiguriert ist, steht die Überweisung als zweiter Weg darunter.
+    if (!inhalt.bank.iban) {
+      absatz(`Bitte zahl den Betrag von ${euro(b.rechnungsbetrag)} ${ziel} bar an unser Team. Wir quittieren dir den Empfang.`);
+      y -= 6;
+    } else {
+      absatz(`Bitte zahl den Betrag von ${euro(b.rechnungsbetrag)} ${ziel} bar an unser Team oder per Überweisung:`);
+      y -= 2;
+      const konto: [string, string][] = [
+        ["Kontoinhaber", inhalt.bank.inhaber],
+        ["IBAN", iban(inhalt.bank.iban)],
+        ...(inhalt.bank.bic ? [["BIC", inhalt.bank.bic] as [string, string]] : []),
+        ...(inhalt.bank.name ? [["Bank", inhalt.bank.name] as [string, string]] : []),
+        ["Verwendungszweck", r.nummer ?? `Aktion ${inhalt.aktion.code}`],
+      ];
+      for (const [k, v] of konto) {
+        platz(14);
+        text(k, RAND + 10, { size: 9.5, farbe: GRAU });
+        text(v, RAND + 120, { size: 9.5, font: k === "Verwendungszweck" || k === "IBAN" ? fett : normal });
+        y -= 13;
+      }
+      y -= 6;
     }
-    y -= 6;
   }
   absatz(
     `Zur Information: Eure Bestellenden zahlen für ${zahl(Math.abs(b.artikel))} Artikel insgesamt ${euro(Math.abs(b.umsatzGruppe))}; ` +

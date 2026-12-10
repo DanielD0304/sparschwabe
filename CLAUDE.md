@@ -14,7 +14,7 @@ Ablauf einer Aktion:
 2. Teilnehmende tragen sich über den Mitmachen-Link ein und bekommen einen persönlichen Bestell-Link.
 3. 21 Tage Bestellungen sammeln: nur über persönliche Links und die Haustür-Erfassung im Dashboard. **Jede Bestellung gehört zu einer Person**; einen allgemeinen Sammel-Link zum Bestellen gibt es nicht mehr.
 4. Bestellschluss. Das Team kauft genau die bestellte Menge ein und liefert **alles in einer Lieferung an die Kontaktperson**, pro Person vorsortiert.
-5. Die Gruppe verteilt und kassiert. Die Kontaktperson zahlt Sparschwabe den Rechnungsbetrag **bar oder per Überweisung, außerhalb der Website**.
+5. Die Gruppe verteilt und kassiert. Die Kontaktperson zahlt Sparschwabe den Rechnungsbetrag **bar, außerhalb der Website** (Überweisung nur, falls `RECHNUNG_IBAN` gesetzt ist).
 6. Das Team vermerkt den Zahlungseingang im internen Bereich und schließt die Aktion ab.
 
 ## Produktgrundsätze (nicht verletzen)

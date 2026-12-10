@@ -14,7 +14,7 @@ export const metadata: Metadata = seite(
 const SCHRITTE = [
   ["Code holen", "Trag dich unten mit Name und E-Mail ein. Du bekommst deinen Empfehlungscode und einen Link zum Weitergeben per Mail."],
   ["Weitergeben", "Schick den Link an die Kontaktperson eines Vereins, einer Schulklasse oder eines Abijahrgangs – oder sie tippt deinen Code beim Anlegen der Aktion ein."],
-  ["Prämie bekommen", `Ist die Aktion abgeschlossen (geliefert und bezahlt), bekommst du ${euroGanz(EMPFEHLUNG_PRAEMIE)}. Wir zahlen bar oder per Überweisung aus.`],
+  ["Prämie bekommen", `Ist die Aktion abgeschlossen (geliefert und bezahlt), bekommst du ${euroGanz(EMPFEHLUNG_PRAEMIE)}. Wir zahlen bar aus.`],
 ] as const;
 
 // Empfehlungsprogramm (Werbeprämie): Erklärung, Anmeldung, Teilnahmebedingungen.
@@ -51,7 +51,7 @@ export default function EmpfehlenSeite() {
               mindestens {EMPFEHLUNG_MIN_ARTIKEL} Artikel verkauft wurden. Abgesagte Aktionen zählen nicht.
             </li>
             <li>Wer sich als Kontaktperson selbst empfiehlt (gleiche E-Mail-Adresse), bekommt keine Prämie.</li>
-            <li>Wir zahlen die Prämie bar oder per Überweisung aus und melden uns dazu bei dir. Über die Website wird nie Geld überwiesen oder eingesammelt.</li>
+            <li>Wir zahlen die Prämie bar aus und melden uns dazu bei dir. Über die Website wird nie Geld überwiesen oder eingesammelt.</li>
             {/* Vor dem Start rechtlich und steuerlich prüfen lassen (siehe README, Empfehlungsprogramm). */}
             <li>Prämien können steuerpflichtig sein; darum kümmerst du dich selbst.</li>
           </ul>

@@ -160,7 +160,7 @@ function Dashboard() {
                 <Link href={`/mitmachen/${aktion.code}`} target="_blank" className="break-all font-semibold text-primary underline">{absolut(`/mitmachen/${aktion.code}`)}</Link>{" "}
                 in die Gruppe schicken – jede:r trägt sich dort ein und bekommt den eigenen Bestell-Link. Nach Bestellschluss am{" "}
                 {datum(aktion.endDatum)} liefern wir alles in einer Lieferung an {aktion.kontakt.name}, pro Person vorsortiert. Eure
-                Bestellenden zahlen bar bei der Übergabe; unsere Rechnung zahlst du danach bar oder per Überweisung.
+                Bestellenden zahlen bar bei der Übergabe; unsere Rechnung zahlst du danach bar an unser Team.
               </p>
               <p className="mt-3 flex items-start gap-2 rounded-feld bg-white/70 p-3 text-sm">
                 <KeyRound className="mt-0.5 size-4 shrink-0 text-money" aria-hidden />
@@ -336,7 +336,7 @@ function Dashboard() {
               <h2 className="text-xl font-bold">Packliste: Wer bekommt welche Ware?</h2>
               <p className="mb-4 mt-1 text-fliess text-ink-muted">
                 So packen wir eure Lieferung nach Bestellschluss: eine Tüte pro Person, mit Namen beschriftet – inklusive der
-                Sammel-Link-Bestellungen. Jede:r bringt die Ware zu den eigenen Kund:innen und kassiert bar bei der Übergabe.
+                Online-Bestellungen über die persönlichen Links. Jede:r bringt die Ware zu den eigenen Kund:innen und kassiert bar bei der Übergabe.
                 Insgesamt {zahl(k.artikel)} Artikel{sammeln ? " (Stand heute, kann sich bis zum Bestellschluss noch ändern)" : ""}.
               </p>
               <Verteilung aktion={aktion} bestellungen={bestellungen} />
@@ -492,7 +492,7 @@ function AblaufKarte({ aktion, status, artikel }: { aktion: Aktion; status: Akti
       {(status === "geliefert" || status === "bezahlt") && (
         <p className="mt-2 text-fliess">
           Geliefert{aktion.liefertermin ? ` am ${termin}` : ""}. Jetzt verteilt ihr die Ware und kassiert bei der Übergabe.
-          {status === "bezahlt" ? " Eure Zahlung an uns ist eingegangen – danke!" : " Unsere Rechnung zahlst du bar oder per Überweisung."}
+          {status === "bezahlt" ? " Eure Zahlung an uns ist eingegangen – danke!" : " Unsere Rechnung zahlst du bar an unser Team."}
         </p>
       )}
       {status === "abgeschlossen" && <p className="mt-2 text-fliess">Geliefert, verteilt und abgerechnet. Danke fürs Mitmachen!</p>}

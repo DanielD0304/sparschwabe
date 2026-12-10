@@ -60,14 +60,14 @@ export function Abrechnung({
         stand.betrag > 0 && (
           <div className="mt-4 rounded-feld bg-sand/50 p-4 text-fliess">
             <p>
-              <strong>So zahlst du:</strong> bar an unser Team oder per Überweisung – eine Online-Zahlung gibt es nicht.{" "}
+              <strong>So zahlst du:</strong> bar an unser Team{bank.iban ? " oder per Überweisung" : ""} – eine Online-Zahlung gibt es nicht.{" "}
               {abrechnung.faelligAm ? (
                 <>Zahlbar bis <strong className={cn(stand.ueberfaellig && "text-danger")}>{tag(abrechnung.faelligAm)}</strong>{stand.ueberfaellig && " (überfällig)"}.</>
               ) : (
                 <>Zahlungsziel: {abrechnung.zahlungszielTage} Tage nach Rechnungsdatum.</>
               )}
             </p>
-            {bank.iban ? (
+            {bank.iban && (
               <dl className="mt-3 grid gap-x-4 gap-y-1 sm:grid-cols-[10rem_1fr]">
                 <dt className="text-ink-muted">Kontoinhaber</dt>
                 <dd>{bank.inhaber}</dd>
@@ -77,8 +77,6 @@ export function Abrechnung({
                 <dt className="text-ink-muted">Verwendungszweck</dt>
                 <dd className="tabular font-semibold">{abrechnung.verwendungszweck}</dd>
               </dl>
-            ) : (
-              <p className="mt-2 text-ink-muted">Die Bankverbindung steht auf der Rechnung. Verwendungszweck: {abrechnung.verwendungszweck}</p>
             )}
           </div>
         )

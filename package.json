@@ -13,7 +13,8 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "pruefe:betrieb": "node scripts/betriebsmodus-pruefen.mjs",
-    "pruefe:ladezeit": "node scripts/ladezeit-messen.mjs"
+    "pruefe:ladezeit": "node scripts/ladezeit-messen.mjs",
+    "pruefe:livegang": "node scripts/livegang-pruefen.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.8",

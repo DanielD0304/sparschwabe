@@ -165,7 +165,7 @@ export function aktionAngelegtMail(aktion: Aktion, token: string): Mail {
         },
         `Bestellschluss: ${datum(aktion.endDatum)}. Danach liefern wir alle Bestellungen in einer Lieferung an dich, pro Person vorsortiert. Den Versand übernehmen wir.`,
         lieferHinweis(aktion),
-        `Eure Bestellenden zahlen bar bei der Übergabe. Nach der Lieferung bekommst du unsere Rechnung und zahlst sie bar oder per Überweisung – eine Online-Zahlung gibt es nicht.`,
+        `Eure Bestellenden zahlen bar bei der Übergabe. Nach der Lieferung bekommst du unsere Rechnung und zahlst sie bar an unser Team – eine Online-Zahlung gibt es nicht.`,
         { link: `Tipp: Leg im Dashboard unter „Anmelden ohne Mail-Link“ ein Passwort fest. Dann kommst du jederzeit mit Aktionscode ${aktion.code} und Passwort unter „Mein Dashboard“ hinein:`, href: `${SITE_URL}/aktion/anmelden?code=${aktion.code}` },
         { link: `Link verloren oder versehentlich weitergeleitet? Hier bekommst du einen neuen:`, href: linkAnfordern() },
         { klein: `Es gelten unsere`, links: [{ text: "Nutzungsbedingungen für Gruppen", href: `${SITE_URL}/nutzungsbedingungen` }] },
@@ -332,14 +332,14 @@ function ablaufText(aktion: Aktion, a: AblaufAenderung): { betreff: string; absa
         betreff: `Bestellschluss verlängert bis ${datum(aktion.endDatum)}`,
         absaetze: [
           `wir haben den Bestellschluss eurer Aktion von ${datum(a.vorher)} auf ${datum(aktion.endDatum)} verlängert.`,
-          `Bis dahin nehmen der Sammel-Link, die persönlichen Bestell-Links und die Haustür-Erfassung wieder Bestellungen an.`,
+          `Bis dahin nehmen die persönlichen Bestell-Links und die Haustür-Erfassung wieder Bestellungen an.`,
         ],
       };
     case "pausiert":
       return {
         betreff: "Eure Aktion ist pausiert",
         absaetze: [
-          `wir haben eure Aktion vorübergehend pausiert. Solange nimmt der Sammel-Link keine Bestellungen an; bestehende Bestellungen bleiben erhalten.`,
+          `wir haben eure Aktion vorübergehend pausiert. Solange nehmen die Bestell-Links keine Bestellungen an; bestehende Bestellungen bleiben erhalten.`,
           `Wir melden uns, sobald es weitergeht. Fragen? Antworte einfach auf diese Mail.`,
         ],
       };
@@ -358,7 +358,7 @@ function ablaufText(aktion: Aktion, a: AblaufAenderung): { betreff: string; absa
     case "geliefert":
       return {
         betreff: "Eure Lieferung ist da",
-        absaetze: [`laut unseren Unterlagen ist eure Lieferung bei dir angekommen. Viel Spaß beim Verteilen!`, `Unsere Rechnung zahlst du danach bar oder per Überweisung – eine Online-Zahlung gibt es nicht.`],
+        absaetze: [`laut unseren Unterlagen ist eure Lieferung bei dir angekommen. Viel Spaß beim Verteilen!`, `Unsere Rechnung zahlst du danach bar an unser Team – eine Online-Zahlung gibt es nicht.`],
       };
     case "liefertermin":
       return {
@@ -405,8 +405,8 @@ export function rechnungMail(
           `anbei unsere Rechnung ${r.nummer} für eure Aktion über ${euro(r.betrag)}.`,
           ...(r.betrag > 0
             ? [
-                `Bitte zahl den Betrag${r.faelligAm ? ` bis zum ${datum(`${r.faelligAm}T12:00:00Z`)}` : ""} bar an unser Team oder per Überweisung` +
-                  (r.bank.iban ? ` an ${r.bank.inhaber}, IBAN ${r.bank.iban.replace(/(.{4})/g, "$1 ").trim()}, Verwendungszweck ${r.nummer}.` : "."),
+                `Bitte zahl den Betrag${r.faelligAm ? ` bis zum ${datum(`${r.faelligAm}T12:00:00Z`)}` : ""} bar an unser Team` +
+                  (r.bank.iban ? ` oder per Überweisung an ${r.bank.inhaber}, IBAN ${r.bank.iban.replace(/(.{4})/g, "$1 ").trim()}, Verwendungszweck ${r.nummer}.` : "."),
                 `Eine Online-Zahlung gibt es nicht. Sobald dein Geld da ist, siehst du das im Dashboard.`,
               ]
             : []),
@@ -443,7 +443,7 @@ export function werbendeAnmeldungMail(w: { name: string; email: string; code: st
       bausteine: [
         `schön, dass du uns weiterempfiehlst! Dein Empfehlungscode: ${w.code}`,
         { link: `Gib diesen Link an Vereine, Schulklassen oder Abijahrgänge weiter. Wer darüber eine Aktion anlegt, ist dir zugeordnet:`, href: empfehlungslink(w.code) },
-        `Für jede so angelegte Aktion, die mit mindestens ${EMPFEHLUNG_MIN_ARTIKEL} verkauften Artikeln abgeschlossen (geliefert und bezahlt) ist, bekommst du ${euro(EMPFEHLUNG_PRAEMIE)} Prämie. Wir zahlen sie bar oder per Überweisung aus und melden uns dazu bei dir.`,
+        `Für jede so angelegte Aktion, die mit mindestens ${EMPFEHLUNG_MIN_ARTIKEL} verkauften Artikeln abgeschlossen (geliefert und bezahlt) ist, bekommst du ${euro(EMPFEHLUNG_PRAEMIE)} Prämie. Wir zahlen sie bar aus und melden uns dazu bei dir.`,
         `Hier siehst du jederzeit, welche Gruppen du geworben hast und wie es um deine Prämien steht.`,
         { knopf: "Meine Empfehlungen ansehen", zusatz: "(nicht weiterleiten)", href: statuslink(statusToken) },
         { klein: `Es gelten unsere`, links: [{ text: "Teilnahmebedingungen", href: `${SITE_URL}/empfehlen` }] },
@@ -464,7 +464,7 @@ export function praemieVerdientMail(aktion: Aktion, p: { betrag: number; werbend
       anrede: hallo(p.werbende.name),
       bausteine: [
         `die Aktion von ${aktion.gruppenname}, die über deinen Empfehlungscode angelegt wurde, ist abgeschlossen. Dafür bekommst du ${euro(p.betrag)} Prämie – danke!`,
-        `Wir zahlen die Prämie bar oder per Überweisung aus und melden uns dazu in den nächsten Tagen bei dir. Bitte schick uns keine Bankdaten über ein Formular; antworte einfach auf diese Mail, wenn du Fragen hast.`,
+        `Wir zahlen die Prämie bar aus und melden uns dazu in den nächsten Tagen bei dir. Antworte einfach auf diese Mail, wenn du Fragen hast.`,
         { link: `Deine Empfehlungen im Überblick (nicht weiterleiten):`, href: statuslink(p.werbende.statusToken) },
       ],
     }),
@@ -480,7 +480,7 @@ export function praemieTeamMail(aktion: Aktion, p: { betrag: number; werbende: {
     betreff: `Prämie fällig ${euro(p.betrag)} – ${aktion.gruppenname} (${aktion.code})`,
     ...teamInhalt([
       { vor: [`Prämie fällig: ${euro(p.betrag)}`, ``, `Aktion:   ${aktion.gruppenname} (${aktion.code}) – abgeschlossen`, `Werbende: ${p.werbende.name} <${p.werbende.email}>`].join("\n") },
-      { link: `Bitte bar oder per Überweisung auszahlen und hier als ausgezahlt vermerken:`, href: `${SITE_URL}/admin/empfehlungen` },
+      { link: `Bitte bar auszahlen und hier als ausgezahlt vermerken:`, href: `${SITE_URL}/admin/empfehlungen` },
     ]),
   };
 }

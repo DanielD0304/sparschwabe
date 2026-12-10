@@ -238,7 +238,7 @@ export async function aktionPdf(aktion: Aktion, bestellungen: Bestellung[], abre
   } else absatz("Noch keine bestätigten Bestellungen.", 9.5, normal, GRAU);
 
   y -= 6;
-  absatz("Gezählt sind nur bestätigte Bestellungen. Bezahlt wird bar bei der Übergabe; unsere Rechnung zahlt ihr bar oder per Überweisung.", 8.5, normal, GRAU);
+  absatz("Gezählt sind nur bestätigte Bestellungen. Bezahlt wird bar bei der Übergabe; unsere Rechnung zahlt ihr ebenfalls bar.", 8.5, normal, GRAU);
 
   // Seitenzahlen am Ende, wenn die Anzahl feststeht
   const seiten = pdf.getPages();

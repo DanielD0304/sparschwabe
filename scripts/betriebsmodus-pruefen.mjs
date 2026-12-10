@@ -14,9 +14,8 @@ import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
 const VERBOTEN = /Prototyp|Platzhalter|Demo|Arbeitstitel|fiktiv/i;
 const RECHTSSEITEN = ["/impressum", "/datenschutz", "/nutzungsbedingungen", "/hinweise-bestellende"];
 const SEITEN = ["/", "/so-funktioniert-es", "/faq", "/rechner", "/fuer-vereine", "/fuer-schulklassen", "/ueber-uns", "/kontakt", "/produkte", "/aktion-starten", "/aktion/link-anfordern"];
-// Produktdaten (src/data/produkte.ts) sind laut Paket 07 noch Platzhalter und werden vor dem Start ersetzt – Produktseiten
-// werden geprüft, ihre Funde aber nur als Hinweis gemeldet.
-const PRODUKTSEITEN = ["/produkte/bambussocken", "/produkte/honig", "/produkte/schokolade"];
+// Produktseiten des echten Sortiments (je Kategorie eine) – hier darf nichts mehr nach Platzhalter aussehen.
+const PRODUKTSEITEN = ["/produkte/honig-200-wildbluete", "/produkte/kaffee-enzkreis-250-gemahlen", "/produkte/aleppo-seife-20", "/produkte/saatgeschwister-tomaten", "/produkte/badeschlappen-riemen"];
 
 const freierPort = () =>
   new Promise((ok) => {
@@ -117,7 +116,6 @@ try {
   const mitmachen = await json(`/api/s/${code}/teilnehmer`, { name: "Ben M.", webseite: "", dauerMs: 60_000 });
 
   const pruefen = [...SEITEN, `/s/${code}`, `/s/${code}?t=${mitmachen.teilnehmer.schluessel}`, `/mitmachen/${code}`, `/bestellung/unbekannt-1234567890abcdefghij`];
-  const hinweise = [];
   for (const pfad of [...pruefen, ...PRODUKTSEITEN, ...RECHTSSEITEN]) {
     const res = await fetch(`${basis}${pfad}`);
     const html = await res.text();
@@ -129,9 +127,6 @@ try {
     const funde = fundstellen(sichtbar(html));
     if (RECHTSSEITEN.includes(pfad)) {
       console.log(`✓ ${pfad} (Rechtstext, ${funde.length} markierte Platzhalter)`);
-    } else if (PRODUKTSEITEN.includes(pfad)) {
-      if (funde.length) hinweise.push(`${pfad}: ${funde.length} Platzhalter in den Produktdaten (src/data/produkte.ts)`);
-      console.log(`✓ ${pfad}${funde.length ? " (Produktdaten noch Platzhalter, siehe Hinweis)" : ""}`);
     } else if (funde.length) {
       fehlerGefunden = true;
       console.error(`✗ ${pfad}:\n   ${funde.join("\n   ")}`);
@@ -152,7 +147,6 @@ try {
     console.error("✗ Demo-Reset ist erreichbar");
   } else console.log(`✓ Demo-Reset gesperrt (HTTP ${demoReset.status})`);
 
-  for (const h of hinweise) console.warn(`Hinweis: ${h}`);
 } catch (e) {
   fehlerGefunden = true;
   console.error(e);

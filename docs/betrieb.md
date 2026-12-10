@@ -261,6 +261,7 @@ Ergebnis steht im Log (`cron_loeschen`, `cron_erinnerungen`) und beim Lösch-Cro
 - [ ] `FEHLER_DSN` (EU), `FEHLERBERICHTE=an`
 - [ ] `/admin/betrieb`: keine Konfigurationshinweise mehr
 - [ ] `npm run pruefe:betrieb` grün (läuft in der CI)
+- [ ] `npm run pruefe:livegang -- /opt/sparschwabe-produktion/.env.production` meldet „Nichts mehr offen“
 
 **Domain**
 

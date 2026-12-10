@@ -31,14 +31,14 @@ export const FAQ: FaqEintrag[] = [
   },
   {
     kategorie: "Verkauf",
-    frage: "Was ist der Sammel-Link?",
+    frage: "Wie bestellen Verwandte und Bekannte, die weiter weg wohnen?",
     antwort:
-      "Jede Aktion bekommt eine eigene Bestellseite. Den Link verschickt ihr per WhatsApp an Verwandte und Bekannte, die nicht um die Ecke wohnen. Deren Bestellungen landen automatisch in eurer Aktion und zählen für euer Ziel.",
+      "Über persönliche Bestell-Links. Jede:r aus eurer Gruppe trägt sich über euren Gruppen-Link ein und bekommt einen eigenen Bestell-Link. Den schickt man per WhatsApp an Verwandte und Bekannte. Deren Bestellungen landen automatisch in eurer Aktion, zählen für euer Ziel und kommen in die Tüte der Person, deren Link sie genutzt haben.",
   },
   {
     kategorie: "Geld",
     frage: `Wann und wie wird bezahlt?`,
-    antwort: `Eure Bestellenden zahlen bar bei der Übergabe der Ware an euch – es gibt keine Online-Zahlung, auch nicht über den Sammel-Link. Euren Anteil von ${anteilText()} pro Artikel behaltet ihr direkt. Nach der Lieferung bekommt eure Kontaktperson unsere Rechnung über den Rest und zahlt sie innerhalb von ${AUSZAHLUNG_TAGE} Tagen bar oder per Überweisung. Geld-Belohnungen vom Kampagnenweg ziehen wir direkt von der Rechnung ab.`,
+    antwort: `Eure Bestellenden zahlen bar bei der Übergabe der Ware an euch – es gibt keine Online-Zahlung, auch nicht über die Bestell-Links. Euren Anteil von ${anteilText()} pro Artikel behaltet ihr direkt. Nach der Lieferung bekommt eure Kontaktperson unsere Rechnung über den Rest und zahlt sie innerhalb von ${AUSZAHLUNG_TAGE} Tagen bar an unser Team. Geld-Belohnungen vom Kampagnenweg ziehen wir direkt von der Rechnung ab.`,
   },
   {
     kategorie: "Start",
@@ -65,6 +65,6 @@ export const FAQ: FaqEintrag[] = [
   {
     kategorie: "Geld",
     frage: "Bekomme ich etwas, wenn ich euch weiterempfehle?",
-    antwort: `Ja. Hol dir unter „Empfehlen“ deinen Empfehlungscode und gib ihn an Vereine, Schulklassen oder Abijahrgänge weiter. Legt eine Gruppe damit ihre Aktion an, bekommst du ${euroGanz(EMPFEHLUNG_PRAEMIE)}, sobald die Aktion mit mindestens ${EMPFEHLUNG_MIN_ARTIKEL} verkauften Artikeln abgeschlossen ist – bar oder per Überweisung.`,
+    antwort: `Ja. Hol dir unter „Empfehlen“ deinen Empfehlungscode und gib ihn an Vereine, Schulklassen oder Abijahrgänge weiter. Legt eine Gruppe damit ihre Aktion an, bekommst du ${euroGanz(EMPFEHLUNG_PRAEMIE)}, sobald die Aktion mit mindestens ${EMPFEHLUNG_MIN_ARTIKEL} verkauften Artikeln abgeschlossen ist – in bar.`,
   },
 ];

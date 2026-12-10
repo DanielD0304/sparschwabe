@@ -75,7 +75,7 @@ function DruckBlock({ block, gruppe, code, kontakt, stand, neueSeite }: { block:
   return (
     <section className={`${neueSeite ? "druck-seite mt-10 print:mt-0" : "mt-6 print:mt-0"} rounded-feld border border-line bg-surface p-6 print:rounded-none print:border-0 print:p-0`}>
       <p className="text-sm font-semibold uppercase tracking-wider text-ink-muted">Übergabeliste · {gruppe} · {code} · Stand {datumZeit(stand)}</p>
-      <h1 className="mt-1 text-2xl font-bold">{ohne ? "Sammel-Link-Bestellungen (Kontaktperson)" : `Für ${block.name}`}</h1>
+      <h1 className="mt-1 text-2xl font-bold">{ohne ? "Bestellungen ohne Zuordnung (Kontaktperson)" : `Für ${block.name}`}</h1>
       <p className="mt-1 text-fliess">
         {zahl(block.anzahl)} {block.anzahl === 1 ? "Bestellung" : "Bestellungen"} · zu kassieren {euro(block.zuKassieren)}
         {block.kassiert > 0 && ` · davon schon kassiert ${euro(block.kassiert)}`}. Bring die Ware vorbei, kassiere bar und hak beides ab.
