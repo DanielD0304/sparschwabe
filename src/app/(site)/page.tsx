@@ -1,4 +1,4 @@
-import { ArrowRight, Check, HandCoins, Link2, MessageCircle, PackageOpen, Sparkles, Store, X } from "lucide-react";
+import { ArrowRight, Check, HandCoins, Link2, MessageCircle, PackageOpen, Sparkles, Store } from "lucide-react";
 import Link from "next/link";
 import { EmpfehlenTeaser } from "@/components/EmpfehlenTeaser";
 import { GewinnRechner } from "@/components/GewinnRechner";
@@ -9,16 +9,17 @@ import { Abschnitt, Card, Container, Eyebrow } from "@/components/ui/misc";
 import { FAQ } from "@/data/faq";
 import { KATALOG, KATALOG_ANZEIGE, nurKontaktperson } from "@/data/produkte";
 import { JsonLd } from "@/components/JsonLd";
-import { BRAND, CLAIM, MARKT_ANTEIL } from "@/lib/brand";
+import { BRAND, CLAIM, VEREINSEDITION_MIN_MENGE } from "@/lib/brand";
 import type { Metadata } from "next";
 import { SITE_URL, STANDARD_BESCHREIBUNG } from "@/lib/seo";
 import { euro, euroGanz } from "@/lib/utils";
-import { anteilText } from "@/lib/vorlagen";
-import { cent } from "@/lib/berechnungen";
+import { anteilSchnittText, anteilText } from "@/lib/vorlagen";
+import { rechne } from "@/lib/berechnungen";
 
-// Beispiel im Hero: 25 Leute × 8 Verkäufe mit dem durchschnittlichen Bonus des Sortiments
-const ANTEIL_SCHNITT = cent(KATALOG_ANZEIGE.reduce((s, p) => s + p.gruppenanteil, 0) / KATALOG_ANZEIGE.length);
-const BEISPIEL_SUMME = cent(200 * ANTEIL_SCHNITT);
+// Beispiel im Hero: 25 Leute × 8 Verkäufe – derselbe Rechenweg wie im Gewinnrechner (alle Produkte), damit beide gleich sind
+const BEISPIEL = rechne({ gruppengroesse: 25, verkaeufeProPerson: 8, produktIds: KATALOG_ANZEIGE.map((p) => p.id) });
+// Host für das WhatsApp-Beispiel (echte Domain im Betrieb)
+const HOST = new URL(SITE_URL).host;
 // Höchster Anteil, den Verwandte über einen Bestell-Link erreichen (WhatsApp-Beispiel)
 const LINK_ANTEIL_MAX = Math.max(...KATALOG.filter((p) => !nurKontaktperson(p)).map((p) => p.gruppenanteil));
 
@@ -40,19 +41,15 @@ const SCHRITTE = [
   },
 ];
 
-const VERGLEICH: { punkt: string; wir: string | boolean; andere: string | boolean }[] = [
-  { punkt: "Euer Anteil pro Artikel", wir: anteilText(), andere: euro(MARKT_ANTEIL) },
-  { punkt: "Ohne Vorkasse, ohne finanzielles Risiko", wir: true, andere: true },
-  { punkt: "Persönlicher Bestell-Link für Verwandte per WhatsApp", wir: true, andere: false },
-  { punkt: "Live-Dashboard mit Rangliste", wir: true, andere: false },
-  { punkt: "Produkte mit eigenem Logo ab 100 Stück", wir: true, andere: false },
+// Nur Eigenschaften, die wir selbst belegen können – kein Vergleich mit Zahlen anderer Anbieter.
+const AUF_EINEN_BLICK: { titel: string; text: string }[] = [
+  { titel: `${anteilText()} pro Artikel für eure Kasse`, text: `Je nach Produkt, ${anteilSchnittText()}. Bei jedem Produkt steht, was bei euch bleibt.` },
+  { titel: "Kein Geld vorstrecken, keine Restware", text: "Ihr sammelt erst Bestellungen, wir kaufen danach genau die bestellte Menge ein. Bezahlt wird nach der Lieferung." },
+  { titel: "Persönlicher Bestell-Link für jede:n", text: "Für Verwandte, die weiter weg wohnen: Link per WhatsApp schicken, die Bestellung zählt für die richtige Person." },
+  { titel: "Eine Lieferung, pro Person vorsortiert", text: "Alles kommt zu eurer Kontaktperson – eine beschriftete Tüte pro Person. Ihr müsst nichts zählen." },
+  { titel: "Live-Dashboard mit Rangliste", text: "Ihr seht jederzeit, wer wie viel verkauft hat und wie weit ihr vom Ziel entfernt seid." },
+  { titel: `Eigenes Logo ab ${VEREINSEDITION_MIN_MENGE} Stück`, text: "Ausgewählte Produkte gibt es als Vereinsedition mit eurem Logo oder Jahrgangsmotiv." },
 ];
-
-function Zelle({ wert, hervor }: { wert: string | boolean; hervor?: boolean }) {
-  if (wert === true) return <Check className="mx-auto size-6 text-money" aria-label="Ja" />;
-  if (wert === false) return <X className="mx-auto size-6 text-ink-muted/60" aria-label="Nein" />;
-  return <span className={hervor ? "tabular font-display text-xl font-bold text-money" : "tabular"}>{wert}</span>;
-}
 
 // Canonical nur hier – private Seiten (Dashboard, Sammel-Link, Admin) sollen nicht auf die Startseite verweisen.
 export const metadata: Metadata = { alternates: { canonical: "/" } };
@@ -94,11 +91,11 @@ export default function Startseite() {
           </div>
           <Card className="relative rotate-[-1.2deg] p-6 shadow-xl sm:p-8">
             <p className="text-sm font-semibold text-ink-muted">Beispiel: 25 Leute, je 8 Verkäufe</p>
-            <p className="tabular mt-2 font-display text-5xl font-extrabold text-money sm:text-6xl">{euro(BEISPIEL_SUMME)}</p>
+            <p className="tabular mt-2 font-display text-5xl font-extrabold text-money sm:text-6xl">{euro(BEISPIEL.erloes)}</p>
             <p className="mt-1 text-ink-muted">für eure Kasse</p>
             <div className="mt-6 space-y-2 border-t border-line pt-5 text-fliess">
-              <div className="flex justify-between"><span>200 Artikel × Ø {euro(ANTEIL_SCHNITT)}</span><span className="tabular font-semibold">{euro(BEISPIEL_SUMME)}</span></div>
-              <p className="text-sm text-ink-muted">Ø = durchschnittlicher Bonus über alle Produkte. Je nach Produkt bleiben {anteilText()} bei euch.</p>
+              <p className="tabular">{BEISPIEL.artikelGesamt} Artikel × Ø {euro(BEISPIEL.durchschnittAnteil)} Anteil</p>
+              <p className="text-sm text-ink-muted">Ø = durchschnittlicher Anteil über alle Produkte (gerundet). Je nach Produkt bleiben {anteilText()} bei euch – genau vorgerechnet im Gewinnrechner.</p>
             </div>
           </Card>
         </Container>
@@ -140,7 +137,7 @@ export default function Startseite() {
       <section className="bg-ink py-14 text-white sm:py-20">
         <Container className="grid items-center gap-10 lg:grid-cols-2">
           <div>
-            <p className="text-sm font-bold uppercase tracking-[0.12em] text-primary-auf-dunkel">Gibt’s nur bei uns</p>
+            <p className="text-sm font-bold uppercase tracking-[0.12em] text-primary-auf-dunkel">Für Verwandte weiter weg</p>
             <h2 className="mt-2 text-3xl font-bold sm:text-4xl">Oma wohnt in Kiel? Kein Problem.</h2>
             <p className="mt-4 text-lg text-white/80">
               Jedes Kind, jedes Teammitglied bekommt einen eigenen <strong className="text-white">Bestell-Link</strong>. Einmal in die
@@ -160,10 +157,10 @@ export default function Startseite() {
               <MessageCircle className="size-5 text-whatsapp" aria-hidden /> Familie Weber 👨‍👩‍👧‍👦
             </div>
             <div className="mt-4 ml-auto max-w-[85%] rounded-2xl rounded-tr-sm bg-chat-eigen p-3 text-fliess shadow-sm">
-              Hallo zusammen! Wir sammeln für neue Trikots ⚽ Wer mag, kann hier bestellen – pro Artikel gehen bis zu {euroGanz(LINK_ANTEIL_MAX)} an unsere Mannschaft:
+              Hallo zusammen! Leas Mannschaft sammelt für neue Trikots ⚽ Das ist Leas Bestell-Link – von jedem Artikel gehen bis zu {euroGanz(LINK_ANTEIL_MAX)} in die Mannschaftskasse:
               <span className="mt-2 flex items-center gap-2 rounded-lg bg-white/70 p-2 text-sm">
                 <Link2 className="size-4 shrink-0 text-primary" aria-hidden />
-                <span className="truncate font-semibold text-primary">{BRAND.toLowerCase()}.example/s/TSV7K2</span>
+                <span className="truncate font-semibold text-primary">{HOST}/s/TSV7K2?t=lea-k8Pq3</span>
               </span>
               <span className="mt-1 block text-right text-xs text-ink-muted">18:42 ✓✓</span>
             </div>
@@ -199,30 +196,19 @@ export default function Startseite() {
         </Button>
       </Abschnitt>
 
-      {/* Vergleich */}
-      <Abschnitt eyebrow="Ehrlicher Vergleich" titel="Mehr für eure Kasse" intro="Das Prinzip ist bekannt. Wir machen es für euch besser.">
-        <div className="overflow-hidden rounded-card border border-line bg-surface">
-          <table className="w-full text-left text-fliess">
-            <caption className="sr-only">Vergleich mit anderen Anbietern</caption>
-            <thead>
-              <tr className="border-b border-line bg-sand/60">
-                <th scope="col" className="p-3 sm:p-4"><span className="sr-only">Merkmal</span></th>
-                <th scope="col" className="w-24 bg-primary-soft p-3 text-center font-display font-bold text-primary-hover sm:w-40 sm:p-4">Wir</th>
-                <th scope="col" className="w-24 p-3 text-center font-semibold text-ink-muted sm:w-40 sm:p-4">Andere Anbieter</th>
-              </tr>
-            </thead>
-            <tbody>
-              {VERGLEICH.map((z, i) => (
-                <tr key={z.punkt} className="border-b border-line last:border-0">
-                  <th scope="row" className="p-3 font-medium sm:p-4">{z.punkt}</th>
-                  <td className="bg-primary-soft/40 p-3 text-center sm:p-4"><Zelle wert={z.wir} hervor={i < 2} /></td>
-                  <td className="p-3 text-center text-ink-muted sm:p-4"><Zelle wert={z.andere} /></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="mt-3 text-sm text-ink-muted">„Andere Anbieter“: marktüblicher Anteil von {euro(MARKT_ANTEIL)} pro Artikel, Stand unserer Recherche.</p>
+      {/* Auf einen Blick – nur belegbare Eigenschaften, kein Zahlenvergleich mit anderen Anbietern */}
+      <Abschnitt eyebrow="Auf einen Blick" titel="Das bekommt ihr bei uns" intro="Kurz zusammengefasst, was ihr von uns bekommt.">
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {AUF_EINEN_BLICK.map((p, i) => (
+            <li key={p.titel} className="flex gap-3 rounded-card border border-line bg-surface p-5">
+              <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-money-soft"><Check className="size-4 text-money" aria-hidden /></span>
+              <div>
+                <h3 className={i === 0 ? "tabular font-display text-lg font-bold text-money" : "text-lg font-bold"}>{p.titel}</h3>
+                <p className="mt-1 text-fliess text-ink-muted">{p.text}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
       </Abschnitt>
 
       {/* Beispielaktionen (nur im Demo-Modus) */}
@@ -235,7 +221,7 @@ export default function Startseite() {
             <div>
               <p className="flex items-center gap-2 text-sm font-bold uppercase tracking-[0.12em] text-white/80"><Sparkles className="size-4" aria-hidden /> Vereinsedition</p>
               <h2 className="mt-2 text-3xl font-bold sm:text-4xl">Badeschlappen mit Vereinslogo oder Abi-Motto.</h2>
-              <p className="mt-3 max-w-2xl text-lg text-white/85">Ab 100 Stück personalisieren wir ausgewählte Produkte mit eurem Logo oder Jahrgangsmotiv. Verkauft sich erfahrungsgemäß noch besser.</p>
+              <p className="mt-3 max-w-2xl text-lg text-white/85">Ab {VEREINSEDITION_MIN_MENGE} Stück personalisieren wir ausgewählte Produkte mit eurem Logo oder Jahrgangsmotiv – so wird die Aktion ganz eure.</p>
             </div>
             <Button asChild size="lg" className="bg-white text-primary hover:bg-sand">
               <Link href="/produkte?edition=1">Produkte mit Vereinsedition</Link>

@@ -14,7 +14,7 @@ import { Feld, Input } from "@/components/ui/form";
 import { Fehlerzustand, Ladezustand } from "@/components/ui/zustaende";
 import { getProdukt } from "@/data/produkte";
 import type { OeffentlicheAktion, SammelBestellAntwort } from "@/data/api";
-import { aktionPhase, aktionStatus, bestellWerte, lieferDatum, restzeit } from "@/lib/berechnungen";
+import { aktionPhase, aktionStatus, bestellWerte, lieferDatum, positionsPreis, restzeit } from "@/lib/berechnungen";
 import { BESTAETIGUNG_STUNDEN, BESTELL_BUTTON, PROTOTYP } from "@/lib/brand";
 import { apiSenden, useApi } from "@/lib/useApi";
 import { cn, datum, euro, euroGanz } from "@/lib/utils";
@@ -139,7 +139,7 @@ export function SammelLink({ code, schluessel, start }: { code: string; schluess
               return (
                 <li key={p.produktId} className="flex justify-between gap-3">
                   <span>{p.menge}× {pr.name}</span>
-                  <span className="tabular">{euro(pr.vk * p.menge)}</span>
+                  <span className="tabular">{euro((positionsPreis(p)?.vk ?? pr.vk) * p.menge)}</span>
                 </li>
               );
             })}

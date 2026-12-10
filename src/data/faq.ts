@@ -1,6 +1,6 @@
-import { AUSZAHLUNG_TAGE, EMPFEHLUNG_MIN_ARTIKEL, EMPFEHLUNG_PRAEMIE, VEREINSEDITION_MIN_MENGE } from "@/lib/brand";
-import { euroGanz } from "@/lib/utils";
-import { anteilText } from "@/lib/vorlagen";
+import { AUSZAHLUNG_TAGE, EMPFEHLUNG_MIN_ARTIKEL, EMPFEHLUNG_PRAEMIE, ETAPPENBONUS, ETAPPENBONUS_AB, STAFFEL_AB, STAFFEL_JE_ARTIKEL, VEREINSEDITION_MIN_MENGE } from "@/lib/brand";
+import { euro, euroGanz } from "@/lib/utils";
+import { anteilSchnittText, anteilText } from "@/lib/vorlagen";
 
 export type FaqEintrag = { frage: string; antwort: string; kategorie: "Start" | "Verkauf" | "Geld" | "Ware" };
 
@@ -15,7 +15,12 @@ export const FAQ: FaqEintrag[] = [
     kategorie: "Geld",
     frage: "Wie viel bleibt bei uns?",
     antwort:
-      `Je nach Produkt ${anteilText()} pro verkauftem Artikel – bei Saatgut und Komplimente-Bechern 2 €, bei den Saatgeschwister-Sets 4 €, bei den Badeschlappen 5 €. Der Gewinnrechner zeigt euch, was das für eure Gruppengröße bedeutet.`,
+      `Je nach Produkt ${anteilText()} pro verkauftem Artikel, ${anteilSchnittText()}. Bei jedem Produkt steht, was bei euch bleibt. Der Gewinnrechner zeigt euch, was das für eure Gruppengröße bedeutet.`,
+  },
+  {
+    kategorie: "Geld",
+    frage: "Gibt es einen Bonus, wenn wir viel verkaufen?",
+    antwort: `Ja. Ab ${ETAPPENBONUS_AB} verkauften Artikeln bekommt ihr ${euroGanz(ETAPPENBONUS)} extra, und für jeden Artikel über ${STAFFEL_AB} noch einmal ${euro(STAFFEL_JE_ARTIKEL)} – zusätzlich zu eurem Anteil. Wir ziehen den Bonus direkt von unserer Rechnung ab.`,
   },
   {
     kategorie: "Ware",
@@ -31,14 +36,14 @@ export const FAQ: FaqEintrag[] = [
   },
   {
     kategorie: "Verkauf",
-    frage: "Wie bestellen Verwandte und Bekannte, die weiter weg wohnen?",
+    frage: "Was ist der Bestell-Link?",
     antwort:
-      "Über persönliche Bestell-Links. Jede:r aus eurer Gruppe trägt sich über euren Gruppen-Link ein und bekommt einen eigenen Bestell-Link. Den schickt man per WhatsApp an Verwandte und Bekannte. Deren Bestellungen landen automatisch in eurer Aktion, zählen für euer Ziel und kommen in die Tüte der Person, deren Link sie genutzt haben.",
+      "Über euren Gruppen-Link trägt sich jede:r aus der Gruppe ein und bekommt einen eigenen Bestell-Link. Den schickt ihr per WhatsApp an Verwandte und Bekannte, die nicht um die Ecke wohnen. Was darüber bestellt wird, landet automatisch bei der richtigen Person in eurer Aktion und zählt für euer Ziel.",
   },
   {
     kategorie: "Geld",
     frage: `Wann und wie wird bezahlt?`,
-    antwort: `Eure Bestellenden zahlen bar bei der Übergabe der Ware an euch – es gibt keine Online-Zahlung, auch nicht über die Bestell-Links. Euren Anteil von ${anteilText()} pro Artikel behaltet ihr direkt. Nach der Lieferung bekommt eure Kontaktperson unsere Rechnung über den Rest und zahlt sie innerhalb von ${AUSZAHLUNG_TAGE} Tagen bar an unser Team. Geld-Belohnungen vom Kampagnenweg ziehen wir direkt von der Rechnung ab.`,
+    antwort: `Eure Bestellenden zahlen bar bei der Übergabe der Ware an euch – es gibt keine Online-Zahlung, auch nicht über die Bestell-Links. Euren Anteil von ${anteilText()} pro Artikel behaltet ihr direkt. Nach der Lieferung bekommt eure Kontaktperson unsere Rechnung über den Rest und zahlt sie innerhalb von ${AUSZAHLUNG_TAGE} Tagen bar an unser Team.`,
   },
   {
     kategorie: "Start",

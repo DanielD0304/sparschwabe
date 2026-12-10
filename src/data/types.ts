@@ -85,7 +85,10 @@ export type Zahlung = { id: string; betrag: number; datum: string; art: Zahlungs
 export type RechnungStatus = "entwurf" | "gestellt" | "storniert";
 export type RechnungArt = "rechnung" | "storno";
 
-export type Bestellposition = { produktId: string; menge: number };
+// Preis-Snapshot (vk, gruppenanteil, mwstSatz): schreibt der Server beim Speichern, damit spätere Preisänderungen in
+// src/data/produkte.ts bestehende Bestellungen nicht rückwirkend ändern. Fehlt er (Altdaten), gilt der Katalogwert.
+// Lesen immer über positionsPreis() in src/lib/berechnungen.ts.
+export type Bestellposition = { produktId: string; menge: number; vk?: number; gruppenanteil?: number; mwstSatz?: 7 | 19 };
 
 // Nur „bestaetigt“ zählt in Kennzahlen, Packliste und Rechnung (siehe bestellungZaehlt in src/lib/berechnungen.ts).
 export type BestellStatus = "unbestaetigt" | "bestaetigt" | "storniert";

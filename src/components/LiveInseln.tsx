@@ -5,8 +5,9 @@ import { ArrowRight, Crown, Gift } from "lucide-react";
 import Link from "next/link";
 import type { StartseitenDaten } from "@/data/api";
 import { useApi } from "@/lib/useApi";
-import { datum } from "@/lib/utils";
-import { anteilText } from "@/lib/vorlagen";
+import { ETAPPENBONUS, ETAPPENBONUS_AB, STAFFEL_AB, STAFFEL_JE_ARTIKEL } from "@/lib/brand";
+import { mengenBonus } from "@/lib/berechnungen";
+import { datum, euro, euroGanz } from "@/lib/utils";
 import { AktionKarte } from "./AktionKarte";
 import { KampagnenwegBrett } from "./Kampagnenweg";
 import { Button } from "./ui/button";
@@ -40,11 +41,41 @@ export function BeispielSammelLink() {
   );
 }
 
-// Zeigt den aktuell laufenden Kampagnenweg – oder nichts, wenn keine aktiv ist.
+// Zeigt den aktuell laufenden Kampagnenweg. Läuft keiner, gilt der Mengenbonus – dann steht er hier mit Rechenbeispiel.
 export function KampagnenTeaser() {
-  const { daten } = useStartseite();
+  const { daten, laedt } = useStartseite();
   const k = daten?.kampagne;
-  if (!k) return null;
+  if (!k) {
+    if (laedt && !daten) return null;
+    const beispiel = mengenBonus(200);
+    return (
+      <section aria-labelledby="kampagne-titel" className="py-14 sm:py-20">
+        <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+          <div className="grid items-center gap-8 rounded-card border-2 border-gold bg-gold-soft p-6 sm:p-10 lg:grid-cols-[1.3fr_1fr]">
+            <div>
+              <p className="flex items-center gap-2 text-sm font-bold uppercase tracking-[0.12em] text-primary">
+                <Gift className="size-4" aria-hidden /> Mengenbonus
+              </p>
+              <h2 id="kampagne-titel" className="mt-2 text-3xl font-bold sm:text-4xl">Je mehr ihr verkauft, desto mehr bleibt bei euch</h2>
+              <ul className="mt-4 space-y-2 text-lg">
+                <li><strong>Ab {ETAPPENBONUS_AB} Artikeln:</strong> {euroGanz(ETAPPENBONUS)} extra für eure Kasse.</li>
+                <li><strong>Ab Artikel {STAFFEL_AB + 1}:</strong> {euro(STAFFEL_JE_ARTIKEL)} mehr für jeden weiteren Artikel.</li>
+              </ul>
+              <p className="mt-3 text-sm text-ink-muted">Zusätzlich zu eurem Anteil pro Artikel. Wir ziehen den Bonus direkt von unserer Rechnung ab – ihr müsst nichts tun.</p>
+            </div>
+            <div className="rounded-card bg-surface p-5 text-fliess shadow-sm">
+              <p className="text-sm font-semibold text-ink-muted">Beispiel: 200 verkaufte Artikel</p>
+              <dl className="mt-3 space-y-1.5">
+                <div className="flex justify-between gap-3"><dt>Bonus ab {ETAPPENBONUS_AB} Artikeln</dt><dd className="tabular">{euro(beispiel.etappe)}</dd></div>
+                <div className="flex justify-between gap-3"><dt>{beispiel.staffelArtikel} × {euro(STAFFEL_JE_ARTIKEL)}</dt><dd className="tabular">{euro(beispiel.staffel)}</dd></div>
+                <div className="flex justify-between gap-3 border-t border-line pt-1.5 font-bold text-money"><dt>Extra für eure Kasse</dt><dd className="tabular">{euro(beispiel.summe)}</dd></div>
+              </dl>
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section aria-labelledby="kampagne-titel" className="py-14 sm:py-20">
@@ -62,7 +93,7 @@ export function KampagnenTeaser() {
                 <span><strong>Für Platz 1 jeder Aktion:</strong> {k.topVerkaeufer.beschreibung}.</span>
               </p>
             )}
-            <p className="mt-3 text-sm text-ink-muted">Drei Spuren: mehr Geld in die Kasse, Service rund um eure Aktion oder Erlebnisse fürs Komitee. Gilt für alle Aktionen, die im Kampagnenzeitraum starten – zusätzlich zu eurem Anteil von {anteilText()} pro Artikel.</p>
+            <p className="mt-3 text-sm text-ink-muted">Drei Spuren: mehr Geld in die Kasse, Service rund um eure Aktion oder Erlebnisse fürs Komitee. Gilt für alle Aktionen, die im Kampagnenzeitraum starten – zusätzlich zu eurem Anteil pro Artikel.</p>
           </div>
           <KampagnenwegBrett kampagne={k} kompakt />
         </div>

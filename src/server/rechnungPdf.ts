@@ -223,7 +223,7 @@ export async function rechnungPdf(r: RechnungVoll): Promise<Uint8Array> {
 
   // Hinweise
   if (b.kleinunternehmer) absatz(KLEINUNTERNEHMER_HINWEIS);
-  if (b.gutschriften.length) absatz("Die Gutschriften aus dem Kampagnenweg verrechnen wir direkt mit dieser Rechnung.", 9, normal, GRAU);
+  if (b.gutschriften.length) absatz("Die Gutschriften verrechnen wir direkt mit dieser Rechnung.", 9, normal, GRAU);
   y -= 4;
   if (r.art === "rechnung" && b.rechnungsbetrag > 0) {
     const ziel = r.faelligAm ? `bis zum ${datum(r.faelligAm)}` : `innerhalb von ${inhalt.zahlungszielTage} Tagen nach Rechnungsdatum`;

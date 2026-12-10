@@ -336,7 +336,7 @@ function Dashboard() {
               <h2 className="text-xl font-bold">Packliste: Wer bekommt welche Ware?</h2>
               <p className="mb-4 mt-1 text-fliess text-ink-muted">
                 So packen wir eure Lieferung nach Bestellschluss: eine Tüte pro Person, mit Namen beschriftet – inklusive der
-                Online-Bestellungen über die persönlichen Links. Jede:r bringt die Ware zu den eigenen Kund:innen und kassiert bar bei der Übergabe.
+                Online-Bestellungen über eure Bestell-Links. Jede:r bringt die Ware zu den eigenen Kund:innen und kassiert bar bei der Übergabe.
                 Insgesamt {zahl(k.artikel)} Artikel{sammeln ? " (Stand heute, kann sich bis zum Bestellschluss noch ändern)" : ""}.
               </p>
               <Verteilung aktion={aktion} bestellungen={bestellungen} />

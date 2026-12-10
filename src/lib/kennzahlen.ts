@@ -5,7 +5,7 @@
 import { getProdukt, PRODUKTE } from "@/data/produkte";
 import type { Abrechnung } from "@/data/rechnung";
 import { SPUREN, type Aktion, type AktionStatus, type AktionTyp, type Bestellung, type Kampagne, type Spur } from "@/data/types";
-import { aktionKennzahlen, aktionPhase, aktionStatus, berlinTag, cent, kampagnenBudget, wegStand } from "./berechnungen";
+import { aktionKennzahlen, aktionPhase, aktionStatus, belohnungsKosten, berlinTag, cent, kampagnenBudget, wegStand } from "./berechnungen";
 
 export type Kalkulation = {
   einkaufspreise: Record<string, number>; // je Stück netto, Schlüssel = Produkt-ID
@@ -104,7 +104,7 @@ export function topProdukte(aktionen: Aktion[], bestellungen: Bestellung[], kalk
 export type Deckungsbeitrag = {
   nettoerloes: number; // Rechnungsbetrag netto, vor Gutschriften (Geld-Boni stecken in „kampagnenweg“)
   einkauf: number;
-  kampagnenweg: number; // wegStand(...).kostenUns: alle gewählten Belohnungen inkl. Ziel und Platz 1
+  kampagnenweg: number; // belohnungsKosten: Kampagnenweg (kostenUns inkl. Ziel und Platz 1) oder Mengenbonus
   packen: number;
   betreuung: number;
   deckungsbeitrag: number;
@@ -122,7 +122,7 @@ export function deckungsbeitrag(
   let einkauf = 0;
   for (const p of berechnung.positionen) {
     const ek = kalkulation.einkaufspreise[p.produktId];
-    if (ek === undefined) ohneEinkaufspreis.push(p.produktId);
+    if (ek === undefined && !ohneEinkaufspreis.includes(p.produktId)) ohneEinkaufspreis.push(p.produktId); // Produkt kann mit zwei Preisen zweimal vorkommen
     einkauf += (ek ?? 0) * p.menge;
   }
   const packen = cent(berechnung.artikel * kalkulation.packenJeArtikel);
@@ -272,7 +272,7 @@ export function kennzahlen({ aktionen: alle, bestellungen, kampagnen, abrechnung
       vorlaeufig: ab?.vorlaeufig ?? true,
       bezahlt: ab?.stand.bezahlt ?? 0,
       offen: ab?.stand.offen ?? 0,
-      db: storniert || !ab ? null : deckungsbeitrag(ab.berechnung, weg?.kostenUns ?? 0, kalkulation),
+      db: storniert || !ab ? null : deckungsbeitrag(ab.berechnung, belohnungsKosten(weg, k.artikel), kalkulation),
     });
   }
 

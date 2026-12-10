@@ -67,9 +67,10 @@ Dann http://localhost:3000 öffnen. Ohne `DATABASE_URL` speichert die App in ein
    Kontaktperson, pro Person vorsortiert (Sammel-Einkaufsliste und Packliste im internen Bereich, siehe „Einkauf und
    Packlisten“; Packliste auch im Dashboard). **Versand übernehmen wir.** Liefertermin, Lieferstatus und die Ansprechperson im Team
    stehen im Dashboard der Kontaktperson (siehe „Aktionsstatus“).
-5. **Verteilen, bar kassieren, abrechnen** – 5 € pro Artikel behält die Gruppe. Nach der Lieferung stellt das Team die
-   Rechnung (PDF, per Mail und im Dashboard); die Kontaktperson zahlt bar, außerhalb der Website (Überweisung nur, wenn `RECHNUNG_IBAN` gesetzt ist)
-   (keine Online-Zahlung). Geld-Belohnungen vom Kampagnenweg mindern den Rechnungsbetrag. Siehe „Rechnung und Zahlung“.
+5. **Verteilen, bar kassieren, abrechnen** – den Gruppenanteil je Produkt (`gruppenanteil` in `src/data/produkte.ts`) behält die
+   Gruppe. Nach der Lieferung stellt das Team die Rechnung (PDF, per Mail und im Dashboard); die Kontaktperson zahlt bar, außerhalb der Website (Überweisung nur, wenn `RECHNUNG_IBAN` gesetzt ist)
+   (keine Online-Zahlung). Der Mengenbonus (bzw. Geld-Belohnungen eines laufenden Kampagnenwegs) mindert den
+   Rechnungsbetrag. Siehe „Rechnung und Zahlung“ und „Mengenbonus“.
 6. **Admin „Abschließen“** (Seite der Aktion unter `/admin/aktionen/CODE`), sobald bezahlt ist – danach keine
    Bestellungen/Wahlen mehr. Ab hier läuft die Löschfrist (siehe „Löschkonzept“).
 
@@ -117,7 +118,20 @@ Grundlage sind immer nur bestätigte, nicht stornierte Bestellungen. Berechnet i
   07:00 UTC über `vercel.json`, Coolify: zweiter Scheduled Task mit `curl … /api/cron/erinnerungen`).
   Die Adresse erscheint nie öffentlich, steht in der Auskunft und wird mit der Aktion anonymisiert.
 
-Kampagnenweg (wie im Finanzplan): drei Spuren, Stufen 10–130 Artikel, Ziel 140 (50 € in die Abikasse); Wahl im
+## Mengenbonus
+
+Gilt für jede Aktion, für die keine Kampagne läuft (derzeit alle – der Kampagnenweg ruht, bis es Partner für die
+Belohnungen gibt; im Admin unter „Kampagnen“ deaktivieren). Zählt bestätigte Artikel der ganzen Aktion:
+
+- ab `ETAPPENBONUS_AB` (100) Artikeln einmalig `ETAPPENBONUS` (5 €),
+- für jeden Artikel über `STAFFEL_AB` (150) zusätzlich `STAFFEL_JE_ARTIKEL` (0,50 €), nicht rückwirkend.
+
+Beispiel 200 Artikel: 5 € + 50 × 0,50 € = 30 €. Werte in `src/lib/brand.ts`, Berechnung `mengenBonus` in
+`src/lib/berechnungen.ts`. Der Bonus steht als Gutschrift auf der Rechnung (mindert den Zahlbetrag) und in der Abrechnung
+im Dashboard; in den Kennzahlen zählt er als Kosten der Belohnungen (`belohnungsKosten`). Läuft für eine Aktion eine
+Kampagne, gilt nur deren Weg, nie beides. Startseite (Abschnitt „Mengenbonus“) und FAQ lesen die Konstanten.
+
+Kampagnenweg (wie im Finanzplan, ruht derzeit): drei Spuren, Stufen 10–130 Artikel, Ziel 140 (50 € in die Abikasse); Wahl im
 Dashboard, Bearbeitung und Budgetprüfung unter `/admin/kampagnen`.
 
 ## Hosting (Empfehlung)
@@ -330,7 +344,7 @@ Impressum (`/impressum`), Datenschutzerklärung (`/datenschutz`), Nutzungsbeding
 Eine Berechnung für alles: `rechnungFuerAktion` in `src/lib/berechnungen.ts`. Basis sind die bestätigten, nicht
 stornierten Bestellungen. Je Produkt: Menge × (Verkaufspreis − Gruppenanteil), brutto. Summen getrennt nach
 Steuersatz (7 % / 19 % aus `src/data/produkte.ts`), Netto und Steuer je Satz auf Cent gerundet (nicht je Position).
-Geld-Boni vom Kampagnenweg (`bonusKasse`, Extra für Platz 1) stehen als Gutschrift darunter und mindern den Zahlbetrag,
+Mengenbonus bzw. Geld-Boni vom Kampagnenweg (`bonusKasse`, Extra für Platz 1) stehen als Gutschrift darunter und mindern den Zahlbetrag,
 nicht die Steuer; Sachleistungen erscheinen nicht. Dashboard, Rechnung, Seite der Aktion, Übersicht und
 „Offene Beträge“ zeigen dieselben, auf dem Server berechneten Werte (`src/server/rechnungen.ts`).
 
@@ -531,7 +545,7 @@ Lokal (PGlite) werden Migrationen beim Start automatisch angewendet. `.daten/` l
 |---|---|
 | `npm test` | Alle Tests einmal ausführen (Vitest) |
 | `npm run test:watch` | Tests bei jeder Änderung neu ausführen |
-| `npm run test:e2e` | Browser-Tests mit Playwright: Barrierefreiheit (axe) und Tastaturbedienung, siehe „Design, Barrierefreiheit, Ladezeit“ |
+| `npm run test:e2e` | Browser-Tests mit Playwright: Kernablauf bis zur Rechnung, Barrierefreiheit (axe) und Tastaturbedienung, siehe „Design, Barrierefreiheit, Ladezeit“ |
 | `npm run pruefe:ladezeit` | Lighthouse mobil und Zeit bis „bedienbar“ für den Sammel-Link |
 | `npm run pruefe:livegang` | Listet, was bis zum Livegang noch offen ist: `[Platzhalter …]` in den Rechtstexten; mit `-- <Pfad zur .env.production>` zusätzlich Schalter, Domain, Mail und Rechnungsdaten (Werte werden nicht ausgegeben) |
 
@@ -567,6 +581,15 @@ Leitfaden mit Tokens, Bausteinen und Regeln: [`docs/design.md`](docs/design.md).
   scheitern**, leichtere werden ausgegeben;
 - prüft außerdem Tastaturbedienung mit sichtbarem Fokus, Fehlermeldungen per `aria-describedby` und dass der Sammel-Link
   seinen Inhalt schon im HTML mitbringt.
+
+**Kernablauf** – ebenfalls in `npm run test:e2e` (`tests/e2e/kernablauf.spec.ts`, nur im Projekt „desktop“, etwa 20 Sekunden):
+Aktion über `/aktion-starten` anlegen, über `/mitmachen/CODE` eintragen, über den persönlichen Link bestellen und per Mail
+bestätigen, eine Haustür-Bestellung im Dashboard eintragen, dann im internen Bereich Bestellschluss, „eingekauft“,
+„geliefert“, Rechnung erstellen und stellen. Artikel, Umsatz, Gruppenanteil und Rechnungsbetrag rechnet der Test selbst aus
+den Katalogpreisen und vergleicht sie mit Dashboard und Rechnung; weicht eine Summe um einen Cent ab, scheitert er.
+Dafür setzt `scripts/e2e-server.mjs` einen Test-Admin (`team@example.org`, Anmeldelink aus `postausgang/`) und
+Rechnungs-Absenderdaten und bietet auf Port+1 (nur 127.0.0.1) die Testhilfe `POST /bestellschluss?code=CODE`, die den
+Bestellschluss in die Vergangenheit legt. Beides gibt es nur im Testserver, nicht im Betrieb.
 
 Einmalig den Testbrowser holen: `npx playwright install chromium` (bringt auch die Headless Shell mit). Mit `E2E_OHNE_BUILD=1 npm run test:e2e` wird ein vorhandener Build
 wiederverwendet.
@@ -650,6 +673,15 @@ Symbolbild aus `farbe` und `icon`.
   Produktnamen („Regionaler Honig, 2 Gläser, Foto 2 von 3“).
 
 **Ändern:** Felder direkt anpassen. Die `id` nie ändern – bestehende Bestellungen verweisen darauf.
+
+**Preise ändern** (`vk`, `gruppenanteil`, `mwstSatz`): gilt ab sofort nur für **neue** Bestellungen. Jede Bestellposition
+speichert beim Bestellen ihren Preis (Preis-Snapshot, `positionsPreis` in `src/lib/berechnungen.ts`); Summen bestehender
+Bestellungen, Dashboard, Übergabe, Mails und der Rechnungsentwurf bleiben gleich. Ändert jemand eine bestehende Bestellung,
+behalten Produkte, die schon darin waren, ihren alten Preis (auch bei neuer Menge); neu hinzugefügte Produkte kosten den
+neuen Preis. Gibt es in einer Aktion beide Preise, stehen sie auf der Rechnung in getrennten Zeilen. Gedruckte Bestellzettel
+einer laufenden Aktion zeigen weiter den alten Preis – bei Haustür-Bestellungen gilt der Preis zum Zeitpunkt der Erfassung.
+Bestellungen aus der Zeit vor dem Snapshot bekommen beim ersten Start einmalig die damaligen Katalogwerte (`preiseEinfrieren`
+in `src/server/seed.ts`).
 
 **Aus dem Katalog nehmen:** `imKatalog: false` setzen, **nie löschen**. Das Produkt verschwindet aus Katalog, Startseite,
 Rechner und allen Bestellauswahlen und lässt sich nicht mehr neu bestellen. Bestehende Bestellungen zeigen und berechnen es

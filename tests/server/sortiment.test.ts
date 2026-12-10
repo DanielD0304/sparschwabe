@@ -101,14 +101,14 @@ describe("Produkt außerhalb des Katalogs", () => {
   it("Bestellende dürfen die Menge behalten oder senken, aber nicht erhöhen", async () => {
     await ablehnung(bestellungAendern(token, [{ produktId: AUSGELAUFEN, menge: 3 }, { produktId: "honig-200-wildbluete", menge: 1 }]), 400);
     const behalten = await bestellungAendern(token, [{ produktId: AUSGELAUFEN, menge: 2 }, { produktId: "honig-200-wildbluete", menge: 4 }]);
-    expect(behalten.bestellung.positionen).toContainEqual({ produktId: AUSGELAUFEN, menge: 2 });
+    expect(behalten.bestellung.positionen).toContainEqual(expect.objectContaining({ produktId: AUSGELAUFEN, menge: 2 }));
     const gesenkt = await bestellungAendern(token, [{ produktId: AUSGELAUFEN, menge: 1 }, { produktId: "honig-200-wildbluete", menge: 4 }]);
-    expect(gesenkt.bestellung.positionen).toContainEqual({ produktId: AUSGELAUFEN, menge: 1 });
+    expect(gesenkt.bestellung.positionen).toContainEqual(expect.objectContaining({ produktId: AUSGELAUFEN, menge: 1 }));
   });
 
   it("gilt genauso für die Kontaktperson im Dashboard", async () => {
     await ablehnung(bestellungVerwaltenAendern(code, bestellId, { positionen: [{ produktId: AUSGELAUFEN, menge: 2 }], teilnehmerId }), 400);
     const r = await bestellungVerwaltenAendern(code, bestellId, { positionen: [{ produktId: "honig-200-wildbluete", menge: 2 }], teilnehmerId });
-    expect(r.bestellung.positionen).toEqual([{ produktId: "honig-200-wildbluete", menge: 2 }]);
+    expect(r.bestellung.positionen).toMatchObject([{ produktId: "honig-200-wildbluete", menge: 2 }]);
   });
 });

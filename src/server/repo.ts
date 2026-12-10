@@ -34,6 +34,8 @@ import {
   VERLAENGERUNG_MAX_TAGE,
   wegStand,
   type AktionPhase,
+  gleichePositionen,
+  mitPreisen,
 } from "@/lib/berechnungen";
 import { AKTION_DAUER_TAGE, BESTAETIGUNG_STUNDEN, LIEFERADRESSE_ERINNERUNG_TAGE } from "@/lib/brand";
 import { codeNormalisieren, EMPFEHLUNG_CODE, empfehlungGilt, praemieBetrag, praemieHindernis } from "@/lib/empfehlung";
@@ -294,7 +296,7 @@ export async function bestellungSpeichern(daten: {
         aktionCode: geladen.aktion.code,
         teilnehmerId,
         besteller: daten.besteller,
-        positionen: daten.positionen,
+        positionen: mitPreisen(daten.positionen), // Preis-Snapshot: spätere Katalogänderungen wirken nicht rückwirkend
         quelle: daten.quelle,
         status: sofort ? "bestaetigt" : "unbestaetigt",
         bestaetigtAm: sofort ? new Date() : null,
@@ -345,7 +347,7 @@ export async function bestellungBestaetigen(token: string): Promise<{ bestellung
     if (zustand === "bestaetigt") return { bestellung, aktion, neu: false };
     if (zustand === "storniert") throw new Ablehnung(409, "Diese Bestellung wurde storniert.");
     if (zustand === "verfallen") {
-      throw new Ablehnung(410, `Der Bestätigungslink ist abgelaufen. Bitte bestell noch einmal über den Sammel-Link von ${aktion.gruppenname}.`);
+      throw new Ablehnung(410, `Der Bestätigungslink ist abgelaufen. Bitte bestell noch einmal über den Bestell-Link, den du von ${aktion.gruppenname} bekommen hast.`);
     }
     const [row] = await tx
       .update(bestellungen)
@@ -383,11 +385,6 @@ function sortimentPruefen(neu: Bestellposition[], bisher: Bestellposition[] = []
   }
 }
 
-const gleichePositionen = (a: Bestellposition[], b: Bestellposition[]) => {
-  const schluessel = (p: Bestellposition[]) => JSON.stringify([...p].sort((x, y) => x.produktId.localeCompare(y.produktId)).map((x) => [x.produktId, x.menge]));
-  return schluessel(a) === schluessel(b);
-};
-
 // Ersetzt die Positionen und protokolliert die Änderung. „vorher“ ist null, wenn sich nichts geändert hat (dann auch keine Mails).
 export async function bestellungAendern(
   token: string,
@@ -399,10 +396,11 @@ export async function bestellungAendern(
     const { bestellung, aktion } = await aenderbareBestellung(tx, token);
     if (gleichePositionen(bestellung.positionen, positionen)) return { bestellung, aktion, vorher: null };
     sortimentPruefen(positionen, bestellung.positionen);
-    const eintrag: BestellAenderung = { zeitpunkt: new Date().toISOString(), art: "geaendert", von: "bestellende", vorher: bestellung.positionen, nachher: positionen };
+    const nachher = mitPreisen(positionen, bestellung.positionen); // vorhandene Produkte behalten ihren Preis
+    const eintrag: BestellAenderung = { zeitpunkt: new Date().toISOString(), art: "geaendert", von: "bestellende", vorher: bestellung.positionen, nachher };
     const [row] = await tx
       .update(bestellungen)
-      .set({ positionen, aenderungen: sql`${bestellungen.aenderungen} || ${JSON.stringify([eintrag])}::jsonb` })
+      .set({ positionen: nachher, aenderungen: sql`${bestellungen.aenderungen} || ${JSON.stringify([eintrag])}::jsonb` })
       .where(eq(bestellungen.id, bestellung.id))
       .returning();
     return { bestellung: zuBestellung(row), aktion, vorher: bestellung.positionen };
@@ -481,6 +479,7 @@ export async function bestellungVerwaltenAendern(
     const kundeGeaendert = kunde.name !== bestellung.besteller.name || kunde.email !== bestellung.besteller.email;
     const personGeaendert = neu.teilnehmerId !== bestellung.teilnehmerId;
     const positionenGeaendert = !gleichePositionen(bestellung.positionen, neu.positionen);
+    const positionen = mitPreisen(neu.positionen, bestellung.positionen); // vorhandene Produkte behalten ihren Preis
     if (!kundeGeaendert && !personGeaendert && !positionenGeaendert) return { bestellung, aktion, eintrag: null, zugriffsToken };
 
     const eintrag: BestellAenderung = {
@@ -488,13 +487,13 @@ export async function bestellungVerwaltenAendern(
       art: "geaendert",
       von: "kontaktperson",
       vorher: bestellung.positionen,
-      nachher: neu.positionen,
+      nachher: positionen,
       ...(personGeaendert && { verkauftVon: { vorher: bestellung.teilnehmerId, nachher: neu.teilnehmerId } }),
       ...(kundeGeaendert && { kundeGeaendert: true }),
     };
     const [row] = await tx
       .update(bestellungen)
-      .set({ positionen: neu.positionen, teilnehmerId: neu.teilnehmerId, besteller: kunde, aenderungen: protokollieren(eintrag) })
+      .set({ positionen, teilnehmerId: neu.teilnehmerId, besteller: kunde, aenderungen: protokollieren(eintrag) })
       .where(eq(bestellungen.id, bestellung.id))
       .returning();
     return { bestellung: zuBestellung(row), aktion, eintrag, zugriffsToken };
