@@ -545,7 +545,7 @@ Lokal (PGlite) werden Migrationen beim Start automatisch angewendet. `.daten/` l
 |---|---|
 | `npm test` | Alle Tests einmal ausführen (Vitest) |
 | `npm run test:watch` | Tests bei jeder Änderung neu ausführen |
-| `npm run test:e2e` | Browser-Tests mit Playwright: Barrierefreiheit (axe) und Tastaturbedienung, siehe „Design, Barrierefreiheit, Ladezeit“ |
+| `npm run test:e2e` | Browser-Tests mit Playwright: Kernablauf bis zur Rechnung, Barrierefreiheit (axe) und Tastaturbedienung, siehe „Design, Barrierefreiheit, Ladezeit“ |
 | `npm run pruefe:ladezeit` | Lighthouse mobil und Zeit bis „bedienbar“ für den Sammel-Link |
 
 Die Tests liegen in `tests/`: Berechnungen (`src/lib/berechnungen.ts`), Prüfung der Bestellpositionen,
@@ -580,6 +580,15 @@ Leitfaden mit Tokens, Bausteinen und Regeln: [`docs/design.md`](docs/design.md).
   scheitern**, leichtere werden ausgegeben;
 - prüft außerdem Tastaturbedienung mit sichtbarem Fokus, Fehlermeldungen per `aria-describedby` und dass der Sammel-Link
   seinen Inhalt schon im HTML mitbringt.
+
+**Kernablauf** – ebenfalls in `npm run test:e2e` (`tests/e2e/kernablauf.spec.ts`, nur im Projekt „desktop“, etwa 20 Sekunden):
+Aktion über `/aktion-starten` anlegen, über `/mitmachen/CODE` eintragen, über den persönlichen Link bestellen und per Mail
+bestätigen, eine Haustür-Bestellung im Dashboard eintragen, dann im internen Bereich Bestellschluss, „eingekauft“,
+„geliefert“, Rechnung erstellen und stellen. Artikel, Umsatz, Gruppenanteil und Rechnungsbetrag rechnet der Test selbst aus
+den Katalogpreisen und vergleicht sie mit Dashboard und Rechnung; weicht eine Summe um einen Cent ab, scheitert er.
+Dafür setzt `scripts/e2e-server.mjs` einen Test-Admin (`team@example.org`, Anmeldelink aus `postausgang/`) und
+Rechnungs-Absenderdaten und bietet auf Port+1 (nur 127.0.0.1) die Testhilfe `POST /bestellschluss?code=CODE`, die den
+Bestellschluss in die Vergangenheit legt. Beides gibt es nur im Testserver, nicht im Betrieb.
 
 Einmalig den Testbrowser holen: `npx playwright install chromium` (bringt auch die Headless Shell mit). Mit `E2E_OHNE_BUILD=1 npm run test:e2e` wird ein vorhandener Build
 wiederverwendet.
