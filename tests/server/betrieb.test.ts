@@ -17,8 +17,9 @@ vi.mock("next/headers", () => import("../hilfen/adminSitzung"));
 vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ push: () => {}, replace: () => {} }) }));
 
 const DSN = "https://oeffentlich123@o1.ingest.de.sentry.io/42";
-// Erfundene personenbezogene Daten aus dem Testfehler – nichts davon darf den Server verlassen
-const VERBOTEN = ["erika", "example.org", "1234567", "DE89", "3704", "Ab3dEf6", "geheim"];
+// Erfundene personenbezogene Daten aus dem Testfehler – nichts davon darf den Server verlassen.
+// Ziffernfolgen mit Leerzeichen, damit zufällige Hex-IDs im Bericht (event_id, Anfrage-ID) nicht zufällig passen.
+const VERBOTEN = ["erika", "example.org", "170 1234567", "DE89", "3704 0044", "Ab3dEf6", "geheim"];
 
 let gesendet: { url: string; body: string }[] = [];
 beforeEach(() => {
