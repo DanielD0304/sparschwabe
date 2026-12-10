@@ -124,8 +124,8 @@ test("Kernablauf: anlegen, mitmachen, bestellen, Haustür, Dashboard, Rechnung",
   const bestaetigen = (await mail("bestellung_bestaetigen", "gisela.kernablauf@example.org")).match(/\/bestellung\/([A-Za-z0-9_-]{16,})/);
   expect(bestaetigen, "Bestätigungslink in der Mail").toBeTruthy();
   await page.goto(`/bestellung/${bestaetigen![1]}`);
-  const knopf = page.getByRole("button", { name: /bestätigen/i });
-  if (await knopf.count()) await knopf.first().click();
+  // Die Bestellung ist hier immer noch unbestätigt: auf den Knopf warten (die Seite lädt die Bestellung erst nach)
+  await page.getByRole("button", { name: "Bestellung bestätigen" }).click();
   await expect(page.getByRole("button", { name: /ändern/i }).first()).toBeVisible();
 
   // 4. Haustür-Bestellung im Dashboard
