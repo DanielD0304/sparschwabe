@@ -74,7 +74,7 @@ Rechtsgrundlage: § 25 Abs. 2 Nr. 2 TDDDG (technisch erforderlich); die anschlie
 - Hosting und Datenbank: Die Website läuft auf einem eigenen Server (Raspberry Pi) in Karlsruhe. Die Datenbank liegt auf demselben Server.
 - Weiterleitung des Datenverkehrs: Cloudflare (Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, USA; für den EWR: Cloudflare Germany GmbH). Der Datenverkehr läuft verschlüsselt über Cloudflare zu unserem Server (Cloudflare Tunnel). Cloudflare verarbeitet dabei technisch notwendige Verbindungsdaten wie die IP-Adresse. Cloudflare ist nach dem EU-US Data Privacy Framework zertifiziert.
 - E-Mail-Versand: WEB.DE (1&1 Mail & Media GmbH, Brauerstraße 48, 76135 Karlsruhe). Über dieses Postfach verschicken wir die Mails der Website (z. B. Bestellbestätigungen); dabei werden Empfängeradresse und Inhalt der Mail verarbeitet.
-- Datensicherung: Eine tägliche Sicherung der Datenbank liegt verschlüsselt bei Hetzner Online GmbH (Industriestr. 25, 91710 Gunzenhausen) in einem Rechenzentrum in Deutschland.
+- Datensicherung: Die tägliche Sicherung der Datenbank liegt ebenfalls auf unserem Server in Karlsruhe und geht an keinen Dienstleister.
 - Die Kontaktperson der jeweiligen Gruppe erhält die Bestelldaten ihrer Aktion.
 
 Mit den Dienstleistern bestehen Verträge zur Auftragsverarbeitung. Cloudflare, Inc. hat ihren Sitz in den USA. Übermittlungen dorthin stützen sich auf den Angemessenheitsbeschluss der EU-Kommission zum EU-US Data Privacy Framework (Art. 45 DSGVO).
